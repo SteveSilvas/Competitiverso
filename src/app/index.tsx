@@ -10,7 +10,7 @@ import {
 	useWindowDimensions,
 } from 'react-native';
 
-const LOGO_SOURCE = require('../../assets/images/icon.jpg');
+const LOGO_SOURCE = require('../../assets/images/logo.png');
 
 export default function HomeScreen() {
 	const { width } = useWindowDimensions();
