@@ -28,7 +28,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		accentColor: '#3B82F6',
 		emoji: '🁣',
 		route: '/domino',
-		available: false,
+		available: true,
 	},
 	{
 		id: 'damas',
