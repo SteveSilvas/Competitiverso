@@ -48,3 +48,10 @@ A paleta vive em `src/theme/colors.js` (fonte única de verdade) e é consumida 
 - código React Native — `import { colors } from '@/theme/colors'` para `StyleSheet`, `StatusBar` e `Stack.screenOptions`.
 
 Não escreva hex direto em telas ou componentes: adicione o tom em `src/theme/colors.js` e use o token.
+
+## Web: rolagem e larguras
+
+Duas armadilhas do build web (`expo export -p web`), já tratadas no `src/global.css`:
+
+- O reset do Expo Router injeta `height: 100%` em `html/body/#root` e `overflow: hidden` no body. Com isso quem rola é um container interno e o pull-to-refresh do navegador no celular não dispara. O `global.css` sobrescreve essas regras (com `!important`) para o documento ser o elemento que rola.
+- `useWindowDimensions()` retorna `0` no primeiro render do web (e `onLayout` chega depois, sem refletir no estilo dos cards). Por isso larguras responsivas de grid no web ficam em CSS (`.game-card` + media queries em `src/global.css`); o cálculo em JS serve só ao app nativo.
