@@ -1,10 +1,12 @@
 import { GAMES_CATALOG, GameItem } from '@/constants/games';
+import { useState } from 'react';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import {
-	FlatList,
+	Platform,
 	Pressable,
 	SafeAreaView,
+	ScrollView,
 	Text,
 	View,
 	useWindowDimensions,
@@ -19,11 +21,18 @@ const MAX_CONTAINER_WIDTH = 1100;
 
 export default function HomeScreen() {
 	const { width } = useWindowDimensions();
+	// `useWindowDimensions` chega como 0 no primeiro render (SSR e, no web, antes
+	// do primeiro resize). O onLayout do container devolve a largura real, então
+	// o grid se ajusta sem depender de um evento de janela.
+	const [containerWidth, setContainerWidth] = useState(0);
+	const isWeb = Platform.OS === 'web';
+	const layoutWidth = containerWidth || width;
 
 	// Adapta o número de colunas: Desktop (>900px) = 4, Tablet (>600px) = 3, Mobile = 2
-	const numColumns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
-	const effectiveWidth = Math.min(width, MAX_CONTAINER_WIDTH);
-	const isCompact = width < 420;
+	const numColumns = layoutWidth >= 900 ? 4 : layoutWidth >= 600 ? 3 : 2;
+	const effectiveWidth = Math.min(layoutWidth || 375, MAX_CONTAINER_WIDTH);
+	const isCompact = layoutWidth > 0 && layoutWidth < 420;
+	// No web a largura do card vem da classe `.game-card` (ver global.css).
 	const cardWidth = Math.floor(
 		(effectiveWidth - HORIZONTAL_PADDING * 2 - CARD_GAP * (numColumns - 1)) / numColumns
 	);
@@ -33,18 +42,19 @@ export default function HomeScreen() {
 		router.push(game.route as any);
 	};
 
-	const renderGameCard = ({ item }: { item: GameItem }) => (
+	const renderGameCard = (item: GameItem) => (
 		<Pressable
+			key={item.id}
 			onPress={() => handleSelectGame(item)}
 			disabled={!item.available}
 			accessibilityRole="button"
 			accessibilityState={{ disabled: !item.available }}
 			style={{
-				width: cardWidth,
+				width: isWeb ? undefined : cardWidth,
 				minHeight: CARD_HEIGHT,
 				borderColor: item.available ? `${item.accentColor}80` : '#364056',
 			}}
-			className={`bg-space-surface rounded-2xl p-4 border-[1.5px] ${item.available ? 'active:scale-[0.98] active:opacity-90' : 'opacity-60'
+			className={`bg-space-surface rounded-2xl p-4 border-[1.5px] ${isWeb ? 'game-card' : ''} ${item.available ? 'active:scale-[0.98] active:opacity-90' : 'opacity-60'
 				}`}
 		>
 			{/* Topo do Card: Ícone do Jogo + Badge de Status */}
@@ -98,7 +108,11 @@ export default function HomeScreen() {
 
 	return (
 		<SafeAreaView className="flex-1 bg-space-bg items-center">
-			<View style={{ maxWidth: MAX_CONTAINER_WIDTH }} className="flex-1 w-full px-5 pt-4">
+			<View
+				style={{ maxWidth: MAX_CONTAINER_WIDTH }}
+				className="flex-1 w-full px-5 pt-4"
+				onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+			>
 				{/* Cabeçalho com Logo Pastel e Ranking */}
 				<View className="flex-row justify-between items-center mb-6">
 					<View className="flex-row items-center gap-3 flex-1 mr-3">
@@ -143,16 +157,25 @@ export default function HomeScreen() {
 				</Text>
 
 				{/* Grid Responsiva de Jogos */}
-				<FlatList
-					key={numColumns}
-					data={GAMES_CATALOG}
-					keyExtractor={(item) => item.id}
-					renderItem={renderGameCard}
-					numColumns={numColumns}
-					columnWrapperStyle={{ gap: CARD_GAP }}
-					contentContainerStyle={{ gap: CARD_GAP, paddingBottom: 32 }}
-					showsVerticalScrollIndicator={false}
-				/>
+				{Platform.OS === 'web' ? (
+					// No navegador quem rola é o documento: assim o pull-to-refresh do
+					// celular funciona. Um container com scroll próprio bloquearia o gesto.
+					<View className="flex-row flex-wrap" style={{ gap: CARD_GAP, paddingBottom: 32 }}>
+						{GAMES_CATALOG.map((game) => renderGameCard(game))}
+					</View>
+				) : (
+					<ScrollView
+						contentContainerStyle={{
+							flexDirection: 'row',
+							flexWrap: 'wrap',
+							gap: CARD_GAP,
+							paddingBottom: 32,
+						}}
+						showsVerticalScrollIndicator={false}
+					>
+						{GAMES_CATALOG.map((game) => renderGameCard(game))}
+					</ScrollView>
+				)}
 			</View>
 		</SafeAreaView>
 	);

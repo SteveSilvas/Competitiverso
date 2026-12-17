@@ -1,3 +1,54 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Web: o reset do Expo Router aplica `height: 100%` em html/body/#root e
+ * `overflow: hidden` no body, então quem rola é um container interno — e o
+ * pull-to-refresh do navegador no celular deixa de funcionar. Devolvendo o
+ * scroll para o documento, o gesto volta a recarregar a página.
+ * `min-height` em % não resolve aqui (o pai tem altura automática), por isso
+ * a unidade é de viewport.
+ */
+html,
+body,
+#root {
+  height: auto !important;
+  min-height: 100vh;
+}
+
+@supports (min-height: 100dvh) {
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+  }
+}
+
+body {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  background-color: #151922;
+}
+
+/*
+ * Largura dos cards no web é resolvida pelo CSS: `useWindowDimensions` e
+ * `onLayout` não são confiáveis no primeiro render da exportação estática,
+ * e o CSS acompanha qualquer mudança de viewport sozinho.
+ */
+.game-card {
+  width: calc((100% - 14px) / 2);
+  flex-shrink: 0;
+}
+
+@media (min-width: 600px) {
+  .game-card {
+    width: calc((100% - 28px) / 3);
+  }
+}
+
+@media (min-width: 900px) {
+  .game-card {
+    width: calc((100% - 42px) / 4);
+  }
+}
