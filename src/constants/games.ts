@@ -1,0 +1,73 @@
+export interface GameItem {
+	id: string;
+	title: string;
+	subtitle: string;
+	players: string;
+	accentColor: string;
+	emoji: string;
+	route: string;
+	available: boolean;
+}
+
+export const GAMES_CATALOG: GameItem[] = [
+	{
+		id: 'ludo',
+		title: 'Ludo Clássico',
+		subtitle: 'Corrida estratégica até o centro',
+		players: '2–4 jogadores',
+		accentColor: '#EF4444',
+		emoji: '🎲',
+		route: '/ludo',
+		available: true,
+	},
+	{
+		id: 'domino',
+		title: 'Dominó',
+		subtitle: 'Feche o jogo e conte os pontos',
+		players: '2 ou 4 jogadores',
+		accentColor: '#3B82F6',
+		emoji: '🁣',
+		route: '/domino',
+		available: true,
+	},
+	{
+		id: 'damas',
+		title: 'Damas',
+		subtitle: 'Domine as diagonais do tabuleiro',
+		players: '2 jogadores',
+		accentColor: '#10B981',
+		emoji: '🔴',
+		route: '/damas',
+		available: false,
+	},
+	{
+		id: 'jogo-da-velha',
+		title: 'Jogo da Velha',
+		subtitle: 'Partidas rápidas de 30 segundos',
+		players: '2 jogadores',
+		accentColor: '#F59E0B',
+		emoji: '❌',
+		route: '/velha',
+		available: false,
+	},
+	{
+		id: 'batalha-naval',
+		title: 'Batalha Naval',
+		subtitle: 'Afunde a frota adversária',
+		players: '2 jogadores',
+		accentColor: '#06B6D4',
+		emoji: '🚢',
+		route: '/batalha-naval',
+		available: false,
+	},
+	{
+		id: 'xadrez',
+		title: 'Xadrez Blitz',
+		subtitle: 'Duelo tático contra o relógio',
+		players: '2 jogadores',
+		accentColor: '#8B5CF6',
+		emoji: '♟️',
+		route: '/xadrez',
+		available: false,
+	},
+];
