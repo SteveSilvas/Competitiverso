@@ -39,3 +39,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Design tokens
+
+A paleta vive em `src/theme/colors.js` (fonte única de verdade) e é consumida de duas formas:
+
+- `tailwind.config.js` — classes utilitárias NativeWind: `bg-space-bg`, `bg-surface`, `border-border`, `bg-pastel-mint`, `text-pastel-lavender`, `text-text-primary`, `text-text-secondary`, etc.
+- código React Native — `import { colors } from '@/theme/colors'` para `StyleSheet`, `StatusBar` e `Stack.screenOptions`.
+
+Não escreva hex direto em telas ou componentes: adicione o tom em `src/theme/colors.js` e use o token.

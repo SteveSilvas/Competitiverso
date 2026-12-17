@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import "@/global.css";
+import { colors } from '@/theme/colors';
 
 export default function RootLayout() {
 	return (
@@ -9,7 +10,7 @@ export default function RootLayout() {
 			<Stack
 				screenOptions={{
 					headerShown: false,
-					contentStyle: { backgroundColor: '#0F131A' },
+					contentStyle: { backgroundColor: colors.spaceBg },
 				}}
 			/>
 		</>

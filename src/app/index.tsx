@@ -1,4 +1,5 @@
 import { GAMES_CATALOG, GameItem } from '@/constants/games';
+import { colors } from '@/theme/colors';
 import { router } from 'expo-router';
 import {
 	FlatList,
@@ -35,7 +36,7 @@ export default function HomeScreen() {
 				styles.card,
 				{
 					width: cardWidth,
-					borderColor: item.available ? item.accentColor + '55' : '#262B36',
+					borderColor: item.available ? item.accentColor + '55' : colors.border,
 					opacity: !item.available ? 0.55 : pressed ? 0.85 : 1,
 					transform: [{ scale: pressed && item.available ? 0.98 : 1 }],
 				},
@@ -49,13 +50,13 @@ export default function HomeScreen() {
 				<View
 					style={[
 						styles.statusBadge,
-						{ backgroundColor: item.available ? '#10B98122' : '#37415155' },
+						{ backgroundColor: item.available ? colors.pastelMint + '22' : colors.border + '55' },
 					]}
 				>
 					<Text
 						style={[
 							styles.statusText,
-							{ color: item.available ? '#34D399' : '#9CA3AF' },
+							{ color: item.available ? colors.pastelMint : colors.textSecondary },
 						]}
 					>
 						{item.available ? 'JOGAR' : 'EM BREVE'}
@@ -107,7 +108,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
 	safeArea: {
 		flex: 1,
-		backgroundColor: '#0F131A',
+		backgroundColor: colors.spaceBg,
 		alignItems: 'center',
 	},
 	container: {
@@ -123,32 +124,32 @@ const styles = StyleSheet.create({
 		marginBottom: 24,
 	},
 	brandTag: {
-		color: '#60A5FA',
+		color: colors.pastelSky,
 		fontSize: 11,
 		fontWeight: '700',
 		letterSpacing: 1.5,
 		marginBottom: 2,
 	},
 	title: {
-		color: '#F9FAFB',
+		color: colors.textPrimary,
 		fontSize: 28,
 		fontWeight: '800',
 	},
 	profilePill: {
-		backgroundColor: '#1A202C',
+		backgroundColor: colors.surface,
 		paddingHorizontal: 14,
 		paddingVertical: 8,
 		borderRadius: 20,
 		borderWidth: 1,
-		borderColor: '#2D3748',
+		borderColor: colors.border,
 	},
 	profileText: {
-		color: '#FBBF24',
+		color: colors.pastelPeach,
 		fontSize: 13,
 		fontWeight: '700',
 	},
 	sectionTitle: {
-		color: '#D1D5DB',
+		color: colors.textSecondary,
 		fontSize: 16,
 		fontWeight: '600',
 		marginBottom: 14,
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
 		paddingBottom: 32,
 	},
 	card: {
-		backgroundColor: '#161B24',
+		backgroundColor: colors.surface,
 		borderRadius: 16,
 		padding: 16,
 		borderWidth: 1.5,
@@ -192,24 +193,24 @@ const styles = StyleSheet.create({
 		letterSpacing: 0.5,
 	},
 	cardTitle: {
-		color: '#F3F4F6',
+		color: colors.textPrimary,
 		fontSize: 17,
 		fontWeight: '700',
 		marginBottom: 4,
 	},
 	cardSubtitle: {
-		color: '#9CA3AF',
+		color: colors.textSecondary,
 		fontSize: 13,
 		lineHeight: 18,
 		marginBottom: 12,
 	},
 	cardFooter: {
 		borderTopWidth: 1,
-		borderTopColor: '#222834',
+		borderTopColor: colors.border,
 		paddingTop: 10,
 	},
 	playersText: {
-		color: '#9CA3AF',
+		color: colors.textSecondary,
 		fontSize: 12,
 		fontWeight: '500',
 	},

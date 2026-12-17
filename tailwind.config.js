@@ -1,26 +1,39 @@
+const { colors } = require("./src/theme/colors");
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-	darkMode: "class",
-	content: ["./src/**/*.{js,jsx,ts,tsx}"],
-	presets: [require("nativewind/preset")],
-	theme: {
-		extend: {
-			colors: {
-				space: {
-					deep: "#111318",
-					bg: "#1D222D",
-					surface: "#262D3D",
-					border: "#364056",
-				},
-				pastel: {
-					mint: "#B5EAD7",
-					lavender: "#C7CEEA",
-					coral: "#F4A29E",
-					sky: "#A2D2FF",
-					lilac: "#DCD3FF",
-				},
-			},
-		},
-	},
-	plugins: [],
+  darkMode: "class",
+  content: ["./src/**/*.{js,jsx,ts,tsx}"],
+  presets: [require("nativewind/preset")],
+  theme: {
+    extend: {
+      colors: {
+        // Fundos e superfícies -> bg-space-bg, bg-space-deep, bg-surface, border-border
+        space: {
+          deep: colors.spaceDeep,
+          bg: colors.spaceBg,
+          surface: colors.surface,
+          border: colors.border,
+        },
+        surface: colors.surface,
+        border: colors.border,
+        // Tons pastéis -> bg-pastel-mint, text-pastel-lavender, ...
+        pastel: {
+          mint: colors.pastelMint,
+          lavender: colors.pastelLavender,
+          peach: colors.pastelPeach,
+          sky: colors.pastelSky,
+          rose: colors.pastelRose,
+          coral: colors.pastelCoral,
+          lilac: colors.pastelLilac,
+        },
+        // Tipografia -> text-text-primary, text-text-secondary
+        text: {
+          primary: colors.textPrimary,
+          secondary: colors.textSecondary,
+        },
+      },
+    },
+  },
+  plugins: [],
 };
