@@ -110,7 +110,7 @@ export default function HomeScreen() {
 		<SafeAreaView className="flex-1 bg-space-bg items-center">
 			<View
 				style={{ maxWidth: MAX_CONTAINER_WIDTH }}
-				className="flex-1 w-full px-5 pt-4"
+				className="flex-1 w-full self-center px-5 pt-4"
 				onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
 			>
 				{/* Cabeçalho com Logo Pastel e Ranking */}

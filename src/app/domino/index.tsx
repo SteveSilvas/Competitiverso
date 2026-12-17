@@ -110,7 +110,7 @@ export default function DominoScreen() {
 
 	return (
 		<SafeAreaView className="flex-1 bg-space-bg items-center">
-			<View className="flex-1 w-full max-w-3xl px-4 pt-4 pb-6 justify-between">
+			<View className="flex-1 w-full max-w-3xl self-center px-4 pt-4 pb-6 justify-between">
 				{/* Cabeçalho */}
 				<View className="flex-row items-center justify-between">
 					<Pressable

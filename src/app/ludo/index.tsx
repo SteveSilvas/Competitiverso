@@ -126,7 +126,7 @@ export default function LudoScreen() {
 
 	return (
 		<SafeAreaView className="flex-1 bg-space-bg items-center">
-			<View className="flex-1 w-full max-w-2xl px-3 pt-3 pb-5 justify-between items-center">
+			<View className="flex-1 w-full max-w-2xl self-center px-3 pt-3 pb-5 justify-between items-center">
 				{/* Topo: Voltar, Modo 2/4 Jogadores e Reiniciar */}
 				<View className="w-full flex-row items-center justify-between">
 					<Pressable

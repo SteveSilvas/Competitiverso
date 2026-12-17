@@ -58,7 +58,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		accentColor: '#06B6D4',
 		emoji: '🚢',
 		route: '/batalha-naval',
-		available: false,
+		available: true,
 	},
 	{
 		id: 'xadrez',

@@ -55,3 +55,4 @@ Duas armadilhas do build web (`expo export -p web`), já tratadas no `src/global
 
 - O reset do Expo Router injeta `height: 100%` em `html/body/#root` e `overflow: hidden` no body. Com isso quem rola é um container interno e o pull-to-refresh do navegador no celular não dispara. O `global.css` sobrescreve essas regras (com `!important`) para o documento ser o elemento que rola.
 - `useWindowDimensions()` retorna `0` no primeiro render do web (e `onLayout` chega depois, sem refletir no estilo dos cards). Por isso larguras responsivas de grid no web ficam em CSS (`.game-card` + media queries em `src/global.css`); o cálculo em JS serve só ao app nativo.
+- `className` em `SafeAreaView` (importado de `react-native`) é ignorado no web: o `items-center` não aplica e o conteúdo fica colado à esquerda. O contêiner interno de cada tela usa `self-center` para centralizar em telas largas.

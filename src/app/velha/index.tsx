@@ -62,7 +62,7 @@ export default function VelhaScreen() {
 
 	return (
 		<SafeAreaView className="flex-1 bg-space-bg items-center">
-			<View className="flex-1 w-full max-w-md px-5 pt-4 pb-8 justify-between">
+			<View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-8 justify-between">
 				{/* Topo: Voltar e Modo de Jogo */}
 				<View className="flex-row items-center justify-between">
 					<Pressable

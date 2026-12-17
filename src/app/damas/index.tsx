@@ -110,7 +110,7 @@ export default function DamasScreen() {
 
 	return (
 		<SafeAreaView className="flex-1 bg-space-bg items-center">
-			<View className="flex-1 w-full max-w-2xl px-3 pt-3 pb-5 justify-between items-center">
+			<View className="flex-1 w-full max-w-2xl self-center px-3 pt-3 pb-5 justify-between items-center">
 				{/* Topo: Voltar, Modo e Reiniciar */}
 				<View className="w-full flex-row items-center justify-between">
 					<Pressable
