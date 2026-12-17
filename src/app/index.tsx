@@ -83,9 +83,6 @@ export default function HomeScreen() {
 						<Text style={styles.brandTag}>ARENA DIGITAL</Text>
 						<Text style={styles.title}>Competitiverso</Text>
 					</View>
-					<View style={styles.profilePill}>
-						<Text style={styles.profileText}>🏆 Ranking</Text>
-					</View>
 				</View>
 
 				<Text style={styles.sectionTitle}>Escolha sua mesa</Text>
