@@ -38,7 +38,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		accentColor: '#10B981',
 		emoji: '🔴',
 		route: '/damas',
-		available: false,
+		available: true,
 	},
 	{
 		id: 'jogo-da-velha',
