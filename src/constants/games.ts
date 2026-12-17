@@ -18,7 +18,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		accentColor: '#EF4444',
 		emoji: '🎲',
 		route: '/ludo',
-		available: true,
+		available: false,
 	},
 	{
 		id: 'domino',
@@ -28,7 +28,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		accentColor: '#3B82F6',
 		emoji: '🁣',
 		route: '/domino',
-		available: true,
+		available: false,
 	},
 	{
 		id: 'damas',
@@ -48,7 +48,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		accentColor: '#F59E0B',
 		emoji: '❌',
 		route: '/velha',
-		available: false,
+		available: true,
 	},
 	{
 		id: 'batalha-naval',
