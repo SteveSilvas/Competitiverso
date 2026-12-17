@@ -18,6 +18,10 @@ const colors = {
         pastelCoral: '#F4A29E', // acento extra (alertas suaves)
         pastelLilac: '#DCD3FF', // acento extra (superfícies lilás)
 
+        // 2b. Tabuleiro de xadrez
+        boardLight: '#DCD3FF', // casas claras
+        boardDark: '#8578C4', // casas escuras
+
         // 3. Tipografia
         textPrimary: '#F8FAFC', // texto principal
         textSecondary: '#94A3B8', // texto secundário

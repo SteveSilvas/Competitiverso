@@ -68,6 +68,6 @@ export const GAMES_CATALOG: GameItem[] = [
 		accentColor: '#8B5CF6',
 		emoji: '♟️',
 		route: '/xadrez',
-		available: false,
+		available: true,
 	},
 ];

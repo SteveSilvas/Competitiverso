@@ -27,6 +27,11 @@ module.exports = {
           coral: colors.pastelCoral,
           lilac: colors.pastelLilac,
         },
+        // Tabuleiro de xadrez -> bg-board-light, bg-board-dark
+        board: {
+          light: colors.boardLight,
+          dark: colors.boardDark,
+        },
         // Tipografia -> text-text-primary, text-text-secondary
         text: {
           primary: colors.textPrimary,

@@ -49,6 +49,12 @@ A paleta vive em `src/theme/colors.js` (fonte única de verdade) e é consumida 
 
 Não escreva hex direto em telas ou componentes: adicione o tom em `src/theme/colors.js` e use o token.
 
+## Motores de jogo
+
+A lógica de cada jogo fica em `src/engines/<jogo>/<jogo>Engine.ts`, sem React: funções puras que recebem e devolvem estado. A tela em `src/app/<rota>/index.tsx` só desenha e trata toque. `src/constants/games.ts` define o que aparece como jogável no catálogo.
+
+Xadrez: valide qualquer mudança na geração de lances com perft contra posições conhecidas — inicial 20/400/8902/197281, Kiwipete 48/2039, `8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -` 14/191/2812. Compile o engine e conte `getLegalMoves` recursivamente: se o perft bate, roque, en passant, promoção e xeque estão corretos.
+
 ## Web: rolagem e larguras
 
 Duas armadilhas do build web (`expo export -p web`), já tratadas no `src/global.css`:
