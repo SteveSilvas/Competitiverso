@@ -47,6 +47,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Capture saltando sobre a peça adversária para a casa vazia logo atrás dela.',
 			'Chegando à última fileira, a peça é promovida a dama.',
 			'Vence quem capturar todas as peças do adversário ou deixá-lo sem jogadas.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e cada um joga no próprio aparelho.',
 		],
 		links: [
 			{ label: 'Damas na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Damas' },

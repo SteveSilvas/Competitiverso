@@ -36,7 +36,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#1D222D"
         }
-      ]
+      ],
+      "expo-nearby-connections"
     ]
   }
 }

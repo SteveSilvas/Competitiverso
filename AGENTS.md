@@ -59,6 +59,17 @@ O botão de voltar do topo é sempre `BackButton` (`src/components/BackButton.ts
 
 O fim de partida é anunciado com `VictoryModal` (`src/components/VictoryModal.tsx`), sempre com borda fina (1px) na cor do acento: `outcome="win"` usa `colors.win` (verde), `"loss"` usa `colors.loss` (vermelho) e `"draw"` usa `textSecondary`. Contra o bot o acento é sempre verde/vermelho; em partida local (damas, velha, xadrez) passe `accentColor` com a cor do vencedor e `kicker="FIM DE JOGO"`, porque a mesma tela serve aos dois jogadores. O botão primário recebe a ação de reiniciar da tela e "Ver tabuleiro" fecha o modal; ele volta a aparecer quando `visible` desce para `false` (partida reiniciada) e sobe de novo.
 
+## Partida por Bluetooth (dois celulares)
+
+Damas tem um modo online (`/damas/online`) em que cada jogador usa o próprio aparelho. A conexão usa `expo-nearby-connections` (Google Nearby Connections no Android, `P2P_STAR`) — sem pareamento e sem internet.
+
+- **Expo Go não roda esse modo.** A lib tem código nativo: é preciso um development build (`eas build --profile preview`, que gera APK) ou `npx expo run:android`.
+- **Nunca importe `expo-nearby-connections` direto numa tela.** O acesso fica atrás de `src/net/nearby.ts` (stub do web) e `src/net/nearby.native.ts` (implementação real): o Metro escolhe pelo sufixo `.native` e o bundle web continua exportando sem a lib nativa.
+- O protocolo é `src/net/damasProtocol.ts`: o host é a autoridade. O convidado só manda `MOVE`; o host valida com `applyRemoteMove` (só aceita jogada legal do lado dele) e devolve `STATE` completo. Nunca deixe o convidado calcular estado — é assim que não há dessincronização.
+- `useNearbyRoom` (`src/net/useNearbyRoom.ts`) cuida do ciclo de vida: anunciar/descobrir, aceitar convite automaticamente, uma conexão por vez e `send`/`onMessage`. Permissões de runtime (BLUETOOTH_SCAN/CONNECT/ADVERTISE, localização e NEARBY_WIFI_DEVICES no Android 13+) são pedidas ali; o manifesto é preenchido pelo config plugin da lib.
+- O tabuleiro é compartilhado: `src/components/CheckersBoard.tsx` serve `/damas` e `/damas/online`. A prop `interactive` decide se o toque vale (turno do jogador na tela).
+- Para testar a lógica sem celular, compile o protocolo para CommonJS e rode uma simulação host↔convidado no Node (`npx tsc` com `outDir` temporário + script que troca `@/` por um hook em `Module._resolveFilename`). Um estado completo serializado fica em ~1,2 KB, bem abaixo do limite de payload do Nearby.
+
 ## Motores de jogo
 
 A lógica de cada jogo fica em `src/engines/<jogo>/<jogo>Engine.ts`, sem React: funções puras que recebem e devolvem estado. A tela em `src/app/<rota>/index.tsx` só desenha e trata toque. `src/constants/games.ts` define o que aparece como jogável no catálogo.
