@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
 const RED_SUITS = ['COPAS', 'OUROS'];
@@ -235,6 +236,22 @@ export default function PifeScreen() {
 						</Pressable>
 					)}
 				</View>
+
+				<VictoryModal
+					visible={Boolean(game.winner)}
+					outcome={game.winner === 'DRAW' ? 'draw' : game.winner === 'PLAYER' ? 'win' : 'loss'}
+					title={
+						game.winner === 'DRAW'
+							? 'Empate'
+							: game.winner === 'PLAYER'
+								? 'Você venceu!'
+								: 'O bot venceu'
+					}
+					subtitle="Mão encerrada"
+					detail={game.winReason}
+					primaryLabel="Próxima Mão"
+					onPrimary={handleNextHand}
+				/>
 			</View>
 		</ScreenContainer>
 	);

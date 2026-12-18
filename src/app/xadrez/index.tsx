@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { VictoryModal } from '@/components/VictoryModal';
 
 const GLYPHS: Record<PieceType, string> = {
 	k: '♚',
@@ -355,6 +356,47 @@ export default function XadrezScreen() {
 						</Text>
 					</Pressable>
 				</View>
+
+				<VictoryModal
+					visible={isGameOver(game)}
+					outcome={
+						game.status === 'checkmate'
+							? vsBot
+								? game.winner === 'w'
+									? 'win'
+									: 'loss'
+								: 'win'
+							: 'draw'
+					}
+					accentColor={
+						game.status !== 'checkmate' || vsBot || !game.winner
+							? undefined
+							: game.winner === 'w'
+								? colors.boardLight
+								: colors.textSecondary
+					}
+					kicker={vsBot ? undefined : 'FIM DE JOGO'}
+					title={
+						game.status !== 'checkmate'
+							? 'Empate'
+							: vsBot
+								? game.winner === 'w'
+									? 'Você venceu!'
+									: 'O bot venceu'
+								: game.winner === 'w'
+									? 'Brancas venceram'
+									: 'Pretas venceram'
+					}
+					subtitle={
+						game.status === 'checkmate'
+							? 'Xeque-mate'
+							: game.status === 'stalemate'
+								? 'Afogamento: o rei não tem lances legais'
+								: statusText
+					}
+					detail={`${game.moveHistory.length} lances jogados`}
+					onPrimary={handleReset}
+				/>
 			</View>
 		</ScreenContainer>
 	);

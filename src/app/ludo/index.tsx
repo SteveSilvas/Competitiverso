@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { VictoryModal } from '@/components/VictoryModal';
 
 const COLOR_HEX: Record<LudoColor, string> = {
 	CORAL: '#F4A29E',
@@ -283,6 +284,16 @@ export default function LudoScreen() {
 						</Pressable>
 					)}
 				</View>
+
+				<VictoryModal
+					visible={Boolean(game.winner)}
+					outcome={game.winner === 'CORAL' ? 'win' : 'loss'}
+					title={game.winner === 'CORAL' ? 'Você venceu!' : `${game.winner ? COLOR_LABELS[game.winner] : ''} venceu`}
+					subtitle="Todos os peões chegaram ao centro"
+					detail={game.lastAction}
+					primaryLabel="Nova Partida"
+					onPrimary={handleReset}
+				/>
 			</View>
 		</ScreenContainer>
 	);

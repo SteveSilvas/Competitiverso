@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
 export default function VelhaScreen() {
@@ -177,6 +178,33 @@ export default function VelhaScreen() {
 						{game.winner ? 'Jogar Novamente' : 'Reiniciar Tabuleiro'}
 					</Text>
 				</Pressable>
+
+				<VictoryModal
+					visible={Boolean(game.winner)}
+					outcome={
+						game.winner === 'DRAW' ? 'draw' : vsBot ? (game.winner === 'X' ? 'win' : 'loss') : 'win'
+					}
+					accentColor={
+						vsBot || game.winner === 'DRAW' || !game.winner
+							? undefined
+							: game.winner === 'X'
+								? colors.pastelCoral
+								: colors.pastelMint
+					}
+					kicker={vsBot ? undefined : 'FIM DE JOGO'}
+					title={
+						game.winner === 'DRAW'
+							? 'Empate'
+							: vsBot
+								? game.winner === 'X'
+									? 'Você venceu!'
+									: 'O bot venceu'
+								: `Jogador ${game.winner} venceu`
+					}
+					subtitle={`Placar ${score.X} × ${score.O} · ${score.draws} empate(s)`}
+					detail={game.winner === 'DRAW' ? 'Ninguém completou uma linha.' : 'Três em linha!'}
+					onPrimary={resetMatch}
+				/>
 			</View>
 		</ScreenContainer>
 	);

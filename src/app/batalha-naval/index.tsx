@@ -15,6 +15,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
 const LEGEND = [
@@ -299,6 +300,16 @@ export default function BatalhaNavalScreen() {
 						{phase === 'playing' ? 'Reiniciar Tabuleiro' : 'Jogar Novamente'}
 					</Text>
 				</Pressable>
+
+				<VictoryModal
+					visible={phase !== 'playing'}
+					outcome={phase === 'victory' ? 'win' : 'loss'}
+					title={phase === 'victory' ? 'Você venceu!' : 'Frota destruída'}
+					subtitle={phase === 'victory' ? 'Toda a frota inimiga foi afundada' : 'O bot afundou toda a sua frota'}
+					detail={`${turnCount} tiros disparados`}
+					primaryLabel="Nova Partida"
+					onPrimary={resetGame}
+				/>
 			</View>
 		</ScreenContainer>
 	);

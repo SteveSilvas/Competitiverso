@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
 // Componente visual de uma pedra de dominó na mesa
@@ -298,6 +299,21 @@ export default function DominoScreen() {
 						})}
 					</ScrollView>
 				</View>
+
+				<VictoryModal
+					visible={Boolean(game.winner)}
+					outcome={game.winner === 'DRAW' ? 'draw' : game.winner === 'PLAYER' ? 'win' : 'loss'}
+					title={
+						game.winner === 'DRAW'
+							? 'Empate'
+							: game.winner === 'PLAYER'
+								? 'Você venceu!'
+								: 'O bot venceu'
+					}
+					subtitle={game.winner === 'DRAW' ? 'Mesa fechada' : 'Alguém bateu primeiro'}
+					detail={game.winReason}
+					onPrimary={handleReset}
+				/>
 			</View>
 		</ScreenContainer>
 	);

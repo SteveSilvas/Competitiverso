@@ -17,6 +17,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
 const RED_SUITS = ['COPAS', 'OUROS'];
@@ -260,6 +261,16 @@ export default function TrucoScreen() {
 						</Pressable>
 					)}
 				</View>
+
+				<VictoryModal
+					visible={Boolean(game.matchWinner)}
+					outcome={game.matchWinner === 'PLAYER' ? 'win' : 'loss'}
+					title={game.matchWinner === 'PLAYER' ? 'Você venceu!' : 'O bot venceu'}
+					subtitle={`Placar final ${game.playerScore} × ${game.botScore}`}
+					detail={game.lastAction}
+					primaryLabel="Nova Partida"
+					onPrimary={handleNewMatch}
+				/>
 			</View>
 		</ScreenContainer>
 	);

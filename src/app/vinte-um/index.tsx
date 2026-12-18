@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
 function CardFace({ card }: { card: VinteUmCard }) {
@@ -229,6 +230,16 @@ export default function VinteUmScreen() {
 						</Pressable>
 					)}
 				</View>
+
+				<VictoryModal
+					visible={Boolean(game.matchWinner)}
+					outcome={game.matchWinner === 'PLAYER' ? 'win' : 'loss'}
+					title={game.matchWinner === 'PLAYER' ? 'Você venceu!' : 'A banca venceu'}
+					subtitle={`Placar final ${game.playerScore} × ${game.dealerScore}`}
+					detail={game.lastAction}
+					primaryLabel="Nova Partida"
+					onPrimary={() => setGame(createVinteUmState())}
+				/>
 			</View>
 		</ScreenContainer>
 	);

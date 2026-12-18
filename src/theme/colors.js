@@ -22,6 +22,20 @@ const colors = {
         boardLight: '#DCD3FF', // casas claras
         boardDark: '#8578C4', // casas escuras
 
+        // 2c. Volume das peças (sombra, aro e brilho)
+        pieceShadow: 'rgba(0, 0, 0, 0.55)', // sombra projetada no tabuleiro
+        pieceEdge: 'rgba(0, 0, 0, 0.22)', // aro interno e contorno da face
+        pieceGloss: 'rgba(255, 255, 255, 0.42)', // reflexo superior
+        pieceGlow: 'rgba(255, 255, 255, 0.38)', // halo de peça selecionada
+        pieceKingGlow: 'rgba(253, 186, 116, 0.5)', // brilho da dama promovida
+        pieceCaptureGlow: 'rgba(249, 168, 212, 0.55)', // halo de peça que pode capturar
+        coralDeep: '#B8706C', // espessura do disco coral
+        mintDeep: '#5FAE8E', // espessura do disco menta
+
+        // 2d. Resultado da partida
+        win: '#5EE39B', // vitória contra o bot
+        loss: '#F87171', // derrota contra o bot
+
         // 3. Tipografia
         textPrimary: '#F8FAFC', // texto principal
         textSecondary: '#94A3B8', // texto secundário
