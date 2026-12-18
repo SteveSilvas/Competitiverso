@@ -102,4 +102,15 @@ export const GAMES_CATALOG: GameItem[] = [
 		available: true,
 		image: require('../../assets/images/games/truco.png'),
 	},
+	{
+		id: 'vinte-um',
+		title: '21',
+		subtitle: 'Chegue perto de 21 sem estourar',
+		players: '1 jogador',
+		accentColor: '#F4A29E',
+		emoji: '♠️',
+		route: '/vinte-um',
+		available: true,
+		image: require('../../assets/images/games/vinte-um.png'),
+	},
 ];
