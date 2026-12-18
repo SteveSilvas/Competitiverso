@@ -13,11 +13,11 @@ import { router } from 'expo-router';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import {
 	Pressable,
-	SafeAreaView,
 	ScrollView,
 	Text,
 	View,
 } from 'react-native';
+import { ScreenContainer } from '@/components/ScreenContainer';
 
 // Componente visual de uma pedra de dominó na mesa
 function BoardTileView({ tile }: { tile: DominoTile }) {
@@ -109,7 +109,7 @@ export default function DominoScreen() {
 	};
 
 	return (
-		<SafeAreaView className="flex-1 bg-space-bg items-center">
+		<ScreenContainer className="flex-1 bg-space-bg items-center">
 			<View className="flex-1 w-full max-w-3xl self-center px-4 pt-4 pb-6 justify-between">
 				{/* Cabeçalho */}
 				<View className="flex-row items-center justify-between">
@@ -295,6 +295,6 @@ export default function DominoScreen() {
 					</ScrollView>
 				</View>
 			</View>
-		</SafeAreaView>
+		</ScreenContainer>
 	);
 }

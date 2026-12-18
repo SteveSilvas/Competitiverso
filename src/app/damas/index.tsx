@@ -10,11 +10,11 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
 	Pressable,
-	SafeAreaView,
 	Text,
 	useWindowDimensions,
 	View,
 } from 'react-native';
+import { ScreenContainer } from '@/components/ScreenContainer';
 
 export default function DamasScreen() {
 	const { width, height } = useWindowDimensions();
@@ -109,7 +109,7 @@ export default function DamasScreen() {
 	const boardSize = Math.min(width - 24, height * 0.56, 480);
 
 	return (
-		<SafeAreaView className="flex-1 bg-space-bg items-center">
+		<ScreenContainer className="flex-1 bg-space-bg items-center">
 			<View className="flex-1 w-full max-w-2xl self-center px-3 pt-3 pb-5 justify-between items-center">
 				{/* Topo: Voltar, Modo e Reiniciar */}
 				<View className="w-full flex-row items-center justify-between">
@@ -264,6 +264,6 @@ export default function DamasScreen() {
 					)}
 				</View>
 			</View>
-		</SafeAreaView>
+		</ScreenContainer>
 	);
 }

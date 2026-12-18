@@ -17,7 +17,8 @@ import {
 import { colors } from '@/theme/colors';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, SafeAreaView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { ScreenContainer } from '@/components/ScreenContainer';
 
 const GLYPHS: Record<PieceType, string> = {
 	k: '♚',
@@ -181,7 +182,7 @@ export default function XadrezScreen() {
 	})();
 
 	return (
-		<SafeAreaView className="flex-1 bg-space-bg items-center">
+		<ScreenContainer className="flex-1 bg-space-bg items-center">
 			<View className="flex-1 w-full max-w-md self-center px-4 pt-4 pb-8">
 				{/* Topo: Voltar, Modo e Reiniciar */}
 				<View className="flex-row items-center justify-between">
@@ -370,6 +371,6 @@ export default function XadrezScreen() {
 					</Pressable>
 				</View>
 			</View>
-		</SafeAreaView>
+		</ScreenContainer>
 	);
 }

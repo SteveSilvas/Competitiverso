@@ -26,7 +26,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		subtitle: 'Feche o jogo e conte os pontos',
 		players: '2 ou 4 jogadores',
 		accentColor: '#3B82F6',
-		emoji: '🁣',
+		emoji: '🀄',
 		route: '/domino',
 		available: true,
 	},

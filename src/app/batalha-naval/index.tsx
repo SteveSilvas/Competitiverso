@@ -12,7 +12,8 @@ import {
 } from '@/engines/batalha-naval/batalhaNavalEngine';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, SafeAreaView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { ScreenContainer } from '@/components/ScreenContainer';
 
 const LEGEND = [
 	{ symbol: '💥', label: 'Acerto' },
@@ -160,7 +161,7 @@ export default function BatalhaNavalScreen() {
 				: null;
 
 	return (
-		<SafeAreaView className="flex-1 bg-space-bg items-center">
+		<ScreenContainer className="flex-1 bg-space-bg items-center">
 			<View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-8">
 				{/* Topo: Voltar, turno e reiniciar */}
 				<View className="flex-row items-center justify-between">
@@ -289,6 +290,6 @@ export default function BatalhaNavalScreen() {
 					</Text>
 				</Pressable>
 			</View>
-		</SafeAreaView>
+		</ScreenContainer>
 	);
 }

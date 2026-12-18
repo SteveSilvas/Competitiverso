@@ -55,6 +55,12 @@ A lógica de cada jogo fica em `src/engines/<jogo>/<jogo>Engine.ts`, sem React: 
 
 Xadrez: valide qualquer mudança na geração de lances com perft contra posições conhecidas — inicial 20/400/8902/197281, Kiwipete 48/2039, `8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -` 14/191/2812. Compile o engine e conte `getLegalMoves` recursivamente: se o perft bate, roque, en passant, promoção e xeque estão corretos.
 
+## Android e publicação
+
+- O app roda em edge-to-edge (`android.edgeToEdgeEnabled`). Por isso **não use `SafeAreaView` do `react-native`**: ele é depreciado e não trata insets. Todas as telas usam `ScreenContainer` (`src/components/ScreenContainer.tsx`), que aplica `useSafeAreaInsets` — o `SafeAreaProvider` fica no `_layout` raiz.
+- `eas.json`: perfil `preview` gera APK para instalar no aparelho, `production` gera AAB com `autoIncrement` do `versionCode` (fonte `local`, ou seja, o número é atualizado no `app.json`).
+- Assets da Play Store ficam em `assets/store/` (não vão para o bundle). Screenshots são geradas do build web: `chromium --headless --window-size=360,640 --force-device-scale-factor=3` → 1080x1920, que respeita o limite de 2:1 do Play.
+
 ## Web: rolagem e larguras
 
 Duas armadilhas do build web (`expo export -p web`), já tratadas no `src/global.css`:

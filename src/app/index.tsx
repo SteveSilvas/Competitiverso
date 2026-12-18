@@ -5,12 +5,12 @@ import { router } from 'expo-router';
 import {
 	Platform,
 	Pressable,
-	SafeAreaView,
 	ScrollView,
 	Text,
 	View,
 	useWindowDimensions,
 } from 'react-native';
+import { ScreenContainer } from '@/components/ScreenContainer';
 
 const LOGO_SOURCE = require('../../assets/images/logo.png');
 
@@ -107,7 +107,7 @@ export default function HomeScreen() {
 	);
 
 	return (
-		<SafeAreaView className="flex-1 bg-space-bg items-center">
+		<ScreenContainer className="flex-1 bg-space-bg items-center">
 			<View
 				style={{ maxWidth: MAX_CONTAINER_WIDTH }}
 				className="flex-1 w-full self-center px-5 pt-4"
@@ -133,8 +133,7 @@ export default function HomeScreen() {
 							</Text>
 							<Text
 								numberOfLines={1}
-								className={`text-slate-50 font-extrabold ${isCompact ? 'text-lg' : 'text-2xl sm:text-3xl'
-									}`}
+								className="text-slate-50 font-extrabold text-lg sm:text-2xl md:text-3xl"
 							>
 								Competitiverso
 							</Text>
@@ -176,7 +175,13 @@ export default function HomeScreen() {
 						{GAMES_CATALOG.map((game) => renderGameCard(game))}
 					</ScrollView>
 				)}
+				<Pressable
+					onPress={() => router.push('/privacidade')}
+					className="self-center py-2 active:opacity-60"
+				>
+					<Text className="text-slate-500 text-xs font-semibold">Política de Privacidade</Text>
+				</Pressable>
 			</View>
-		</SafeAreaView>
+		</ScreenContainer>
 	);
 }

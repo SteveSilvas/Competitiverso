@@ -12,11 +12,14 @@
       "bundleIdentifier": "com.competitiverso.app"
     },
     "android": {
+      "package": "com.competitiverso.app",
+      "versionCode": 1,
+      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png",
         "backgroundColor": "#1D222D"
-      },
-      "package": "com.competitiverso.app"
+      }
     },
     "web": {
       "bundler": "metro",
