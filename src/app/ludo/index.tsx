@@ -13,11 +13,11 @@ import {
 	SAFE_GLOBAL_INDICES,
 } from '@/engines/ludo/ludoEngine';
 import { router } from 'expo-router';
+import { useViewportSize } from '@/hooks/useViewportSize';
 import { useEffect, useState } from 'react';
 import {
 	Pressable,
 	Text,
-	useWindowDimensions,
 	View,
 } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -66,7 +66,7 @@ function getCellBackground(row: number, col: number): {
 }
 
 export default function LudoScreen() {
-	const { width, height } = useWindowDimensions();
+	const { width, height } = useViewportSize();
 	const [playerCount, setPlayerCount] = useState<2 | 4>(4);
 	const [game, setGame] = useState<LudoState>(() => createInitialLudoState(4));
 
@@ -122,7 +122,7 @@ export default function LudoScreen() {
 	}
 
 	// Tamanho máximo do tabuleiro quadrado adaptado à tela
-	const boardSize = Math.min(width - 24, height * 0.56, 520);
+	const boardSize = Math.max(0, Math.min(width - 24, height * 0.56, 520));
 
 	return (
 		<ScreenContainer className="flex-1 bg-space-bg items-center">

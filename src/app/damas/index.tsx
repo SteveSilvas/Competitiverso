@@ -7,30 +7,25 @@ import {
 	Position,
 } from '@/engines/damas/damasEngine';
 import { router } from 'expo-router';
+import { useViewportSize } from '@/hooks/useViewportSize';
 import { useEffect, useState } from 'react';
 import {
 	Pressable,
 	Text,
-	useWindowDimensions,
 	View,
 } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 
 export default function DamasScreen() {
-	const { width, height } = useWindowDimensions();
+	const { width, height } = useViewportSize();
 	const [vsBot, setVsBot] = useState<boolean>(true);
 	const [game, setGame] = useState<CheckersState>(createInitialCheckersState);
 	const [selectedPos, setSelectedPos] = useState<Position | null>(null);
 
 	const validMoves = getValidMoves(game);
 	const hasMandatoryCapture = validMoves.some((m) => Boolean(m.captured));
-
-	// Mantém a peça selecionada automaticamente durante captura múltipla
-	useEffect(() => {
-		if (game.mustContinueFrom) {
-			setSelectedPos(game.mustContinueFrom);
-		}
-	}, [game.mustContinueFrom]);
+	// Durante captura múltipla a peça continua selecionada sem precisar de efeito
+	const activePos = selectedPos ?? game.mustContinueFrom;
 
 	// Turno automático do Bot (MINT)
 	useEffect(() => {
@@ -62,11 +57,11 @@ export default function DamasScreen() {
 		if (vsBot && game.turn === 'MINT') return;
 
 		// 1. Verifica se clicou em uma casa destino válida para a peça selecionada
-		if (selectedPos) {
+		if (activePos) {
 			const chosenMove = validMoves.find(
 				(m) =>
-					m.from.row === selectedPos.row &&
-					m.from.col === selectedPos.col &&
+					m.from.row === activePos.row &&
+					m.from.col === activePos.col &&
 					m.to.row === row &&
 					m.to.col === col
 			);
@@ -106,7 +101,7 @@ export default function DamasScreen() {
 		setGame(createInitialCheckersState());
 	};
 
-	const boardSize = Math.min(width - 24, height * 0.56, 480);
+	const boardSize = Math.max(0, Math.min(width - 24, height * 0.56, 480));
 
 	return (
 		<ScreenContainer className="flex-1 bg-space-bg items-center">
@@ -187,14 +182,14 @@ export default function DamasScreen() {
 							{rowCells.map((piece, col) => {
 								const isDarkSquare = (row + col) % 2 === 1;
 								const isSelected =
-									selectedPos?.row === row && selectedPos?.col === col;
+									activePos?.row === row && activePos?.col === col;
 
 								const isTargetSquare =
-									selectedPos !== null &&
+									activePos !== null &&
 									validMoves.some(
 										(m) =>
-											m.from.row === selectedPos.row &&
-											m.from.col === selectedPos.col &&
+											m.from.row === activePos.row &&
+											m.from.col === activePos.col &&
 											m.to.row === row &&
 											m.to.col === col
 									);

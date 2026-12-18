@@ -59,12 +59,12 @@ Xadrez: valide qualquer mudança na geração de lances com perft contra posiç�
 
 - O app roda em edge-to-edge (`android.edgeToEdgeEnabled`). Por isso **não use `SafeAreaView` do `react-native`**: ele é depreciado e não trata insets. Todas as telas usam `ScreenContainer` (`src/components/ScreenContainer.tsx`), que aplica `useSafeAreaInsets` — o `SafeAreaProvider` fica no `_layout` raiz.
 - `eas.json`: perfil `preview` gera APK para instalar no aparelho, `production` gera AAB com `autoIncrement` do `versionCode` (fonte `local`, ou seja, o número é atualizado no `app.json`).
-- Assets da Play Store ficam em `assets/store/` (não vão para o bundle). Screenshots são geradas do build web: `chromium --headless --window-size=360,640 --force-device-scale-factor=3` → 1080x1920, que respeita o limite de 2:1 do Play.
+- Assets da Play Store ficam em `assets/store/` (não vão para o bundle). Screenshots são geradas do build web via CDP (`Emulation.setDeviceMetricsOverride` com 390x693, DPR 3 → 1170x2079, reduzido para 1080x1920, dentro do limite 2:1 do Play). Não use `--window-size` + `--force-device-scale-factor` direto: o Chrome força largura mínima de 500px e a captura sai cortada.
 
 ## Web: rolagem e larguras
 
 Duas armadilhas do build web (`expo export -p web`), já tratadas no `src/global.css`:
 
 - O reset do Expo Router injeta `height: 100%` em `html/body/#root` e `overflow: hidden` no body. Com isso quem rola é um container interno e o pull-to-refresh do navegador no celular não dispara. O `global.css` sobrescreve essas regras (com `!important`) para o documento ser o elemento que rola.
-- `useWindowDimensions()` retorna `0` no primeiro render do web (e `onLayout` chega depois, sem refletir no estilo dos cards). Por isso larguras responsivas de grid no web ficam em CSS (`.game-card` + media queries em `src/global.css`); o cálculo em JS serve só ao app nativo.
+- `useWindowDimensions()` retorna `0` no web (e pode continuar em `0` mesmo depois da hidratação), então nada que dimensione layout por JS deve usá-lo. Use `useViewportSize()` (`src/hooks/useViewportSize.ts`), que lê `window.innerWidth/innerHeight` no web, escuta `resize`/`orientationchange` e cai num tamanho de celular padrão quando a medição falha. Larguras responsivas de grid no web continuam em CSS (`.game-card` + media queries em `src/global.css`).
 - `className` em `SafeAreaView` (importado de `react-native`) é ignorado no web: o `items-center` não aplica e o conteúdo fica colado à esquerda. O contêiner interno de cada tela usa `self-center` para centralizar em telas largas.

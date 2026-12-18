@@ -14,15 +14,14 @@ export default function VelhaScreen() {
 	const [vsBot, setVsBot] = useState<boolean>(true);
 	const [score, setScore] = useState({ X: 0, O: 0, draws: 0 });
 
-	// Atualiza placar quando a partida termina
-	useEffect(() => {
-		if (!game.winner) return;
+	const registerResult = (next: VelhaState, previous: VelhaState) => {
+		if (previous.winner || !next.winner) return;
 		setScore((prev) => ({
-			X: game.winner === 'X' ? prev.X + 1 : prev.X,
-			O: game.winner === 'O' ? prev.O + 1 : prev.O,
-			draws: game.winner === 'DRAW' ? prev.draws + 1 : prev.draws,
+			X: next.winner === 'X' ? prev.X + 1 : prev.X,
+			O: next.winner === 'O' ? prev.O + 1 : prev.O,
+			draws: next.winner === 'DRAW' ? prev.draws + 1 : prev.draws,
 		}));
-	}, [game.winner]);
+	};
 
 	// Turno automático do Bot (joga com 'O')
 	useEffect(() => {
@@ -31,7 +30,9 @@ export default function VelhaScreen() {
 		const timer = setTimeout(() => {
 			const botIndex = getBotMove(game.board, 'O');
 			if (botIndex !== -1) {
-				setGame((prev) => makeMove(prev, botIndex));
+				const next = makeMove(game, botIndex);
+				registerResult(next, game);
+				setGame(next);
 			}
 		}, 350);
 
@@ -40,7 +41,9 @@ export default function VelhaScreen() {
 
 	const handlePressCell = (index: number) => {
 		if (vsBot && game.currentPlayer === 'O') return;
-		setGame((prev) => makeMove(prev, index));
+		const next = makeMove(game, index);
+		registerResult(next, game);
+		setGame(next);
 	};
 
 	const resetMatch = () => {
