@@ -117,6 +117,23 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			{ label: 'Truco no Wikilivros', url: 'https://pt.wikibooks.org/wiki/Jogos_de_cartas/Truco' },
 		],
 	},
+	uno: {
+		about:
+			'Cada jogador começa com sete cartas e precisa se livrar de todas antes do adversário. A mesa dita a regra do turno: só entra carta da mesma cor ou do mesmo símbolo, e quem não tem o que jogar compra do monte.',
+		rules: [
+			'Jogue uma carta da mesma cor ou do mesmo número/símbolo da mesa.',
+			'Sem carta que combine, compre uma do monte; se ela servir, pode jogá-la na hora.',
+			'Pular e Inverter tiram a vez do adversário — com dois jogadores, Inverter vale como Pular.',
+			'+2 e +4 fazem o adversário comprar e ainda devolvem a vez para quem jogou.',
+			'O +4 só é liberado quando a mão não tem nenhuma carta da cor da mesa.',
+			'Curinga escolhe a cor que a mesa passa a exigir até o próximo curinga.',
+			'Quem baixar a última carta leva a mão, e a partida é melhor de três mãos.',
+		],
+		links: [
+			{ label: 'Uno na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Uno_(jogo_de_cartas)' },
+			{ label: 'Jogos de cartas — Wikilivros', url: 'https://pt.wikibooks.org/wiki/Jogos_de_cartas' },
+		],
+	},
 	'vinte-um': {
 		about:
 			'Você joga contra a banca. A ideia é somar o máximo possível sem passar de 21: quem estoura perde na hora, e quem para precisa terminar com mais pontos que a banca.',

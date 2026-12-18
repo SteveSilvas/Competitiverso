@@ -103,6 +103,17 @@ export const GAMES_CATALOG: GameItem[] = [
 		image: require('../../assets/images/games/truco.png'),
 	},
 	{
+		id: 'uno',
+		title: 'Uno',
+		subtitle: 'Bata primeiro combinando cores',
+		players: '2 jogadores',
+		accentColor: '#EF4E5A',
+		emoji: '🃏',
+		route: '/uno',
+		available: true,
+		image: require('../../assets/images/games/uno.png'),
+	},
+	{
 		id: 'vinte-um',
 		title: '21',
 		subtitle: 'Chegue perto de 21 sem estourar',
