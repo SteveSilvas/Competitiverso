@@ -12,7 +12,6 @@ import {
 	rollDice,
 	SAFE_GLOBAL_INDICES,
 } from '@/engines/ludo/ludoEngine';
-import { router } from 'expo-router';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { useEffect, useState } from 'react';
 import {
@@ -20,6 +19,7 @@ import {
 	Text,
 	View,
 } from 'react-native';
+import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -131,12 +131,7 @@ export default function LudoScreen() {
 			<View className="flex-1 w-full max-w-2xl self-center px-3 pt-3 pb-5 justify-between items-center">
 				{/* Topo: Voltar, Modo 2/4 Jogadores e Reiniciar */}
 				<View className="w-full flex-row items-center justify-between">
-					<Pressable
-						onPress={() => router.back()}
-						className="bg-space-surface border border-space-border px-3.5 py-2 rounded-xl active:opacity-75"
-					>
-						<Text className="text-slate-200 font-semibold text-xs">← Voltar</Text>
-					</Pressable>
+					<BackButton />
 
 					<View className="flex-row gap-2">
 						<Pressable

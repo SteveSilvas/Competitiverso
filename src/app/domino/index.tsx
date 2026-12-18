@@ -9,7 +9,6 @@ import {
 	passTurn,
 	playTile,
 } from '@/engines/domino/dominoEngine';
-import { router } from 'expo-router';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import {
 	Pressable,
@@ -17,6 +16,7 @@ import {
 	Text,
 	View,
 } from 'react-native';
+import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -116,12 +116,7 @@ export default function DominoScreen() {
 			<View className="flex-1 w-full max-w-3xl self-center px-4 pt-4 pb-6 justify-between">
 				{/* Cabeçalho */}
 				<View className="flex-row items-center justify-between">
-					<Pressable
-						onPress={() => router.back()}
-						className="bg-space-surface border border-space-border px-4 py-2 rounded-xl active:opacity-75"
-					>
-						<Text className="text-slate-200 font-semibold text-sm">← Voltar</Text>
-					</Pressable>
+					<BackButton />
 
 					<View className="flex-row items-center gap-2">
 						<View className="bg-space-surface border border-space-border px-3 py-1.5 rounded-xl">

@@ -55,6 +55,8 @@ Cada card tem o botão "Ver detalhes", que abre `GameDetailsModal` (`src/compone
 
 Toda tela de jogo mostra o jogador da vez com `TurnBanner` (`src/components/TurnBanner.tsx`): cor de acento do jogador, avatar pulsando, `label` com o nome de quem joga e `hint` com a ação esperada. Use `muted` quando o turno é do bot e `kicker` para estados como "FIM DE JOGO". Não repita "Sua vez" no `hint` — os motores devolvem só a instrução (`lastAction`).
 
+O botão de voltar do topo é sempre `BackButton` (`src/components/BackButton.tsx`), nunca um `router.back()` solto: com link direto, refresh ou deep link não existe histórico, o `back()` não faz nada e o botão parece morto. O componente lê `useCanGoBack()` — `router.canGoBack()` lança erro no web — e, sem histórico, faz `router.replace('/')`. Não dá para usar o `Pressable`/`Text` em cada tela porque aí o tamanho diverge (px-3.5/text-xs em umas, px-4/text-sm em outras).
+
 O fim de partida é anunciado com `VictoryModal` (`src/components/VictoryModal.tsx`), sempre com borda fina (1px) na cor do acento: `outcome="win"` usa `colors.win` (verde), `"loss"` usa `colors.loss` (vermelho) e `"draw"` usa `textSecondary`. Contra o bot o acento é sempre verde/vermelho; em partida local (damas, velha, xadrez) passe `accentColor` com a cor do vencedor e `kicker="FIM DE JOGO"`, porque a mesma tela serve aos dois jogadores. O botão primário recebe a ação de reiniciar da tela e "Ver tabuleiro" fecha o modal; ele volta a aparecer quando `visible` desce para `false` (partida reiniciada) e sobe de novo.
 
 ## Motores de jogo

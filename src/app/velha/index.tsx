@@ -4,9 +4,9 @@ import {
 	makeMove,
 	VelhaState,
 } from '@/engines/velha/velhaEngine';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -70,12 +70,7 @@ export default function VelhaScreen() {
 			<View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-8 justify-between">
 				{/* Topo: Voltar e Modo de Jogo */}
 				<View className="flex-row items-center justify-between">
-					<Pressable
-						onPress={() => router.back()}
-						className="bg-space-surface border border-space-border px-4 py-2 rounded-xl active:opacity-75"
-					>
-						<Text className="text-slate-200 font-semibold text-sm">← Voltar</Text>
-					</Pressable>
+					<BackButton />
 
 					<Pressable
 						onPress={toggleMode}

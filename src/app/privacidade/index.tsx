@@ -1,6 +1,6 @@
+import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 const UPDATED_AT = '17 de dezembro de 2026';
 const CONTACT_EMAIL = 'contato@competitiverso.app';
@@ -44,12 +44,9 @@ export default function PrivacidadeScreen() {
 	return (
 		<ScreenContainer className="flex-1 bg-space-bg items-center">
 			<View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-8">
-				<Pressable
-					onPress={() => router.back()}
-					className="self-start bg-space-surface border border-space-border px-4 py-2 rounded-xl active:opacity-75"
-				>
-					<Text className="text-slate-200 font-semibold text-sm">← Voltar</Text>
-				</Pressable>
+				<View className="self-start">
+					<BackButton />
+				</View>
 
 				<Text className="text-slate-100 text-2xl font-extrabold text-center mt-4">
 					Política de Privacidade

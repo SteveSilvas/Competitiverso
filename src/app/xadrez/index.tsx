@@ -15,9 +15,9 @@ import {
 	undoLastMove,
 } from '@/engines/xadrez/xadrezEngine';
 import { colors } from '@/theme/colors';
-import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -188,12 +188,7 @@ export default function XadrezScreen() {
 			<View className="flex-1 w-full max-w-md self-center px-4 pt-4 pb-8">
 				{/* Topo: Voltar, Modo e Reiniciar */}
 				<View className="flex-row items-center justify-between">
-					<Pressable
-						onPress={() => router.back()}
-						className="bg-space-surface border border-space-border px-3.5 py-2 rounded-xl active:opacity-75"
-					>
-						<Text className="text-slate-200 font-semibold text-xs">← Voltar</Text>
-					</Pressable>
+					<BackButton />
 
 					<View className="flex-row gap-2">
 						<Pressable
