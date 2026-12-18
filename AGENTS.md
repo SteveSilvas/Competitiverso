@@ -55,6 +55,10 @@ A lógica de cada jogo fica em `src/engines/<jogo>/<jogo>Engine.ts`, sem React: 
 
 Xadrez: valide qualquer mudança na geração de lances com perft contra posições conhecidas — inicial 20/400/8902/197281, Kiwipete 48/2039, `8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -` 14/191/2812. Compile o engine e conte `getLegalMoves` recursivamente: se o perft bate, roque, en passant, promoção e xeque estão corretos.
 
+Pife: a mão precisa sempre terminar. Dois bots gananciosos trocando cartas no descarte não chegam ao fim sozinhos, por isso o engine encerra em empate quando o monte se esgota duas vezes (`PIFE_MAX_RECYCLES`) ou ao atingir `PIFE_MAX_TURNS` jogadas — mantenha esses limites ao mexer no bot.
+
+Truco: manilha fixa (todos os 4, na ordem paus > copas > espadas > ouros) e partida até 12 pontos, com o valor da mão subindo 1 → 3 → 6 → 9 → 12. Antes de alterar `resolveTrick` ou o truco, rode uma simulação de partidas completas: o estado não pode travar (vaza empatada não pontua e quem fez a vaza lidera a próxima).
+
 ## Android e publicação
 
 - O app roda em edge-to-edge (`android.edgeToEdgeEnabled`). Por isso **não use `SafeAreaView` do `react-native`**: ele é depreciado e não trata insets. Todas as telas usam `ScreenContainer` (`src/components/ScreenContainer.tsx`), que aplica `useSafeAreaInsets` — o `SafeAreaProvider` fica no `_layout` raiz.
