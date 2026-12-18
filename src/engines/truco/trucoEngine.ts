@@ -126,7 +126,7 @@ export function createInitialTrucoState(): TrucoState {
 		playerScore: 0,
 		botScore: 0,
 		matchWinner: null,
-		lastAction: 'Sua vez de jogar uma carta.',
+		lastAction: 'Jogue uma carta.',
 	};
 }
 
@@ -267,7 +267,7 @@ export function startNextHand(state: TrucoState): TrucoState {
 	return {
 		...state,
 		...deal(starter),
-		lastAction: starter === 'PLAYER' ? 'Sua vez de jogar uma carta.' : 'O bot começa a mão.',
+		lastAction: starter === 'PLAYER' ? 'Jogue uma carta.' : 'O bot começa a mão.',
 	};
 }
 

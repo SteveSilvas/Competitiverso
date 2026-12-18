@@ -122,7 +122,7 @@ function dealRound(state: VinteUmState): VinteUmState {
 		return { ...next, phase: 'DEALER', lastAction: '21 na mão! Você parou automaticamente.' };
 	}
 
-	return { ...next, phase: 'PLAYER', lastAction: 'Sua vez: peça carta ou pare.' };
+	return { ...next, phase: 'PLAYER', lastAction: 'Peça carta ou pare.' };
 }
 
 function resolveRound(state: VinteUmState, result: RoundResult, message: string): VinteUmState {

@@ -19,6 +19,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
 
 const GLYPHS: Record<PieceType, string> = {
 	k: '♚',
@@ -145,9 +146,9 @@ export default function XadrezScreen() {
 				if (game.drawReason === 'fifty-moves') return 'Empate pela regra dos 50 lances';
 				return 'Empate por repetição de posição';
 			case 'check':
-				return `Xeque! Vez das ${game.turn === 'w' ? 'brancas' : 'pretas'}`;
+				return 'Xeque! Proteja o rei.';
 			default:
-				return `Vez das ${game.turn === 'w' ? 'brancas' : 'pretas'}`;
+				return 'Toque numa peça para ver os lances.';
 		}
 	})();
 
@@ -214,39 +215,23 @@ export default function XadrezScreen() {
 
 				<Text className="text-slate-100 text-2xl font-extrabold text-center mt-3">Xadrez</Text>
 
-				{/* Vez de quem joga + vantagem material */}
-				<View className="flex-row items-center justify-center gap-2 mt-2">
-					<View
-						className={`px-3 py-1.5 rounded-full border ${game.turn === 'w'
-							? 'bg-pastel-lilac/15 border-pastel-lilac'
-							: 'bg-space-surface border-space-border'
-							}`}
-					>
-						<Text
-							className={`font-bold text-xs ${game.turn === 'w' ? 'text-pastel-lilac' : 'text-slate-300'}`}
-						>
-							{game.turn === 'w' ? '♔ Brancas' : '♚ Pretas'}
-						</Text>
-					</View>
-
-					<View className="px-3 py-1.5 rounded-full border border-space-border bg-space-surface">
-						<Text className="text-slate-400 font-bold text-xs">{advantageLabel}</Text>
-					</View>
-				</View>
-
-				{/* Status */}
-				<View
-					className={`mt-2 rounded-2xl px-4 py-2.5 border ${game.status === 'checkmate'
-						? 'bg-pastel-mint/15 border-pastel-mint'
-						: game.status === 'check'
-							? 'bg-pastel-coral/15 border-pastel-coral'
-							: game.status === 'playing'
-								? 'bg-space-surface border-space-border'
-								: 'bg-pastel-lavender/15 border-pastel-lavender'
-						}`}
-				>
-					<Text className="text-slate-100 font-bold text-xs text-center">{statusText}</Text>
-				</View>
+				{/* Jogador da vez + vantagem material */}
+				<TurnBanner
+					className="mt-3"
+					color={game.turn === 'w' ? colors.pastelLilac : colors.pastelLavender}
+					icon={game.turn === 'w' ? '♔' : '♚'}
+					label={game.turn === 'w' ? 'Brancas jogam' : 'Pretas jogam'}
+					hint={statusText}
+					meta={advantageLabel}
+					kicker={
+						game.status === 'check'
+							? 'XEQUE'
+							: game.status !== 'playing'
+								? 'FIM DE JOGO'
+								: undefined
+					}
+					muted={vsBot && game.turn === 'b' && game.status === 'playing'}
+				/>
 
 				{/* Tabuleiro 8x8 */}
 				<View className="relative w-full max-w-[420px] self-center mt-3 rounded-2xl overflow-hidden border-2 border-space-border">

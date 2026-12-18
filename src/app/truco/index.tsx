@@ -16,6 +16,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
+import { colors } from '@/theme/colors';
 
 const RED_SUITS = ['COPAS', 'OUROS'];
 
@@ -150,11 +152,22 @@ export default function TrucoScreen() {
 					</View>
 				</View>
 
-				<View className="items-center my-2">
-					<View className="bg-space-surface border border-space-border px-4 py-2 rounded-full">
-						<Text className="text-slate-100 font-bold text-xs text-center">{getStatus()}</Text>
-					</View>
-				</View>
+				{/* Jogador da vez */}
+				<TurnBanner
+					className="mt-3"
+					color={!game.matchWinner && (game.turn === 'PLAYER' || playerMustAnswer) ? colors.pastelRose : colors.pastelMint}
+					icon={!game.matchWinner && (game.turn === 'PLAYER' || playerMustAnswer) ? '🂱' : '🤖'}
+					label={
+						game.matchWinner
+							? 'Fim da partida'
+							: game.turn === 'PLAYER' || playerMustAnswer
+								? 'Sua vez'
+								: 'Bot jogando'
+					}
+					hint={getStatus()}
+					kicker={game.matchWinner ? 'FIM DE JOGO' : playerMustAnswer ? 'DECIDA' : undefined}
+					muted={Boolean(game.matchWinner) || !(game.turn === 'PLAYER' || playerMustAnswer)}
+				/>
 
 				{/* Mesa: carta do bot, vazas e carta do jogador */}
 				<View className="bg-space-surface/80 border-2 border-space-border rounded-3xl px-4 py-3 flex-row items-center justify-between">

@@ -18,6 +18,8 @@ import {
 	View,
 } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
+import { colors } from '@/theme/colors';
 
 // Componente visual de uma pedra de dominó na mesa
 function BoardTileView({ tile }: { tile: DominoTile }) {
@@ -134,14 +136,16 @@ export default function DominoScreen() {
 					</View>
 				</View>
 
-				{/* Barra de Status */}
-				<View className="items-center my-2">
-					<View className="bg-space-surface border border-space-border px-4 py-2 rounded-full">
-						<Text className="text-slate-100 font-bold text-xs text-center">
-							{game.winner ? game.winReason : game.lastAction}
-						</Text>
-					</View>
-				</View>
+				{/* Jogador da vez */}
+				<TurnBanner
+					className="mt-3"
+					color={game.turn === 'PLAYER' ? colors.pastelPeach : colors.pastelMint}
+					icon={game.turn === 'PLAYER' ? '🁣' : '🤖'}
+					label={game.winner ? 'Fim de jogo' : game.turn === 'PLAYER' ? 'Sua vez' : 'Bot jogando'}
+					hint={game.winner ? game.winReason : game.lastAction}
+					kicker={game.winner ? 'FIM DE JOGO' : undefined}
+					muted={Boolean(game.winner) || game.turn === 'BOT'}
+				/>
 
 				{/* Mesa de Dominó */}
 				<View className="flex-1 my-2 bg-space-surface/80 border-2 border-space-border rounded-3xl p-4 justify-between">

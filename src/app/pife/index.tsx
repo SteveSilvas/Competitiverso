@@ -15,6 +15,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
+import { colors } from '@/theme/colors';
 
 const RED_SUITS = ['COPAS', 'OUROS'];
 
@@ -133,11 +135,16 @@ export default function PifeScreen() {
 					</View>
 				</View>
 
-				<View className="items-center my-2">
-					<View className="bg-space-surface border border-space-border px-4 py-2 rounded-full">
-						<Text className="text-slate-100 font-bold text-xs text-center">{getStatus()}</Text>
-					</View>
-				</View>
+				{/* Jogador da vez */}
+				<TurnBanner
+					className="mt-3"
+					color={game.turn === 'PLAYER' ? colors.pastelPeach : colors.pastelMint}
+					icon={game.turn === 'PLAYER' ? '🂡' : '🤖'}
+					label={game.winner ? 'Fim da mão' : game.turn === 'PLAYER' ? 'Sua vez' : 'Bot jogando'}
+					hint={getStatus()}
+					kicker={game.winner ? 'MÃO ENCERRADA' : undefined}
+					muted={Boolean(game.winner) || game.turn === 'BOT'}
+				/>
 
 				{/* Monte e descarte */}
 				<View className="flex-row items-center justify-center gap-6 my-2">

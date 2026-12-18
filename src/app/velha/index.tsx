@@ -8,6 +8,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
+import { colors } from '@/theme/colors';
 
 export default function VelhaScreen() {
 	const [game, setGame] = useState<VelhaState>(createInitialVelhaState);
@@ -57,11 +59,9 @@ export default function VelhaScreen() {
 	};
 
 	const getStatusMessage = () => {
-		if (game.winner === 'DRAW') return 'Empate! Deu velha 🤝';
-		if (game.winner === 'X') return 'Vitória do Jogador X 🎉';
-		if (game.winner === 'O') return vsBot ? 'Vitória do Bot 🤖' : 'Vitória do Jogador O 🎉';
-		if (vsBot && game.currentPlayer === 'O') return 'Vez do Bot pensando...';
-		return `Vez de: ${game.currentPlayer}`;
+		if (game.winner) return 'Reinicie o tabuleiro para jogar de novo.';
+		if (vsBot && game.currentPlayer === 'O') return 'O bot está escolhendo a jogada...';
+		return vsBot ? 'Toque numa célula vazia para marcar.' : `Vez do Jogador ${game.currentPlayer}`;
 	};
 
 	return (
@@ -112,14 +112,30 @@ export default function VelhaScreen() {
 					</View>
 				</View>
 
-				{/* Status do Turno */}
-				<View className="items-center my-2">
-					<View className="bg-space-surface border border-space-border px-5 py-2.5 rounded-full">
-						<Text className="text-slate-100 font-bold text-sm">
-							{getStatusMessage()}
-						</Text>
-					</View>
-				</View>
+				{/* Jogador da vez */}
+				<TurnBanner
+					className="mt-3"
+					color={game.currentPlayer === 'X' ? colors.pastelCoral : colors.pastelMint}
+					icon={game.winner ? '★' : game.currentPlayer}
+					label={
+						game.winner
+							? game.winner === 'DRAW'
+								? 'Empate na rodada'
+								: game.winner === 'X'
+									? 'Jogador X venceu'
+									: vsBot
+										? 'Bot venceu'
+										: 'Jogador O venceu'
+							: vsBot && game.currentPlayer === 'O'
+								? 'Bot pensando'
+								: vsBot
+									? 'Sua vez'
+									: `Jogador ${game.currentPlayer}`
+					}
+					hint={getStatusMessage()}
+					kicker={game.winner ? 'RODADA ENCERRADA' : undefined}
+					muted={Boolean(game.winner) || (vsBot && game.currentPlayer === 'O')}
+				/>
 
 				{/* Tabuleiro 3x3 */}
 				<View className="w-full aspect-square bg-space-surface border border-space-border rounded-3xl p-3 justify-between">

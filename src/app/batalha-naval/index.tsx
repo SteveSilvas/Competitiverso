@@ -14,6 +14,8 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
+import { colors } from '@/theme/colors';
 
 const LEGEND = [
 	{ symbol: '💥', label: 'Acerto' },
@@ -163,7 +165,7 @@ export default function BatalhaNavalScreen() {
 	return (
 		<ScreenContainer className="flex-1 bg-space-bg items-center">
 			<View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-8">
-				{/* Topo: Voltar, turno e reiniciar */}
+				{/* Topo: Voltar e reiniciar */}
 				<View className="flex-row items-center justify-between">
 					<Pressable
 						onPress={() => router.back()}
@@ -171,10 +173,6 @@ export default function BatalhaNavalScreen() {
 					>
 						<Text className="text-slate-200 font-semibold text-sm">← Voltar</Text>
 					</Pressable>
-
-					<View className="bg-space-surface border border-space-border px-3 py-2 rounded-xl">
-						<Text className="text-slate-300 font-bold text-xs">Turno {turnCount}</Text>
-					</View>
 
 					<Pressable
 						onPress={resetGame}
@@ -188,12 +186,24 @@ export default function BatalhaNavalScreen() {
 					Batalha Naval
 				</Text>
 
-				{/* Status do turno */}
-				<View className="bg-space-surface border border-space-border rounded-2xl px-4 py-3 mt-3">
-					<Text className="text-slate-100 text-[13px] font-semibold leading-[18px]">
-						{statusLog}
-					</Text>
-				</View>
+				{/* Jogador da vez */}
+				<TurnBanner
+					className="mt-3"
+					color={
+						phase === 'victory'
+							? colors.pastelMint
+							: phase === 'defeat'
+								? colors.pastelCoral
+								: colors.pastelSky
+					}
+					icon={phase === 'playing' ? '◎' : '★'}
+					label={
+						phase === 'victory' ? 'Você venceu' : phase === 'defeat' ? 'Frota destruída' : 'Seu ataque'
+					}
+					hint={statusLog}
+					kicker={phase === 'playing' ? undefined : 'FIM DE JOGO'}
+					meta={`Tiro ${turnCount}`}
+				/>
 
 				{resultMessage && (
 					<View

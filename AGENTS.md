@@ -53,6 +53,8 @@ A arte dos cards da home fica em `assets/images/games/<id>.png` (600x400) e é r
 
 Cada card tem o botão "Ver detalhes", que abre `GameDetailsModal` (`src/components/GameDetailsModal.tsx`) com o conteúdo de `src/constants/gameDetails.ts` (como funciona, regras principais e links úteis no fim, abertos via `Linking.openURL`). Jogo novo no catálogo precisa de entrada nos dois arquivos.
 
+Toda tela de jogo mostra o jogador da vez com `TurnBanner` (`src/components/TurnBanner.tsx`): cor de acento do jogador, avatar pulsando, `label` com o nome de quem joga e `hint` com a ação esperada. Use `muted` quando o turno é do bot e `kicker` para estados como "FIM DE JOGO". Não repita "Sua vez" no `hint` — os motores devolvem só a instrução (`lastAction`).
+
 ## Motores de jogo
 
 A lógica de cada jogo fica em `src/engines/<jogo>/<jogo>Engine.ts`, sem React: funções puras que recebem e devolvem estado. A tela em `src/app/<rota>/index.tsx` só desenha e trata toque. `src/constants/games.ts` define o que aparece como jogável no catálogo.

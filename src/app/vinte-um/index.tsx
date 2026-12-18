@@ -15,6 +15,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
+import { colors } from '@/theme/colors';
 
 function CardFace({ card }: { card: VinteUmCard }) {
 	const red = isRedSuit(card.suit);
@@ -111,11 +113,29 @@ export default function VinteUmScreen() {
 						</View>
 					</View>
 
-					<View className="items-center my-3">
-						<View className="bg-space-surface border border-space-border px-4 py-2 rounded-full">
-							<Text className="text-slate-100 font-bold text-xs text-center">{getStatus()}</Text>
-						</View>
-					</View>
+					<TurnBanner
+						className="mt-3"
+						color={
+							game.phase === 'DEALER' || game.matchWinner === 'DEALER' ? colors.pastelMint : colors.pastelRose
+						}
+						icon={game.phase === 'DEALER' ? '🤖' : '♠'}
+						label={
+							game.matchWinner
+								? game.matchWinner === 'PLAYER'
+									? 'Você venceu a partida'
+									: 'A banca venceu a partida'
+								: game.phase === 'DEALER'
+									? 'Banca jogando'
+									: game.phase === 'ROUND_END'
+										? 'Fim da rodada'
+										: 'Sua vez'
+						}
+						hint={getStatus()}
+						kicker={
+							game.matchWinner ? 'FIM DE JOGO' : game.phase === 'ROUND_END' ? 'RODADA ENCERRADA' : undefined
+						}
+						muted={game.phase === 'DEALER' || Boolean(game.matchWinner)}
+					/>
 
 					{/* Mesa: mão da banca em cima, mão do jogador embaixo */}
 					<View className="bg-space-surface/80 border-2 border-space-border rounded-3xl px-4 py-3">

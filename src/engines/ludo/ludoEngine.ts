@@ -140,7 +140,7 @@ export function createInitialLudoState(playerCount: 2 | 4 = 4): LudoState {
 		hasRolled: false,
 		consecutiveSixes: 0,
 		winner: null,
-		lastAction: 'Sua vez! Role o dado para começar.',
+		lastAction: 'Role o dado para começar.',
 	};
 }
 

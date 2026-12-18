@@ -15,6 +15,8 @@ import {
 	View,
 } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
+import { colors } from '@/theme/colors';
 
 export default function DamasScreen() {
 	const { width, height } = useViewportSize();
@@ -163,14 +165,28 @@ export default function DamasScreen() {
 					</View>
 				</View>
 
-				{/* Barra de Status */}
-				<View className="bg-space-surface border border-space-border px-4 py-1.5 rounded-full">
-					<Text className="text-slate-100 font-bold text-xs text-center">
-						{hasMandatoryCapture && !game.winner
+				{/* Jogador da vez */}
+				<TurnBanner
+					color={game.turn === 'CORAL' ? colors.pastelCoral : colors.pastelMint}
+					label={
+						game.winner
+							? 'Fim de jogo'
+							: game.turn === 'CORAL'
+								? vsBot
+									? 'Sua vez'
+									: 'Jogador 1 (Coral)'
+								: vsBot
+									? 'Bot pensando'
+									: 'Jogador 2 (Menta)'
+					}
+					hint={
+						hasMandatoryCapture && !game.winner
 							? `⚡ Captura obrigatória! ${game.lastAction}`
-							: game.lastAction}
-					</Text>
-				</View>
+							: game.lastAction
+					}
+					kicker={game.winner ? 'FIM DE JOGO' : undefined}
+					muted={Boolean(game.winner) || (vsBot && game.turn === 'MINT')}
+				/>
 
 				{/* Tabuleiro 8x8 */}
 				<View

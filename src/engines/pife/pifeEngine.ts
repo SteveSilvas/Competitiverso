@@ -86,7 +86,7 @@ export function createInitialPifeState(): PifeState {
 		botWins: 0,
 		winner: null,
 		winReason: '',
-		lastAction: 'Sua vez: compre do monte ou pegue o descarte.',
+		lastAction: 'Compre do monte ou pegue o descarte.',
 		lastDrawnId: null,
 		recycles: 0,
 		turns: 0,

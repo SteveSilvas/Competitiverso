@@ -48,7 +48,7 @@ export function createInitialDominoState(): DominoState {
 		turn: 'PLAYER',
 		winner: null,
 		winReason: '',
-		lastAction: 'Sua vez! Escolha qualquer pedra para abrir a mesa.',
+		lastAction: 'Escolha qualquer pedra para abrir a mesa.',
 	};
 }
 

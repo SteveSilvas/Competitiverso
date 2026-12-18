@@ -21,6 +21,7 @@ import {
 	View,
 } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
 
 const COLOR_HEX: Record<LudoColor, string> = {
 	CORAL: '#F4A29E',
@@ -155,12 +156,22 @@ export default function LudoScreen() {
 					</View>
 				</View>
 
-				{/* Barra de Status */}
-				<View className="bg-space-surface border border-space-border px-4 py-2 rounded-full my-1">
-					<Text className="text-slate-100 font-bold text-xs text-center">
-						{game.lastAction}
-					</Text>
-				</View>
+				{/* Jogador da vez */}
+				<TurnBanner
+					className="mt-3"
+					color={COLOR_HEX[currentColor]}
+					label={game.winner ? `${COLOR_LABELS[game.winner]} venceu` : COLOR_LABELS[currentColor]}
+					hint={
+						game.winner
+							? 'Partida encerrada'
+							: isHumanTurn && game.hasRolled && movablePawns.length > 0
+								? 'Toque em um peão destacado para mover'
+								: game.lastAction
+					}
+					kicker={game.winner ? 'FIM DE JOGO' : undefined}
+					meta={game.hasRolled && game.diceValue ? `Dado ${game.diceValue}` : undefined}
+					muted={!isHumanTurn && !game.winner}
+				/>
 
 				{/* Tabuleiro 15x15 */}
 				<View
@@ -224,25 +235,21 @@ export default function LudoScreen() {
 
 				{/* Painel Inferior: Jogadores e Dado */}
 				<View className="w-full bg-space-surface border border-space-border rounded-2xl p-3 flex-row items-center justify-between">
-					{/* Indicador de Turnos */}
+					{/* Rolagem da vez */}
 					<View className="flex-1 pr-3">
 						<Text className="text-slate-400 text-[11px] font-bold uppercase tracking-wider mb-1">
-							Turno Atual
+							Rolagem
 						</Text>
-						<View className="flex-row items-center gap-2">
-							<View
-								style={{ backgroundColor: COLOR_HEX[currentColor] }}
-								className="w-3.5 h-3.5 rounded-full"
-							/>
-							<Text className="text-slate-100 font-extrabold text-sm">
-								{COLOR_LABELS[currentColor]}
-							</Text>
-						</View>
-						{isHumanTurn && game.hasRolled && movablePawns.length > 0 && (
-							<Text className="text-pastel-mint text-[11px] font-semibold mt-1">
-								Toque em um peão destacado para mover
-							</Text>
-						)}
+						<Text className="text-slate-100 font-extrabold text-sm">
+							{game.hasRolled && game.diceValue ? `Dado ${game.diceValue}` : 'Role o dado'}
+						</Text>
+						<Text className="text-slate-400 text-[11px] font-semibold mt-1">
+							{game.hasRolled
+								? 'Escolha um peão destacado para mover'
+								: isHumanTurn
+									? 'Toque no dado para rolar'
+									: 'Aguardando o dado do bot'}
+						</Text>
 					</View>
 
 					{/* Botão do Dado / Nova Partida */}

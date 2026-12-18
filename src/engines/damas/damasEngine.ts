@@ -54,7 +54,7 @@ export function createInitialCheckersState(): CheckersState {
 		turn: 'CORAL',
 		mustContinueFrom: null,
 		winner: null,
-		lastAction: 'Sua vez! Selecione uma peça Coral para mover.',
+		lastAction: 'Selecione uma peça Coral para mover.',
 	};
 }
 
@@ -259,7 +259,7 @@ export function applyCheckersMove(
 		lastAction: promoted
 			? `${state.turn === 'CORAL' ? 'Você' : 'Bot'} coroou uma Dama 👑!`
 			: nextTurn === 'CORAL'
-				? 'Sua vez! Escolha uma peça.'
+				? 'Escolha uma peça.'
 				: 'Vez do Bot pensando...',
 	};
 
