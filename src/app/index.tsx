@@ -172,11 +172,6 @@ export default function HomeScreen() {
 					</Pressable>
 				</View>
 
-				{/* Subtítulo da Seção */}
-				<Text className="text-slate-300 text-base font-semibold mb-3.5">
-					Escolha sua mesa
-				</Text>
-
 				{/* Grid Responsiva de Jogos */}
 				{Platform.OS === 'web' ? (
 					// No navegador quem rola é o documento: assim o pull-to-refresh do
