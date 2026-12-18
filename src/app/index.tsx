@@ -11,6 +11,7 @@ import {
 	useWindowDimensions,
 } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameDetailsModal } from '@/components/GameDetailsModal';
 
 const LOGO_SOURCE = require('../../assets/images/logo.png');
 
@@ -36,76 +37,95 @@ export default function HomeScreen() {
 		(effectiveWidth - HORIZONTAL_PADDING * 2 - CARD_GAP * (numColumns - 1)) / numColumns
 	);
 
+	const [detailsGame, setDetailsGame] = useState<GameItem | null>(null);
+
 	const handleSelectGame = (game: GameItem) => {
 		if (!game.available) return;
 		router.push(game.route as any);
 	};
 
-	const renderGameCard = (item: GameItem) => (
-		<Pressable
+	const renderGameCard = (item: GameItem, onShowDetails: (game: GameItem) => void) => (
+		<View
 			key={item.id}
-			onPress={() => handleSelectGame(item)}
-			disabled={!item.available}
-			accessibilityRole="button"
-			accessibilityLabel={`${item.title}, ${item.players}`}
-			accessibilityState={{ disabled: !item.available }}
 			style={{
 				width: isWeb ? undefined : cardWidth,
 				borderColor: item.available ? `${item.accentColor}80` : '#364056',
 			}}
-			className={`bg-space-surface rounded-2xl border-[1.5px] overflow-hidden ${isWeb ? 'game-card' : ''} ${item.available ? 'active:scale-[0.98] active:opacity-90' : 'opacity-60'
+			className={`bg-space-surface rounded-2xl border-[1.5px] overflow-hidden ${isWeb ? 'game-card' : ''} ${item.available ? '' : 'opacity-60'
 				}`}
 		>
-			{/* Imagem do Jogo */}
-			<View
-				style={{ backgroundColor: `${item.accentColor}14`, aspectRatio: 1.55 }}
-				className="w-full items-center justify-center"
+			<Pressable
+				onPress={() => handleSelectGame(item)}
+				disabled={!item.available}
+				accessibilityRole="button"
+				accessibilityLabel={`${item.title}, ${item.players}`}
+				accessibilityState={{ disabled: !item.available }}
+				className={item.available ? 'active:scale-[0.98] active:opacity-90' : ''}
 			>
-				{item.image ? (
-					<Image
-						source={item.image}
-						style={{ width: '100%', height: '100%' }}
-						contentFit="cover"
-						transition={200}
-					/>
-				) : (
-					<View
-						style={{ backgroundColor: `${item.accentColor}26` }}
-						className={`rounded-full items-center justify-center ${isCompact ? 'w-16 h-16' : 'w-20 h-20'
-							}`}
-					>
-						<Text style={{ fontSize: isCompact ? 34 : 42, lineHeight: isCompact ? 42 : 52 }}>
-							{item.emoji}
-						</Text>
-					</View>
-				)}
-
-				{!item.available && (
-					<View className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-space-bg/80">
-						<Text className="text-slate-300 text-[10px] font-extrabold tracking-wider">
-							EM BREVE
-						</Text>
-					</View>
-				)}
-			</View>
-
-			{/* Título e quantidade de jogadores */}
-			<View className="px-3.5 pt-3 pb-3.5">
-				<Text
-					numberOfLines={2}
-					className="text-slate-100 text-[15px] font-bold"
-					style={{ lineHeight: 21, minHeight: 42 }}
+				{/* Imagem do Jogo */}
+				<View
+					style={{ backgroundColor: `${item.accentColor}14`, aspectRatio: 1.55 }}
+					className="w-full items-center justify-center"
 				>
-					{item.title}
-				</Text>
-				<View className="flex-row items-center gap-1.5 mt-1.5">
-					<View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: item.accentColor }} />
-					<Text numberOfLines={1} className="text-slate-400 text-[11px] font-semibold">
-						{item.players}
-					</Text>
+					{item.image ? (
+						<Image
+							source={item.image}
+							style={{ width: '100%', height: '100%' }}
+							contentFit="cover"
+							transition={200}
+						/>
+					) : (
+						<View
+							style={{ backgroundColor: `${item.accentColor}26` }}
+							className={`rounded-full items-center justify-center ${isCompact ? 'w-16 h-16' : 'w-20 h-20'
+								}`}
+						>
+							<Text style={{ fontSize: isCompact ? 34 : 42, lineHeight: isCompact ? 42 : 52 }}>
+								{item.emoji}
+							</Text>
+						</View>
+					)}
+
+					{!item.available && (
+						<View className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-space-bg/80">
+							<Text className="text-slate-300 text-[10px] font-extrabold tracking-wider">
+								EM BREVE
+							</Text>
+						</View>
+					)}
 				</View>
+
+				{/* Título e quantidade de jogadores */}
+				<View className="px-3.5 pt-3 pb-2">
+					<Text
+						numberOfLines={2}
+						className="text-slate-100 text-[15px] font-bold"
+						style={{ lineHeight: 21, minHeight: 42 }}
+					>
+						{item.title}
+					</Text>
+					<View className="flex-row items-center gap-1.5 mt-1.5">
+						<View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: item.accentColor }} />
+						<Text numberOfLines={1} className="text-slate-400 text-[11px] font-semibold">
+							{item.players}
+						</Text>
+					</View>
+				</View>
+			</Pressable>
+
+			<View className="px-3.5 pb-3">
+				<Pressable
+					onPress={() => onShowDetails(item)}
+					accessibilityRole="button"
+					accessibilityLabel={`Detalhes de ${item.title}`}
+					className="py-1.5 rounded-lg bg-space-bg border border-space-border items-center active:opacity-70"
+				>
+					<Text className="text-[10px] font-bold" style={{ color: item.accentColor }}>
+						Ver detalhes
+					</Text>
+				</Pressable>
 			</View>
-		</Pressable>
+		</View>
 	);
 
 	return (
@@ -162,7 +182,7 @@ export default function HomeScreen() {
 					// No navegador quem rola é o documento: assim o pull-to-refresh do
 					// celular funciona. Um container com scroll próprio bloquearia o gesto.
 					<View className="flex-row flex-wrap" style={{ gap: CARD_GAP, paddingBottom: 32 }}>
-						{GAMES_CATALOG.map((game) => renderGameCard(game))}
+						{GAMES_CATALOG.map((game) => renderGameCard(game, setDetailsGame))}
 					</View>
 				) : (
 					<ScrollView
@@ -174,7 +194,7 @@ export default function HomeScreen() {
 						}}
 						showsVerticalScrollIndicator={false}
 					>
-						{GAMES_CATALOG.map((game) => renderGameCard(game))}
+						{GAMES_CATALOG.map((game) => renderGameCard(game, setDetailsGame))}
 					</ScrollView>
 				)}
 				<Pressable
@@ -183,6 +203,10 @@ export default function HomeScreen() {
 				>
 					<Text className="text-slate-500 text-xs font-semibold">Política de Privacidade</Text>
 				</Pressable>
+
+				{detailsGame && (
+					<GameDetailsModal game={detailsGame} onClose={() => setDetailsGame(null)} />
+				)}
 			</View>
 		</ScreenContainer>
 	);

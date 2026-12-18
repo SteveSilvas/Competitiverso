@@ -1,0 +1,135 @@
+/**
+ * Texto de apoio da modal de detalhes de cada jogo: como funciona, regras
+ * principais e links externos para quem quiser se aprofundar.
+ */
+
+export interface GameLink {
+	label: string;
+	url: string;
+}
+
+export interface GameDetails {
+	about: string;
+	rules: string[];
+	links: GameLink[];
+}
+
+export const GAME_DETAILS: Record<string, GameDetails> = {
+	ludo: {
+		about:
+			'Cada jogador tem quatro peões que saem da base e dão a volta no tabuleiro até o centro. O dado decide quantas casas andar, e cada peão adversário encontrado pelo caminho volta para a base.',
+		rules: [
+			'Tire 6 no dado para colocar um peão na pista e jogue de novo.',
+			'Ande o número sorteado e avance sempre no sentido da pista.',
+			'Cair na casa de um adversário devolve o peão dele para a base.',
+			'Depois da volta, o peão entra no corredor da sua cor e precisa do número exato para chegar ao centro.',
+			'Vence quem levar os quatro peões até o centro.',
+		],
+		links: [{ label: 'Ludo na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Ludo' }],
+	},
+	domino: {
+		about:
+			'As 28 peças do jogo (de 0-0 a 6-6) são divididas entre os jogadores, que encaixam suas peças nas duas pontas da mesa combinando os números.',
+		rules: [
+			'Quem tem a maior carreta (peça dupla) começa a partida.',
+			'Encaixe uma peça em uma das pontas, combinando o número.',
+			'Sem peça que sirva, compre no monte; sem monte, passe a vez.',
+			'Quando ninguém tem peça, o jogo fecha e conta-se os pontos da mão.',
+			'Vence quem baixar todas as peças ou, no fechamento, quem tiver menos pontos.',
+		],
+		links: [{ label: 'Dominó na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Domin%C3%B3' }],
+	},
+	damas: {
+		about:
+			'Peças avançam apenas na diagonal e capturam saltando sobre a peça adversária. Quem chega à última fileira vira dama e passa a andar também para trás.',
+		rules: [
+			'Ande uma casa na diagonal, sempre para frente.',
+			'Capture saltando sobre a peça adversária para a casa vazia logo atrás dela.',
+			'Chegando à última fileira, a peça é promovida a dama.',
+			'Vence quem capturar todas as peças do adversário ou deixá-lo sem jogadas.',
+		],
+		links: [
+			{ label: 'Damas na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Damas' },
+			{ label: 'Federação Mundial de Damas (FMJD)', url: 'https://www.fmjd.org/' },
+		],
+	},
+	'jogo-da-velha': {
+		about:
+			'Nove casas, dois símbolos e uma regra simples: quem alinhar três primeiro ganha. A graça está em atacar e bloquear ao mesmo tempo.',
+		rules: [
+			'Você joga com X e o bot com O, alternando as jogadas.',
+			'Marque uma casa vazia por vez.',
+			'Vence quem completar uma linha, coluna ou diagonal.',
+			'Se as nove casas forem preenchidas sem linha, a partida empata.',
+		],
+		links: [{ label: 'Jogo da velha na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Jogo_da_velha' }],
+	},
+	'batalha-naval': {
+		about:
+			'Cada lado esconde uma frota em um tabuleiro 8x8 e tenta afundar a do outro disparando coordenadas. Você só descobre o que existe em uma casa depois de atirar nela.',
+		rules: [
+			'Posicione seus navios no tabuleiro 8x8 antes de começar.',
+			'A cada turno, dispare em uma coordenada (letra da coluna + número da linha).',
+			'Água, acerto e navio afundado ficam marcados no tabuleiro.',
+			'Vence quem afundar toda a frota adversária primeiro.',
+		],
+		links: [
+			{ label: 'Batalha naval na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Batalha_naval_(jogo)' },
+		],
+	},
+	xadrez: {
+		about:
+			'O duelo de 64 casas: cada peça tem um movimento próprio e o objetivo é dar xeque-mate no rei adversário. Aqui a partida é contra o relógio do bot.',
+		rules: [
+			'As brancas começam e os lados alternam uma jogada por vez.',
+			'Cada peça tem seu movimento: peão, cavalo, bispo, torre, dama e rei.',
+			'Não é permitido deixar o próprio rei em xeque.',
+			'Vence quem der xeque-mate; afogamento, repetição e material insuficiente empatam.',
+		],
+		links: [
+			{ label: 'Xadrez na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Xadrez' },
+			{ label: 'Regras oficiais da FIDE', url: 'https://www.fide.com/' },
+		],
+	},
+	pife: {
+		about:
+			'Cada jogador recebe nove cartas e precisa montar três combinações. Na sua vez você compra uma carta e descarta outra, tentando bater antes do adversário.',
+		rules: [
+			'Comece com nove cartas e compre do monte ou pegue a carta do descarte.',
+			'Descarte uma carta para encerrar a sua vez.',
+			'Monte três combos: trincas de mesmo valor ou sequências de três ou mais cartas do mesmo naipe.',
+			'Bata primeiro, mostrando as três combinações, para vencer a rodada.',
+		],
+		links: [{ label: 'Pife na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Pife' }],
+	},
+	truco: {
+		about:
+			'Truco mineiro com baralho de 40 cartas: três cartas na mão, uma vaza por vez e a manilha fixa no 4. Quem fizer duas das três vazas leva a mão e os pontos da aposta.',
+		rules: [
+			'Cada mão distribui três cartas e vale 1 ponto.',
+			'A manilha é o 4, na ordem paus, copas, espadas e ouros.',
+			'Vence a vaza a carta mais forte na mesa; duas vazas ganham a mão.',
+			'Pedir truco sobe a aposta para 3, 6, 9 ou 12 — o adversário aceita ou corre.',
+			'A partida vai até 12 pontos.',
+		],
+		links: [
+			{ label: 'Truco na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Truco' },
+			{ label: 'Truco no Wikilivros', url: 'https://pt.wikibooks.org/wiki/Jogos_de_cartas/Truco' },
+		],
+	},
+	'vinte-um': {
+		about:
+			'Você joga contra a banca. A ideia é somar o máximo possível sem passar de 21: quem estoura perde na hora, e quem para precisa terminar com mais pontos que a banca.',
+		rules: [
+			'Ás vale 1 ou 11, figuras valem 10 e as demais cartas valem o próprio número.',
+			'Peça quantas cartas quiser; passar de 21 é estouro e derrota imediata.',
+			'Ao parar, a banca compra até chegar a 17 e então compara os totais.',
+			'Empate anula a rodada e ninguém pontua.',
+			'A partida vai até 5 rodadas ganhas.',
+		],
+		links: [
+			{ label: 'Baralho de 52 cartas — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Baralho' },
+			{ label: 'Jogos de cartas — Wikilivros', url: 'https://pt.wikibooks.org/wiki/Jogos_de_cartas' },
+		],
+	},
+};

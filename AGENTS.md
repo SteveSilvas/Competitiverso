@@ -51,6 +51,8 @@ Não escreva hex direto em telas ou componentes: adicione o tom em `src/theme/co
 
 A arte dos cards da home fica em `assets/images/games/<id>.png` (600x400) e é referenciada pelo campo `image` do `GAMES_CATALOG`. Sem `image`, o card cai no emoji sobre um fundo do `accentColor`.
 
+Cada card tem o botão "Ver detalhes", que abre `GameDetailsModal` (`src/components/GameDetailsModal.tsx`) com o conteúdo de `src/constants/gameDetails.ts` (como funciona, regras principais e links úteis no fim, abertos via `Linking.openURL`). Jogo novo no catálogo precisa de entrada nos dois arquivos.
+
 ## Motores de jogo
 
 A lógica de cada jogo fica em `src/engines/<jogo>/<jogo>Engine.ts`, sem React: funções puras que recebem e devolvem estado. A tela em `src/app/<rota>/index.tsx` só desenha e trata toque. `src/constants/games.ts` define o que aparece como jogável no catálogo.
@@ -60,6 +62,8 @@ Xadrez: valide qualquer mudança na geração de lances com perft contra posiç�
 Pife: a mão precisa sempre terminar. Dois bots gananciosos trocando cartas no descarte não chegam ao fim sozinhos, por isso o engine encerra em empate quando o monte se esgota duas vezes (`PIFE_MAX_RECYCLES`) ou ao atingir `PIFE_MAX_TURNS` jogadas — mantenha esses limites ao mexer no bot.
 
 Truco: manilha fixa (todos os 4, na ordem paus > copas > espadas > ouros) e partida até 12 pontos, com o valor da mão subindo 1 → 3 → 6 → 9 → 12. Antes de alterar `resolveTrick` ou o truco, rode uma simulação de partidas completas: o estado não pode travar (vaza empatada não pontua e quem fez a vaza lidera a próxima).
+
+21 (`/vinte-um`): `src/engines/vinte-um/vinteUmEngine.ts` é puro e a tela só dispara ações. A banca compra enquanto estiver abaixo de 17 (`DEALER_STANDS_ON`) e a partida vai até 5 rodadas ganhas (`VINTE_UM_MATCH_POINTS`); 21 na mão já passa a vez para a banca. Ao mexer nas regras, simule partidas completas: o estado não pode travar, o placar não pode passar de 5 e a rodada precisa sempre resolver.
 
 ## Android e publicação
 
@@ -74,3 +78,4 @@ Duas armadilhas do build web (`expo export -p web`), já tratadas no `src/global
 - O reset do Expo Router injeta `height: 100%` em `html/body/#root` e `overflow: hidden` no body. Com isso quem rola é um container interno e o pull-to-refresh do navegador no celular não dispara. O `global.css` sobrescreve essas regras (com `!important`) para o documento ser o elemento que rola.
 - `useWindowDimensions()` retorna `0` no web (e pode continuar em `0` mesmo depois da hidratação), então nada que dimensione layout por JS deve usá-lo. Use `useViewportSize()` (`src/hooks/useViewportSize.ts`), que lê `window.innerWidth/innerHeight` no web, escuta `resize`/`orientationchange` e cai num tamanho de celular padrão quando a medição falha. Larguras responsivas de grid no web continuam em CSS (`.game-card` + media queries em `src/global.css`).
 - `className` em `SafeAreaView` (importado de `react-native`) é ignorado no web: o `items-center` não aplica e o conteúdo fica colado à esquerda. O contêiner interno de cada tela usa `self-center` para centralizar em telas largas.
+- Não aninhe `Pressable` dentro de `Pressable` no web. Com `expo export -p web` a hidratação quebra e sobra um nó órfão direto no `body` (o rodapé da home aparecia duplicado por cima dos cards). O card da home é um `View` com um `Pressable` para imagem/título e outro, irmão, para o botão de detalhes.
