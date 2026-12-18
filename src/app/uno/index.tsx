@@ -278,10 +278,15 @@ export default function UnoScreen() {
 								BOT · {game.hands.BOT.length}{' '}
 								{game.hands.BOT.length === 1 ? 'CARTA' : 'CARTAS'}
 							</Text>
-							<View className="flex-row justify-center gap-1">
-								{game.hands.BOT.map((card) => (
+							<View className="flex-row justify-center items-center gap-1">
+								{game.hands.BOT.slice(0, 8).map((card) => (
 									<UnoBack key={card.id} small />
 								))}
+								{game.hands.BOT.length > 8 && (
+									<View className="h-[37px] px-1.5 rounded-lg bg-space-deep border border-pastel-lavender/40 items-center justify-center">
+										<Text className="text-pastel-lavender font-black text-[10px]">+{game.hands.BOT.length - 8}</Text>
+									</View>
+								)}
 							</View>
 						</View>
 
