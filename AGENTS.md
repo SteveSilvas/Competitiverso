@@ -49,6 +49,8 @@ A paleta vive em `src/theme/colors.js` (fonte única de verdade) e é consumida 
 
 Não escreva hex direto em telas ou componentes: adicione o tom em `src/theme/colors.js` e use o token.
 
+A arte dos cards da home fica em `assets/images/games/<id>.png` (600x400) e é referenciada pelo campo `image` do `GAMES_CATALOG`. Sem `image`, o card cai no emoji sobre um fundo do `accentColor`.
+
 ## Motores de jogo
 
 A lógica de cada jogo fica em `src/engines/<jogo>/<jogo>Engine.ts`, sem React: funções puras que recebem e devolvem estado. A tela em `src/app/<rota>/index.tsx` só desenha e trata toque. `src/constants/games.ts` define o que aparece como jogável no catálogo.

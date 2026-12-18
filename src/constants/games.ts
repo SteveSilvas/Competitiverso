@@ -1,3 +1,5 @@
+import type { ImageSource } from 'expo-image';
+
 export interface GameItem {
 	id: string;
 	title: string;
@@ -7,6 +9,8 @@ export interface GameItem {
 	emoji: string;
 	route: string;
 	available: boolean;
+	/** Arte do card na home; sem ela o card usa o emoji sobre o fundo do accentColor. */
+	image?: ImageSource;
 }
 
 export const GAMES_CATALOG: GameItem[] = [
@@ -19,6 +23,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🎲',
 		route: '/ludo',
 		available: true,
+		image: require('../../assets/images/games/ludo.png'),
 	},
 	{
 		id: 'domino',
@@ -29,6 +34,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🀄',
 		route: '/domino',
 		available: true,
+		image: require('../../assets/images/games/domino.png'),
 	},
 	{
 		id: 'damas',
@@ -39,6 +45,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🔴',
 		route: '/damas',
 		available: true,
+		image: require('../../assets/images/games/damas.png'),
 	},
 	{
 		id: 'jogo-da-velha',
@@ -49,6 +56,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '❌',
 		route: '/velha',
 		available: true,
+		image: require('../../assets/images/games/jogo-da-velha.png'),
 	},
 	{
 		id: 'batalha-naval',
@@ -59,6 +67,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🚢',
 		route: '/batalha-naval',
 		available: true,
+		image: require('../../assets/images/games/batalha-naval.png'),
 	},
 	{
 		id: 'xadrez',
@@ -69,6 +78,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '♟️',
 		route: '/xadrez',
 		available: true,
+		image: require('../../assets/images/games/xadrez.png'),
 	},
 	{
 		id: 'pife',
@@ -79,6 +89,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🃏',
 		route: '/pife',
 		available: true,
+		image: require('../../assets/images/games/pife.png'),
 	},
 	{
 		id: 'truco',
@@ -89,5 +100,6 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🎴',
 		route: '/truco',
 		available: true,
+		image: require('../../assets/images/games/truco.png'),
 	},
 ];

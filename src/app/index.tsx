@@ -14,7 +14,6 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 
 const LOGO_SOURCE = require('../../assets/images/logo.png');
 
-const CARD_HEIGHT = 210;
 const CARD_GAP = 14;
 const HORIZONTAL_PADDING = 20;
 const MAX_CONTAINER_WIDTH = 1100;
@@ -48,60 +47,63 @@ export default function HomeScreen() {
 			onPress={() => handleSelectGame(item)}
 			disabled={!item.available}
 			accessibilityRole="button"
+			accessibilityLabel={`${item.title}, ${item.players}`}
 			accessibilityState={{ disabled: !item.available }}
 			style={{
 				width: isWeb ? undefined : cardWidth,
-				minHeight: CARD_HEIGHT,
 				borderColor: item.available ? `${item.accentColor}80` : '#364056',
 			}}
-			className={`bg-space-surface rounded-2xl p-4 border-[1.5px] ${isWeb ? 'game-card' : ''} ${item.available ? 'active:scale-[0.98] active:opacity-90' : 'opacity-60'
+			className={`bg-space-surface rounded-2xl border-[1.5px] overflow-hidden ${isWeb ? 'game-card' : ''} ${item.available ? 'active:scale-[0.98] active:opacity-90' : 'opacity-60'
 				}`}
 		>
-			{/* Topo do Card: Ícone do Jogo + Badge de Status */}
-			<View className="flex-row justify-between items-center">
-				<View
-					style={{ backgroundColor: `${item.accentColor}22` }}
-					className="w-11 h-11 rounded-xl items-center justify-center"
-				>
-					<Text className="text-[22px] leading-[26px]">{item.emoji}</Text>
-				</View>
-
-				<View
-					className={`px-2.5 py-1 rounded-lg ${item.available ? 'bg-pastel-mint/20' : 'bg-space-bg'
-						}`}
-				>
-					<Text
-						className={`text-[10px] font-extrabold tracking-wider ${item.available ? 'text-pastel-mint' : 'text-slate-400'
+			{/* Imagem do Jogo */}
+			<View
+				style={{ backgroundColor: `${item.accentColor}14`, aspectRatio: 1.55 }}
+				className="w-full items-center justify-center"
+			>
+				{item.image ? (
+					<Image
+						source={item.image}
+						style={{ width: '100%', height: '100%' }}
+						contentFit="cover"
+						transition={200}
+					/>
+				) : (
+					<View
+						style={{ backgroundColor: `${item.accentColor}26` }}
+						className={`rounded-full items-center justify-center ${isCompact ? 'w-16 h-16' : 'w-20 h-20'
 							}`}
 					>
-						{item.available ? 'JOGAR' : 'EM BREVE'}
-					</Text>
-				</View>
+						<Text style={{ fontSize: isCompact ? 34 : 42, lineHeight: isCompact ? 42 : 52 }}>
+							{item.emoji}
+						</Text>
+					</View>
+				)}
+
+				{!item.available && (
+					<View className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-space-bg/80">
+						<Text className="text-slate-300 text-[10px] font-extrabold tracking-wider">
+							EM BREVE
+						</Text>
+					</View>
+				)}
 			</View>
 
-			{/* Título e Descrição — alturas reservadas para todos os cards ficarem idênticos */}
-			<View className="flex-1 justify-center mt-3">
+			{/* Título e quantidade de jogadores */}
+			<View className="px-3.5 pt-3 pb-3.5">
 				<Text
 					numberOfLines={2}
-					className="text-slate-100 text-[16px] font-bold"
-					style={{ lineHeight: 22, minHeight: 44 }}
+					className="text-slate-100 text-[15px] font-bold"
+					style={{ lineHeight: 21, minHeight: 42 }}
 				>
 					{item.title}
 				</Text>
-				<Text
-					numberOfLines={2}
-					className="text-slate-400 text-[13px] mt-1"
-					style={{ lineHeight: 18, minHeight: 36 }}
-				>
-					{item.subtitle}
-				</Text>
-			</View>
-
-			{/* Rodapé: Quantidade de Jogadores */}
-			<View className="border-t border-space-border pt-2.5 mt-3">
-				<Text numberOfLines={1} className="text-slate-400 text-[11px] font-semibold">
-					{item.players}
-				</Text>
+				<View className="flex-row items-center gap-1.5 mt-1.5">
+					<View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: item.accentColor }} />
+					<Text numberOfLines={1} className="text-slate-400 text-[11px] font-semibold">
+						{item.players}
+					</Text>
+				</View>
 			</View>
 		</Pressable>
 	);
