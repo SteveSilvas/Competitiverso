@@ -1,16 +1,16 @@
 # 🎲 Competitiverso
 
-**Competitiverso** é um ecossistema modular de jogos de tabuleiro e mesa competitivos, projetado para rodar de forma multiplataforma a partir de uma única base de código. 
+**Competitiverso** é um app de jogos de tabuleiro e de cartas para celular e navegador. Cada jogo tem as regras em TypeScript puro (as *engines*), separadas da interface, então a mesma partida roda no Android e na web a partir de um único código (o iOS ainda não tem build assinado).
 
-A arquitetura isola as regras de cada jogo (engines em TypeScript puro) da camada de interface, permitindo publicar tanto versões **Web/Desktop (via Docker)** quanto aplicativos **Mobile nativos (Android e iOS)**.
+São **dez jogos**, todos com partida contra o bot e com um modo de dois celulares por Bluetooth. Não há cadastro, login, anúncio ou rastreamento: nada sai do aparelho.
 
 ---
 
 ## 📲 Baixar o app (Android)
 
-[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso-1.0.1.apk)
+[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso-1.0.2.apk)
 
-**Download direto:** [competitiverso-1.0.1.apk](https://github.com/SteveSilvas/Competitiverso/releases/download/android-v1.0.1/competitiverso-1.0.1.apk) (~109 MB, APK universal)
+**Download direto:** [competitiverso-1.0.2.apk](https://github.com/SteveSilvas/Competitiverso/releases/download/android-v1.0.2/competitiverso-1.0.2.apk) (~110 MB, APK universal)
 
 Todas as versões ficam na página de [Releases](https://github.com/SteveSilvas/Competitiverso/releases).
 
@@ -18,35 +18,163 @@ Como instalar:
 
 1. Baixe o APK direto no celular Android.
 2. Autorize a instalação de fontes desconhecidas quando o sistema pedir.
-3. Abra o app. Para jogar em dois celulares, use **📶 Online** dentro de Damas, Dominó, Jogo da Velha ou Truco.
+3. Abra o app. Para jogar em dois celulares, toque em **📶 Online** dentro de qualquer jogo.
 
-O APK é assinado com a chave de debug: serve para instalar e testar no aparelho, não para publicar na Play Store. Requer Android 7.0+ com Google Play Services atualizado (o modo Bluetooth usa Nearby Connections) e não roda no Expo Go.
-
----
-
-## 🚀 Arquitetura e Stack Tecnológica
-
-* **Core & Interface:** [React Native](https://reactnative.dev) + [Expo](https://expo.dev) (TypeScript)
-* **Animações e Gestos:** React Native Reanimated & Gesture Handler
-* **Web / Desktop:** Expo Web empacotado com **Docker + Nginx** (suporte a PWA)
-* **Mobile (Lojas Oficiais):** Build e deploy automatizados via **EAS (Expo Application Services)**
-* **Multiplayer por Bluetooth:** Google Nearby Connections via `expo-nearby-connections` — todos os dez jogos do catálogo (ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, truco, uno e 21) com dois celulares, cada um na própria tela e vendo só a própria mão, sem internet
-* **Multiplayer (Planejado/Em desenvolvimento):** Node.js + Socket.io em container isolado
+O APK é assinado com a chave de debug: serve para instalar e testar no aparelho, não para publicar na Play Store. Requer Android 7.0+ com Google Play Services atualizado (o modo Bluetooth usa o Nearby Connections) e não roda no Expo Go.
 
 ---
 
-## 📁 Estrutura do Projeto
+## 🎮 Os jogos
+
+| Jogo | No mesmo aparelho | Dois celulares |
+| --- | --- | --- |
+| Ludo Clássico | 2 ou 4 jogadores, os assentos vazios são bot | ✅ |
+| Dominó | você contra o bot | ✅ |
+| Damas | bot ou dois jogadores | ✅ |
+| Jogo da Velha | bot ou dois jogadores | ✅ |
+| Batalha Naval | você contra o bot, frota sorteada | ✅ |
+| Xadrez Blitz | bot (pretas) ou dois jogadores | ✅ |
+| Pife | você contra o bot | ✅ |
+| Truco | você contra o bot | ✅ |
+| Uno | você contra o bot | ✅ |
+| 21 (Blackjack) | você contra o dealer | ✅ |
+
+Cada card da home abre a partida e tem um botão **Ver detalhes** com o resumo das regras e um link externo. As partidas têm placar, aviso de turno e modal de vitória com revanche.
+
+---
+
+## ✨ O que o app faz hoje
+
+* **Dez jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
+* **Modo dois celulares por Bluetooth** em todos os jogos: um aparelho é anfitrião, o outro convidado, sem pareamento e sem internet. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, uno, 21 e batalha naval) o convidado recebe só a própria mão ou os próprios navios.
+* **Layout responsivo**: grade de 2 colunas no celular, 3 no tablet e 4 no desktop, com tabuleiros que se ajustam à tela.
+* **Tema escuro** com a paleta em `src/theme/colors.js` e classes NativeWind/Tailwind.
+* **Sem coleta de dados**: o estado das partidas vive na memória e é descartado ao sair da tela. Detalhes na [Política de Privacidade](src/app/privacidade/index.tsx) e nos [Termos de Uso](TERMOS.md).
+* **Versão web** servida como arquivos estáticos por Docker + Nginx, com as mesmas telas do app. O modo Bluetooth é exclusivo do Android, porque depende do Nearby Connections.
+
+Ainda não implementado: tela de **Ranking** (o botão na home é só visual), perfil de jogador, partidas com mais de dois aparelhos e o modo online por internet (Socket.io). Ver o [roadmap](#-roadmap).
+
+---
+
+## 🧱 Arquitetura
 
 ```text
 competitiverso/
 ├── src/
-│   ├── app/              # Rotas e telas (Lobby, Seleção de Jogos, Tabuleiro, Perfil)
-│   ├── engines/          # Regras puras dos jogos (sem dependência de UI)
-│   │   ├── ludo/         # Lógica de tabuleiro, dados, capturas e vitória
-│   │   └── domino/       # Lógica de mesa, encaixe de peças e contagem
-│   ├── components/       # Componentes visuais reutilizáveis (HUD, dados, avatares)
-│   └── services/         # Conexão multiplayer, armazenamento local e áudio
-├── docker/               # Dockerfiles e configurações do Nginx
-├── app.json              # Configurações nativas do Expo (ícones, splash, bundle ID)
-└── package.json
+│   ├── app/                    # Rotas do Expo Router — cada pasta é uma tela
+│   │   ├── _layout.tsx         # Layout raiz (carrega o global.css)
+│   │   ├── index.tsx           # Home: grade de jogos + modal de detalhes
+│   │   ├── privacidade/        # Política de privacidade
+│   │   └── <jogo>/
+│   │       ├── index.tsx       # Partida no aparelho (bot e/ou dois jogadores)
+│   │       └── online.tsx      # Partida por Bluetooth (lobby + tabuleiro)
+│   ├── engines/<jogo>/         # Regras puras de cada jogo, sem React
+│   ├── net/                    # Camada Bluetooth
+│   │   ├── nearby.ts           # Stub do web (sem a lib nativa)
+│   │   ├── nearby.native.ts    # Implementação real (Nearby Connections)
+│   │   ├── useNearbyRoom.ts    # Ciclo de vida: anunciar, descobrir, conectar, enviar
+│   │   ├── <jogo>Protocol.ts   # Mensagens e validação de cada jogo
+│   │   └── seatText.ts         # Troca "Você"/"Bot" pelo nome do oponente
+│   ├── components/             # Tabuleiros, mãos, HUD, lobby, modais
+│   ├── constants/              # Catálogo de jogos e textos de detalhes
+│   ├── hooks/                  # useViewportSize
+│   └── theme/colors.js         # Paleta única do app
+├── assets/images/              # Ícones, logo e arte dos cards
+├── Dockerfile / nginx.conf     # Build da versão web
+├── eas.json                    # Perfis de build (preview = APK, production = AAB)
+└── app.json                    # Configuração do Expo (versão, package, plugins)
 ```
+
+Stack: React Native 0.88 + Expo SDK 58 + Expo Router + NativeWind/Tailwind + TypeScript. O Bluetooth usa `expo-nearby-connections` (Google Nearby Connections, topologia `P2P_STAR`).
+
+### Como um jogo novo entra no app
+
+1. Motor em `src/engines/<jogo>/<jogo>Engine.ts` com estado serializável e funções puras (`createX`, `applyMove`, `isGameOver`...).
+2. Componentes visuais em `src/components/` (tabuleiro e mão), usados tanto na tela local quanto na online.
+3. Tela local em `src/app/<jogo>/index.tsx` com o botão **📶 Online** apontando para `/<jogo>/online`.
+4. Protocolo em `src/net/<jogo>Protocol.ts` (o anfitrião valida e devolve o estado ou a `VIEW` do assento) e tela `src/app/<jogo>/online.tsx` reaproveitando `NearbyLobby` e `BluetoothHeader`.
+5. Entrada em `src/constants/games.ts` e texto em `src/constants/gameDetails.ts`.
+
+---
+
+## 🛠️ Desenvolvimento
+
+Requisitos: Node 22+. Para o app nativo é preciso um development build — o Expo Go não tem os módulos nativos do Bluetooth.
+
+```bash
+npm install
+npm start              # Expo (QR code / dev server)
+npm run web            # versão web no navegador
+npm run android        # build e execução local no Android
+npm run lint           # ESLint (expo lint)
+npx tsc --noEmit       # checagem de tipos
+npx expo-doctor        # diagnóstico de dependências e config
+```
+
+---
+
+## 📦 Build do APK
+
+**Pela nuvem (EAS)** — precisa de conta Expo autenticada (`npx eas-cli@latest login`):
+
+```bash
+npx eas-cli@latest build --profile preview --platform android
+```
+
+O perfil `preview` do `eas.json` gera APK com `distribution: internal`; o `production` gera AAB com `autoIncrement`.
+
+**Local, sem conta Expo** — precisa de JDK 17+ e do Android SDK (a plataforma, as build-tools e o NDK que o projeto pedir; o Gradle baixa o que faltar):
+
+```bash
+npx expo prebuild --platform android      # gera/atualiza a pasta android/
+cd android
+./gradlew :app:assembleRelease            # APK em app/build/outputs/apk/release/
+```
+
+A pasta `android/` é gerada (Continuous Native Generation) e está no `.gitignore`: não edite à mão, configure em `app.json`. A versão fica em `app.json` (`version` e `android.versionCode`) e precisa ser maior que a anterior para instalar por cima.
+
+---
+
+## 🌐 Versão web com Docker
+
+```bash
+docker build -t competitiverso .
+docker run --rm -p 8080:80 competitiverso
+```
+
+O `Dockerfile` roda `npx expo export -p web` e serve o resultado com Nginx, com fallback para `index.html` nas rotas do Expo Router.
+
+---
+
+## 📡 Como funciona o modo Bluetooth
+
+1. Um aparelho toca em **Criar sala** (anfitrião) e o outro em **Procurar salas** (convidado).
+2. O `useNearbyRoom` pede as permissões de Bluetooth e localização, anuncia ou descobre com o nome da sala e aceita o primeiro convite.
+3. Cada jogada do convidado vira uma mensagem (`MOVE`, `PLAY`, `DRAW`, `ATTACK`, `ROLL`...) com a versão do protocolo. O anfitrião valida contra o motor e responde com o estado — ou com a `VIEW` do assento, quando há informação escondida.
+4. Sair da tela encerra o anúncio e a conexão.
+
+Detalhes de implementação e armadilhas ficam no [AGENTS.md](AGENTS.md).
+
+---
+
+## 🗺️ Roadmap
+
+* Tela de Ranking (o botão da home ainda não navega) e histórico de partidas.
+* Modo online por internet (Node.js + Socket.io) para jogar sem estar perto.
+* Mais jogos no catálogo, seguindo o passo a passo acima.
+* Salas de Bluetooth com mais de dois aparelhos nos jogos que aceitam mais jogadores (ludo, dominó, truco em duplas).
+* Build iOS assinado e publicação na Play Store.
+
+---
+
+## 📄 Documentos
+
+* [Termos de Uso](TERMOS.md)
+* [Política de Privacidade](src/app/privacidade/index.tsx) — também disponível no app, no rodapé da home
+* [AGENTS.md](AGENTS.md) — convenções e memória técnica do projeto
+
+---
+
+## 📜 Licença
+
+MIT. O texto está em [LICENSE](LICENSE).

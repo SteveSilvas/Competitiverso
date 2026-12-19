@@ -29,7 +29,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		id: 'domino',
 		title: 'Dominó',
 		subtitle: 'Feche o jogo e conte os pontos',
-		players: '2 ou 4 jogadores',
+		players: '1 ou 2 jogadores',
 		accentColor: '#3B82F6',
 		emoji: '🀄',
 		route: '/domino',

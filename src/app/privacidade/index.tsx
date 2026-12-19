@@ -2,13 +2,13 @@ import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { ScrollView, Text, View } from 'react-native';
 
-const UPDATED_AT = '17 de dezembro de 2026';
+const UPDATED_AT = '19 de dezembro de 2026';
 const CONTACT_EMAIL = 'contato@competitiverso.app';
 
 const SECTIONS = [
 	{
 		title: 'Resumo',
-		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado pessoal é coletado, transmitido ou compartilhado.',
+		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado pessoal é coletado, transmitido ou compartilhado. O modo de dois celulares usa Bluetooth direto entre os aparelhos, sem servidor.',
 	},
 	{
 		title: 'Quais dados coletamos',
@@ -19,8 +19,12 @@ const SECTIONS = [
 		body: 'O estado das partidas (tabuleiro, lances, placar) existe apenas na memória do aplicativo e é descartado quando você fecha a tela ou o app. Nada é gravado em banco de dados, arquivo ou armazenamento do aparelho.',
 	},
 	{
+		title: 'Modo dois celulares (Bluetooth)',
+		body: 'No modo online, os dois aparelhos se conectam diretamente pelo Google Nearby Connections. O que trafega é só a partida: jogadas, estado do tabuleiro, sua mão de cartas e o placar. Nada é enviado para servidores, nem para nós, nem para terceiros. A conexão termina quando você sai da tela ou fecha o app.',
+	},
+	{
 		title: 'Permissões',
-		body: 'O aplicativo não solicita acesso a câmera, microfone, localização, contatos, fotos, arquivos ou armazenamento.',
+		body: 'O aplicativo não acessa câmera, microfone, contatos, fotos, arquivos ou armazenamento. Ao abrir uma partida online, o Android pede permissão de Bluetooth (procurar, conectar e anunciar), de dispositivos próximos por Wi-Fi no Android 13 ou superior e de localização aproximada — esta última é exigida pelo próprio Android para descobrir aparelhos por perto. Nenhuma dessas permissões é usada para saber onde você está, e elas não são pedidas nas partidas contra o bot.',
 	},
 	{
 		title: 'Crianças',
