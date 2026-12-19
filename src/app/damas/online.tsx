@@ -1,5 +1,6 @@
 import { BackButton } from '@/components/BackButton';
 import { CheckersBoard } from '@/components/CheckersBoard';
+import { NearbyLobby } from '@/components/NearbyLobby';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -19,6 +20,7 @@ import {
 	applyRemoteMove,
 	decodeMessage,
 	encodeMessage,
+	otherSide,
 	sideForSeat,
 } from '@/net/damasProtocol';
 import { useNearbyRoom } from '@/net/useNearbyRoom';
@@ -61,6 +63,8 @@ export default function DamasOnlineScreen() {
 	}
 
 	const mySide = sideForSeat(room.seat);
+	const myLabel = mySide === 'CORAL' ? 'Você (Coral)' : 'Você (Menta)';
+	const opponentLabel = mySide === 'CORAL' ? 'Oponente (Menta)' : 'Oponente (Coral)';
 	const validMoves = getValidMoves(game);
 	const hasMandatoryCapture = validMoves.some((move) => Boolean(move.captured));
 	const activePos = selectedPos ?? game.mustContinueFrom;
@@ -169,7 +173,7 @@ export default function DamasOnlineScreen() {
 				</View>
 
 				{room.phase !== 'CONNECTED' ? (
-					<Lobby
+					<NearbyLobby
 						phase={room.phase}
 						peers={room.peers}
 						error={room.error ?? notice}
@@ -181,24 +185,18 @@ export default function DamasOnlineScreen() {
 					/>
 				) : (
 					<View className="flex-1 w-full items-center justify-between">
-						<View className="w-full flex-row gap-3 my-1">
-							<ScoreCard
-								label={isHost ? 'Você (Coral)' : 'Oponente (Coral)'}
-								count={pieceCount('CORAL')}
-								active={game.turn === 'CORAL' && !game.winner}
-								dotClass="bg-pastel-coral"
-								textClass="text-pastel-coral"
-							/>
-							<ScoreCard
-								label={isHost ? 'Oponente (Menta)' : 'Você (Menta)'}
-								count={pieceCount('MINT')}
-								active={game.turn === 'MINT' && !game.winner}
-								dotClass="bg-pastel-mint"
-								textClass="text-pastel-mint"
-							/>
-						</View>
+						{/* O oponente fica em cima porque o tabuleiro é desenhado na
+						    perspectiva de quem olha: as peças dele ficam no topo. */}
+						<ScoreCard
+							label={opponentLabel}
+							count={pieceCount(otherSide(mySide))}
+							active={game.turn === otherSide(mySide) && !game.winner}
+							dotClass={otherSide(mySide) === 'CORAL' ? 'bg-pastel-coral' : 'bg-pastel-mint'}
+							textClass={otherSide(mySide) === 'CORAL' ? 'text-pastel-coral' : 'text-pastel-mint'}
+						/>
 
 						<TurnBanner
+							className="my-1.5"
 							color={game.turn === 'CORAL' ? colors.pastelCoral : colors.pastelMint}
 							label={
 								game.winner
@@ -223,11 +221,22 @@ export default function DamasOnlineScreen() {
 							activePos={activePos}
 							validMoves={validMoves}
 							interactive={myTurn}
+							flipped={mySide === 'MINT'}
 							size={boardSize}
 							onCellPress={handleCellPress}
 						/>
 
-						<View className="w-full items-center">
+						<View className="w-full mt-1.5">
+							<ScoreCard
+								label={myLabel}
+								count={pieceCount(mySide)}
+								active={game.turn === mySide && !game.winner}
+								dotClass={mySide === 'CORAL' ? 'bg-pastel-coral' : 'bg-pastel-mint'}
+								textClass={mySide === 'CORAL' ? 'text-pastel-coral' : 'text-pastel-mint'}
+							/>
+						</View>
+
+						<View className="w-full items-center mt-1">
 							{game.winner ? (
 								<Pressable
 									onPress={requestRestart}
@@ -291,139 +300,5 @@ function ScoreCard({ label, count, active, dotClass, textClass }: ScoreCardProps
 			</View>
 			<Text className={`${textClass} font-black text-base`}>{count}</Text>
 		</View>
-	);
-}
-
-interface LobbyProps {
-	phase: ReturnType<typeof useNearbyRoom>['phase'];
-	peers: ReturnType<typeof useNearbyRoom>['peers'];
-	error: string | null;
-	supported: boolean;
-	onHost: () => void;
-	onJoin: () => void;
-	onConnect: (peer: { peerId: string; name: string }) => void;
-	onCancel: () => void;
-}
-
-function Lobby({ phase, peers, error, supported, onHost, onJoin, onConnect, onCancel }: LobbyProps) {
-	if (!supported) {
-		return (
-			<View className="flex-1 w-full items-center justify-center gap-3 px-4">
-				<Text className="text-4xl">📶</Text>
-				<Text className="text-slate-100 font-extrabold text-base text-center">
-					Partida por Bluetooth só no app Android
-				</Text>
-				<Text className="text-slate-400 text-xs text-center leading-5">
-					Aqui no navegador o jogo roda normal contra o bot ou em 2 jogadores no mesmo
-					celular. Para jogar cada um no seu aparelho, abra o app instalado.
-				</Text>
-			</View>
-		);
-	}
-
-	if (phase === 'HOSTING') {
-		return (
-			<View className="flex-1 w-full items-center justify-center gap-3 px-4">
-				<Text className="text-4xl">📡</Text>
-				<Text className="text-slate-100 font-extrabold text-base text-center">Sala aberta</Text>
-				<Text className="text-slate-400 text-xs text-center leading-5">
-					No outro celular, toque em “Entrar em uma sala”. Mantenha as duas telas abertas e
-					os aparelhos perto um do outro.
-				</Text>
-				<CancelButton onPress={onCancel} />
-			</View>
-		);
-	}
-
-	if (phase === 'SEARCHING' || phase === 'CONNECTING') {
-		const searching = phase === 'SEARCHING';
-		return (
-			<View className="flex-1 w-full items-center justify-start gap-3 pt-8 px-2">
-				<Text className="text-4xl">{searching ? '🔎' : '🔗'}</Text>
-				<Text className="text-slate-100 font-extrabold text-base text-center">
-					{searching ? 'Procurando celulares…' : 'Conectando…'}
-				</Text>
-				<Text className="text-slate-400 text-xs text-center leading-5 px-2">
-					{searching
-						? 'Peça para o outro jogador criar a sala. Os aparelhos precisam estar a poucos metros.'
-						: 'Aceitando a conexão com o outro celular.'}
-				</Text>
-
-				{searching && peers.length > 0 && (
-					<View className="w-full gap-2 mt-2">
-						{peers.map((peer) => (
-							<Pressable
-								key={peer.peerId}
-								onPress={() => onConnect(peer)}
-								className="w-full bg-space-surface border border-pastel-lavender/40 rounded-2xl px-4 py-3 flex-row items-center justify-between active:opacity-75"
-							>
-								<Text className="text-slate-100 font-bold text-sm flex-1" numberOfLines={1}>
-									{peer.name}
-								</Text>
-								<Text className="text-pastel-lavender font-bold text-xs">Conectar</Text>
-							</Pressable>
-						))}
-					</View>
-				)}
-
-				{error && <Text className="text-pastel-rose text-xs text-center px-2">{error}</Text>}
-				<CancelButton onPress={onCancel} />
-			</View>
-		);
-	}
-
-	if (phase === 'ERROR') {
-		return (
-			<View className="flex-1 w-full items-center justify-center gap-3 px-4">
-				<Text className="text-4xl">⚠️</Text>
-				<Text className="text-slate-100 font-extrabold text-base text-center">
-					Não foi possível abrir a conexão
-				</Text>
-				<Text className="text-pastel-rose text-xs text-center leading-5">
-					{error ?? 'Verifique se o Bluetooth está ligado e se as permissões foram concedidas.'}
-				</Text>
-				<CancelButton label="Tentar de novo" onPress={onCancel} />
-			</View>
-		);
-	}
-
-	return (
-		<View className="flex-1 w-full items-center justify-center gap-3 px-2">
-			<Text className="text-4xl">👥</Text>
-			<Text className="text-slate-100 font-extrabold text-base text-center">
-				Um celular por jogador
-			</Text>
-			<Text className="text-slate-400 text-xs text-center leading-5 px-2">
-				A conexão é direta entre os aparelhos, sem internet. Cada um vê o tabuleiro na própria
-				tela e só pode mexer na sua vez.
-			</Text>
-
-			<Pressable
-				onPress={onHost}
-				className="w-full bg-pastel-lavender py-3.5 rounded-2xl items-center active:opacity-85 mt-2"
-			>
-				<Text className="text-space-deep font-extrabold text-sm">Criar sala</Text>
-			</Pressable>
-
-			<Pressable
-				onPress={onJoin}
-				className="w-full bg-space-surface border border-pastel-lavender/40 py-3.5 rounded-2xl items-center active:opacity-75"
-			>
-				<Text className="text-pastel-lavender font-bold text-sm">Entrar em uma sala</Text>
-			</Pressable>
-
-			{error && <Text className="text-pastel-rose text-xs text-center px-2">{error}</Text>}
-		</View>
-	);
-}
-
-function CancelButton({ label = 'Cancelar', onPress }: { label?: string; onPress: () => void }) {
-	return (
-		<Pressable
-			onPress={onPress}
-			className="bg-space-surface border border-space-border px-4 py-2.5 rounded-xl active:opacity-75 mt-1"
-		>
-			<Text className="text-slate-300 font-bold text-xs">{label}</Text>
-		</Pressable>
 	);
 }

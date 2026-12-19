@@ -9,48 +9,20 @@ import {
 	passTurn,
 	playTile,
 } from '@/engines/domino/dominoEngine';
-import { ComponentRef, useEffect, useRef, useState } from 'react';
-import {
-	Pressable,
-	ScrollView,
-	Text,
-	View,
-} from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
+import { DominoHand } from '@/components/DominoHand';
+import { DominoTable } from '@/components/DominoTable';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
-// Componente visual de uma pedra de dominó na mesa
-function BoardTileView({ tile }: { tile: DominoTile }) {
-	const isDouble = tile.left === tile.right;
-
-	if (isDouble) {
-		// Dobre fica na vertical
-		return (
-			<View className="w-10 h-20 bg-slate-100 rounded-lg border-2 border-pastel-lavender items-center justify-between py-1.5 mx-1">
-				<Text className="text-space-deep font-black text-base">{tile.left}</Text>
-				<View className="w-6 h-0.5 bg-slate-400" />
-				<Text className="text-space-deep font-black text-base">{tile.right}</Text>
-			</View>
-		);
-	}
-
-	// Pedra normal fica na horizontal
-	return (
-		<View className="w-20 h-10 bg-slate-100 rounded-lg border-2 border-space-border flex-row items-center justify-between px-2.5 mx-1">
-			<Text className="text-space-deep font-black text-base">{tile.left}</Text>
-			<View className="w-0.5 h-6 bg-slate-400" />
-			<Text className="text-space-deep font-black text-base">{tile.right}</Text>
-		</View>
-	);
-}
-
 export default function DominoScreen() {
 	const [game, setGame] = useState<DominoState>(createInitialDominoState);
 	const [selectedTile, setSelectedTile] = useState<DominoTile | null>(null);
-	const boardScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
 	// Turno automático do Bot
 	useEffect(() => {
@@ -129,6 +101,12 @@ export default function DominoScreen() {
 								🤖 Bot: {game.botHand.length} pedras
 							</Text>
 						</View>
+						<Pressable
+							onPress={() => router.push('/domino/online')}
+							className="bg-space-surface border border-pastel-lavender/40 px-3 py-1.5 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
+						</Pressable>
 					</View>
 				</View>
 
@@ -144,75 +122,13 @@ export default function DominoScreen() {
 				/>
 
 				{/* Mesa de Dominó */}
-				<View className="flex-1 my-2 bg-space-surface/80 border-2 border-space-border rounded-3xl p-4 justify-between">
-					{/* Indicador das pontas abertas */}
-					<View className="flex-row justify-between items-center">
-						<View className="bg-space-bg px-3 py-1 rounded-lg border border-space-border">
-							<Text className="text-slate-400 text-xs font-semibold">
-								Ponta Esq: <Text className="text-pastel-mint font-black">{game.leftEnd ?? '-'}</Text>
-							</Text>
-						</View>
-						<Text className="text-slate-500 text-xs font-bold tracking-widest">
-							MESA ({game.board.length}/28)
-						</Text>
-						<View className="bg-space-bg px-3 py-1 rounded-lg border border-space-border">
-							<Text className="text-slate-400 text-xs font-semibold">
-								Ponta Dir: <Text className="text-pastel-mint font-black">{game.rightEnd ?? '-'}</Text>
-							</Text>
-						</View>
-					</View>
-
-					{/* Cadeia de peças jogadas */}
-					<ScrollView
-						ref={boardScrollRef}
-						horizontal
-						showsHorizontalScrollIndicator={false}
-						contentContainerStyle={{
-							alignItems: 'center',
-							justifyContent: 'center',
-							flexGrow: 1,
-							paddingHorizontal: 16,
-						}}
-						onContentSizeChange={() =>
-							boardScrollRef.current?.scrollToEnd({ animated: true })
-						}
-					>
-						{game.board.length === 0 ? (
-							<Text className="text-slate-500 text-sm font-medium">
-								Toque em uma pedra abaixo para iniciar
-							</Text>
-						) : (
-							game.board.map((tile) => <BoardTileView key={tile.id} tile={tile} />)
-						)}
-					</ScrollView>
-
-					{/* Seletor de lado quando a peça encaixa nas duas pontas */}
-					{selectedTile && !game.winner && (
-						<View className="bg-space-bg border border-pastel-lavender rounded-2xl p-3 flex-row items-center justify-between">
-							<Text className="text-slate-200 text-xs font-bold">
-								Encaixar [{selectedTile.left}|{selectedTile.right}] em qual ponta?
-							</Text>
-							<View className="flex-row gap-2">
-								<Pressable
-									onPress={() => handleChooseSide('LEFT')}
-									className="bg-pastel-mint px-3 py-1.5 rounded-lg"
-								>
-									<Text className="text-space-deep font-extrabold text-xs">
-										← Esq ({game.leftEnd})
-									</Text>
-								</Pressable>
-								<Pressable
-									onPress={() => handleChooseSide('RIGHT')}
-									className="bg-pastel-sky px-3 py-1.5 rounded-lg"
-								>
-									<Text className="text-space-deep font-extrabold text-xs">
-										Dir ({game.rightEnd}) →
-									</Text>
-								</Pressable>
-							</View>
-						</View>
-					)}
-				</View>
+				<DominoTable
+					board={game.board}
+					leftEnd={game.leftEnd}
+					rightEnd={game.rightEnd}
+					pendingTile={game.winner ? null : selectedTile}
+					onChooseSide={handleChooseSide}
+				/>
 
 				{/* Controles e Mão do Jogador */}
 				<View>
@@ -255,44 +171,14 @@ export default function DominoScreen() {
 					</View>
 
 					{/* Pedras na mão do jogador */}
-					<ScrollView
-						horizontal
-						showsHorizontalScrollIndicator={false}
-						contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
-					>
-						{game.playerHand.map((tile) => {
-							const { canLeft, canRight } = canPlayTile(
-								tile,
-								game.leftEnd,
-								game.rightEnd
-							);
-							const isPlayable =
-								!game.winner && game.turn === 'PLAYER' && (canLeft || canRight);
-							const isSelected = selectedTile?.id === tile.id;
-
-							return (
-								<Pressable
-									key={tile.id}
-									onPress={() => handleTilePress(tile)}
-									disabled={!isPlayable}
-									className={`w-14 h-28 rounded-xl border-2 items-center justify-between py-2.5 ${isSelected
-											? 'bg-pastel-lavender border-white -translate-y-2'
-											: isPlayable
-												? 'bg-slate-100 border-pastel-mint'
-												: 'bg-slate-300/40 border-space-border opacity-50'
-										}`}
-								>
-									<Text className="text-space-deep font-black text-xl">
-										{tile.left}
-									</Text>
-									<View className="w-9 h-0.5 bg-slate-400" />
-									<Text className="text-space-deep font-black text-xl">
-										{tile.right}
-									</Text>
-								</Pressable>
-							);
-						})}
-					</ScrollView>
+					<DominoHand
+						hand={game.playerHand}
+						leftEnd={game.leftEnd}
+						rightEnd={game.rightEnd}
+						interactive={!game.winner && game.turn === 'PLAYER'}
+						selectedTileId={selectedTile?.id}
+						onPressTile={handleTilePress}
+					/>
 				</View>
 
 				<VictoryModal

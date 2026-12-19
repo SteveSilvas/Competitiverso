@@ -4,11 +4,13 @@ import {
 	makeMove,
 	VelhaState,
 } from '@/engines/velha/velhaEngine';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { VelhaBoard } from '@/components/VelhaBoard';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
@@ -68,18 +70,27 @@ export default function VelhaScreen() {
 	return (
 		<ScreenContainer className="flex-1 bg-space-bg items-center">
 			<View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-8 justify-between">
-				{/* Topo: Voltar e Modo de Jogo */}
+				{/* Topo: Voltar, Modo de Jogo e Online */}
 				<View className="flex-row items-center justify-between">
 					<BackButton />
 
-					<Pressable
-						onPress={toggleMode}
-						className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-					>
-						<Text className="text-pastel-lavender font-bold text-xs">
-							{vsBot ? '🤖 Contra Bot' : '👥 2 Jogadores'}
-						</Text>
-					</Pressable>
+					<View className="flex-row gap-2">
+						<Pressable
+							onPress={toggleMode}
+							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">
+								{vsBot ? '🤖 Contra Bot' : '👥 2 Jogadores'}
+							</Text>
+						</Pressable>
+
+						<Pressable
+							onPress={() => router.push('/velha/online')}
+							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
+						</Pressable>
+					</View>
 				</View>
 
 				{/* Título e Placar */}
@@ -134,35 +145,12 @@ export default function VelhaScreen() {
 				/>
 
 				{/* Tabuleiro 3x3 */}
-				<View className="w-full aspect-square bg-space-surface border border-space-border rounded-3xl p-3 justify-between">
-					{[0, 1, 2].map((row) => (
-						<View key={row} className="flex-row flex-1 gap-3">
-							{[0, 1, 2].map((col) => {
-								const index = row * 3 + col;
-								const cell = game.board[index];
-								const isWinningCell = game.winningLine?.includes(index);
-
-								return (
-									<Pressable
-										key={index}
-										onPress={() => handlePressCell(index)}
-										className={`flex-1 rounded-2xl items-center justify-center border-2 ${isWinningCell
-												? 'bg-pastel-lavender/20 border-pastel-lavender'
-												: 'bg-space-bg border-space-border'
-											} active:scale-95`}
-									>
-										<Text
-											className={`text-5xl font-black ${cell === 'X' ? 'text-pastel-coral' : 'text-pastel-mint'
-												}`}
-										>
-											{cell ?? ''}
-										</Text>
-									</Pressable>
-								);
-							})}
-						</View>
-					))}
-				</View>
+				<VelhaBoard
+					board={game.board}
+					winningLine={game.winningLine}
+					interactive={!game.winner && !(vsBot && game.currentPlayer === 'O')}
+					onCellPress={handlePressCell}
+				/>
 
 				{/* Botão Nova Rodada */}
 				<Pressable

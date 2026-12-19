@@ -22,9 +22,14 @@ export interface CheckersBoardProps {
 	validMoves: CheckersMove[];
 	/** Quem está olhando pode mexer agora (turno dele e sem travas locais). */
 	interactive: boolean;
+	/** Desenha o tabuleiro de cabeça para baixo: as peças do jogador ficam embaixo. */
+	flipped?: boolean;
 	size: number;
 	onCellPress: (row: number, col: number) => void;
 }
+
+const ROWS = [0, 1, 2, 3, 4, 5, 6, 7];
+const ROWS_FLIPPED = [...ROWS].reverse();
 
 /** Tabuleiro 8x8 compartilhado entre a partida local (/damas) e a partida por Bluetooth. */
 export function CheckersBoard({
@@ -34,10 +39,13 @@ export function CheckersBoard({
 	activePos,
 	validMoves,
 	interactive,
+	flipped = false,
 	size,
 	onCellPress,
 }: CheckersBoardProps) {
 	const cellSize = size > 0 ? size / 8 : 44;
+	const rowOrder = flipped ? ROWS_FLIPPED : ROWS;
+	const colOrder = rowOrder;
 
 	// Pulso dos halos: as peças que podem se mover "respiram" para chamar o toque
 	const [pulse] = useState(() => new Animated.Value(0));
@@ -60,9 +68,10 @@ export function CheckersBoard({
 			style={{ width: size, height: size }}
 			className="bg-space-surface border-2 border-space-border rounded-2xl overflow-hidden p-1.5"
 		>
-			{board.map((rowCells, row) => (
+			{rowOrder.map((row) => (
 				<View key={row} className="flex-1 flex-row">
-					{rowCells.map((piece, col) => {
+					{colOrder.map((col) => {
+						const piece = board[row][col];
 						const isDarkSquare = (row + col) % 2 === 1;
 						const isSelected =
 							activePos?.row === row && activePos?.col === col;

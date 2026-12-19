@@ -61,13 +61,17 @@ O fim de partida é anunciado com `VictoryModal` (`src/components/VictoryModal.t
 
 ## Partida por Bluetooth (dois celulares)
 
-Damas tem um modo online (`/damas/online`) em que cada jogador usa o próprio aparelho. A conexão usa `expo-nearby-connections` (Google Nearby Connections no Android, `P2P_STAR`) — sem pareamento e sem internet.
+Damas (`/damas/online`), dominó (`/domino/online`) e jogo da velha (`/velha/online`) têm um modo em que cada jogador usa o próprio aparelho. A conexão usa `expo-nearby-connections` (Google Nearby Connections no Android, `P2P_STAR`) — sem pareamento e sem internet.
 
 - **Expo Go não roda esse modo.** A lib tem código nativo: é preciso um development build (`eas build --profile preview`, que gera APK) ou `npx expo run:android`.
 - **Nunca importe `expo-nearby-connections` direto numa tela.** O acesso fica atrás de `src/net/nearby.ts` (stub do web) e `src/net/nearby.native.ts` (implementação real): o Metro escolhe pelo sufixo `.native` e o bundle web continua exportando sem a lib nativa.
-- O protocolo é `src/net/damasProtocol.ts`: o host é a autoridade. O convidado só manda `MOVE`; o host valida com `applyRemoteMove` (só aceita jogada legal do lado dele) e devolve `STATE` completo. Nunca deixe o convidado calcular estado — é assim que não há dessincronização.
+- Cada jogo tem seu protocolo em `src/net/<jogo>Protocol.ts`, sempre com o host como autoridade: o convidado só pede a jogada (`MOVE`/`PLAY`/`DRAW`/`PASS`), o host valida contra o motor (`applyRemoteMove`, `applyRemotePlay`...) e devolve o estado. Nunca deixe o convidado calcular estado — é assim que não há dessincronização.
+- Damas e velha mandam o estado inteiro (`STATE`), porque não há informação escondida. Dominó não: o host manda um `VIEW` montado com `buildView(state, seat)`, que traz só a mão de quem recebe e a contagem das outras. Nunca mande `DominoState` para o convidado, senão ele lê as peças do adversário.
+- O tabuleiro de damas é desenhado na perspectiva de quem olha: `CheckersBoard` recebe `flipped` e o convidado (Menta) vê as próprias peças embaixo. O placar segue a mesma lógica — oponente em cima, você embaixo.
+- Os motores escrevem "Você"/"Bot" no `lastAction`/`winReason`. Em partida online, `personalize()` (dominoProtocol) troca esses rótulos pelo nome do oponente que chegou no `room.peer`. Não escreva texto de jogador direto no motor.
 - `useNearbyRoom` (`src/net/useNearbyRoom.ts`) cuida do ciclo de vida: anunciar/descobrir, aceitar convite automaticamente, uma conexão por vez e `send`/`onMessage`. Permissões de runtime (BLUETOOTH_SCAN/CONNECT/ADVERTISE, localização e NEARBY_WIFI_DEVICES no Android 13+) são pedidas ali; o manifesto é preenchido pelo config plugin da lib.
-- O tabuleiro é compartilhado: `src/components/CheckersBoard.tsx` serve `/damas` e `/damas/online`. A prop `interactive` decide se o toque vale (turno do jogador na tela).
+- Os componentes de jogo são compartilhados entre o modo local e o online: `CheckersBoard`, `VelhaBoard`, `DominoTable` e `DominoHand`. A prop `interactive` decide se o toque vale (turno do jogador na tela). Mudou o visual de um jogo? Mude no componente, nunca só na tela.
+- O lobby (`NearbyLobby`) e o topo (`BluetoothHeader`) são os mesmos nas três telas online. Tela online nova deve reusar os dois em vez de copiar o markup.
 - Para testar a lógica sem celular, compile o protocolo para CommonJS e rode uma simulação host↔convidado no Node (`npx tsc` com `outDir` temporário + script que troca `@/` por um hook em `Module._resolveFilename`). Um estado completo serializado fica em ~1,2 KB, bem abaixo do limite de payload do Nearby.
 
 ## Motores de jogo
