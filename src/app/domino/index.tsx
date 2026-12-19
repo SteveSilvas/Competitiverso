@@ -9,13 +9,13 @@ import {
 	passTurn,
 	playTile,
 } from '@/engines/domino/dominoEngine';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { DominoHand } from '@/components/DominoHand';
 import { DominoTable } from '@/components/DominoTable';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameModeSelector } from '@/components/GameModePicker';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
@@ -101,12 +101,7 @@ export default function DominoScreen() {
 								🤖 Bot: {game.botHand.length} pedras
 							</Text>
 						</View>
-						<Pressable
-							onPress={() => router.push('/domino/online')}
-							className="bg-space-surface border border-pastel-lavender/40 px-3 py-1.5 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
-						</Pressable>
+						<GameModeSelector gameId="domino" mode="bot" />
 					</View>
 				</View>
 

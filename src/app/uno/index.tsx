@@ -12,11 +12,11 @@ import {
 	UNO_MATCH_HANDS,
 	UnoState,
 } from '@/engines/uno/unoEngine';
-import { router } from 'expo-router';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameModeSelector } from '@/components/GameModePicker';
 import { TurnBanner } from '@/components/TurnBanner';
 import { UnoColorPicker, UnoHand, UnoMesa } from '@/components/UnoTable';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -66,12 +66,7 @@ export default function UnoScreen() {
 						<BackButton />
 
 						<View className="flex-row gap-2">
-							<Pressable
-								onPress={() => router.push('/uno/online')}
-								className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-							>
-								<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
-							</Pressable>
+							<GameModeSelector gameId="uno" mode="bot" />
 
 							<Pressable
 								onPress={restart}

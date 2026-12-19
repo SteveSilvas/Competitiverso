@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameDetailsModal } from '@/components/GameDetailsModal';
+import { GameModeSelector } from '@/components/GameModePicker';
+import { GameMode, supportsMode } from '@/constants/gameModes';
 
 const LOGO_SOURCE = require('../../assets/images/logo.png');
 
@@ -38,10 +40,21 @@ export default function HomeScreen() {
 	);
 
 	const [detailsGame, setDetailsGame] = useState<GameItem | null>(null);
+	// O modo escolhido aqui vale para o próximo jogo que for aberto.
+	const [gameMode, setGameMode] = useState<GameMode>('bot');
 
 	const handleSelectGame = (game: GameItem) => {
 		if (!game.available) return;
-		router.push(game.route as any);
+
+		const gameId = game.route.replace('/', '');
+		const mode: GameMode = supportsMode(gameId, gameMode) ? gameMode : 'bot';
+
+		if (mode === 'bluetooth') {
+			router.push(`${game.route}/online` as any);
+			return;
+		}
+
+		router.push({ pathname: game.route as any, params: { mode } });
 	};
 
 	const renderGameCard = (item: GameItem, onShowDetails: (game: GameItem) => void) => (
@@ -170,6 +183,18 @@ export default function HomeScreen() {
 							🏆 Ranking
 						</Text>
 					</Pressable>
+				</View>
+
+				{/* Modo de jogo: a escolha vale para qualquer jogo do catálogo */}
+				<View className="mb-5">
+					<GameModeSelector mode={gameMode} onChange={setGameMode} variant="wide" />
+					<Text className="text-slate-500 text-[11px] mt-2 px-1">
+						{gameMode === 'bluetooth'
+							? 'Toque em qualquer jogo para abrir a sala Bluetooth.'
+							: gameMode === 'versus'
+								? 'Vale para os jogos com dois jogadores no mesmo aparelho; nos outros abre contra o bot.'
+								: 'Vale para todos os jogos do catálogo.'}
+					</Text>
 				</View>
 
 				{/* Grid Responsiva de Jogos */}

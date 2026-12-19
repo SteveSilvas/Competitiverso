@@ -8,12 +8,12 @@ import {
 	VinteUmState,
 	VINTE_UM_MATCH_POINTS,
 } from '@/engines/vinte-um/vinteUmEngine';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { BlackjackHand } from '@/components/BlackjackTable';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameModeSelector } from '@/components/GameModePicker';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
@@ -53,12 +53,7 @@ export default function VinteUmScreen() {
 						<BackButton />
 
 						<View className="flex-row gap-2">
-							<Pressable
-								onPress={() => router.push('/vinte-um/online')}
-								className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-							>
-								<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
-							</Pressable>
+							<GameModeSelector gameId="vinte-um" mode="bot" />
 
 							<Pressable
 								onPress={() => setGame(createVinteUmState())}

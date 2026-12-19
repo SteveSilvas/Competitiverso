@@ -6,20 +6,24 @@ import {
 	getValidMoves,
 	Position,
 } from '@/engines/damas/damasEngine';
-import { router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { CheckersBoard } from '@/components/CheckersBoard';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameModeSelector } from '@/components/GameModePicker';
+import { GameMode } from '@/constants/gameModes';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
 export default function DamasScreen() {
 	const { width, height } = useViewportSize();
-	const [vsBot, setVsBot] = useState<boolean>(true);
+	const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
+	const [mode, setMode] = useState<GameMode>(modeParam === 'versus' ? 'versus' : 'bot');
+	const vsBot = mode !== 'versus';
 	const [game, setGame] = useState<CheckersState>(createInitialCheckersState);
 	const [selectedPos, setSelectedPos] = useState<Position | null>(null);
 
@@ -96,8 +100,8 @@ export default function DamasScreen() {
 		setGame(createInitialCheckersState());
 	};
 
-	const toggleMode = () => {
-		setVsBot((prev) => !prev);
+	const handleModeChange = (next: GameMode) => {
+		setMode(next);
 		setSelectedPos(null);
 		setGame(createInitialCheckersState());
 	};
@@ -112,24 +116,7 @@ export default function DamasScreen() {
 					<BackButton />
 
 					<View className="flex-row gap-2">
-						<Pressable
-							onPress={toggleMode}
-							className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">
-								{vsBot ? '🤖 Bot' : '👥 Local'}
-							</Text>
-						</Pressable>
-
-						<Pressable
-							onPress={() => router.push('/damas/online')}
-							className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">
-								📶 Online
-							</Text>
-						</Pressable>
-
+						<GameModeSelector gameId="damas" mode={mode} onChange={handleModeChange} />
 						<Pressable
 							onPress={handleReset}
 							className="bg-space-surface border border-space-border px-3 py-2 rounded-xl active:opacity-75"

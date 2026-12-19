@@ -12,19 +12,23 @@ import {
 	undoLastMove,
 } from '@/engines/xadrez/xadrezEngine';
 import { colors } from '@/theme/colors';
-import { router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { ChessBoard, GLYPHS, pieceTextStyle } from '@/components/ChessBoard';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameModeSelector } from '@/components/GameModePicker';
+import { GameMode } from '@/constants/gameModes';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 
 export default function XadrezScreen() {
 	const [game, setGame] = useState<GameState>(createInitialChessState);
 	const [selected, setSelected] = useState<Pos | null>(null);
-	const [vsBot, setVsBot] = useState<boolean>(true);
+	const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
+	const [mode, setMode] = useState<GameMode>(modeParam === 'versus' ? 'versus' : 'bot');
+	const vsBot = mode !== 'versus';
 	const [promotion, setPromotion] = useState<Move[] | null>(null);
 
 	const legalTargets = useMemo(() => {
@@ -99,8 +103,8 @@ export default function XadrezScreen() {
 		setPromotion(null);
 	};
 
-	const toggleMode = () => {
-		setVsBot((prev) => !prev);
+	const handleModeChange = (next: GameMode) => {
+		setMode(next);
 		handleReset();
 	};
 
@@ -161,22 +165,7 @@ export default function XadrezScreen() {
 					<BackButton />
 
 					<View className="flex-row gap-2">
-						<Pressable
-							onPress={() => router.push('/xadrez/online')}
-							className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
-						</Pressable>
-
-						<Pressable
-							onPress={toggleMode}
-							className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">
-								{vsBot ? '🤖 Contra Bot' : '👥 2 Jogadores'}
-							</Text>
-						</Pressable>
-
+						<GameModeSelector gameId="xadrez" mode={mode} onChange={handleModeChange} />
 						<Pressable
 							onPress={handleReset}
 							className="bg-space-surface border border-space-border px-3 py-2 rounded-xl active:opacity-75"

@@ -41,11 +41,14 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 
 Cada card da home abre a partida e tem um botão **Ver detalhes** com o resumo das regras e um link externo. As partidas têm placar, aviso de turno e modal de vitória com revanche.
 
+O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de cartões grandes: **🤖 Contra o bot**, **👥 Versus** (duas pessoas no mesmo aparelho) e **📶 Sala Bluetooth**. Na home a escolha vale para qualquer jogo do catálogo — escolhendo sala Bluetooth, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby Bluetooth, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
+
 ---
 
 ## ✨ O que o app faz hoje
 
 * **Dez jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
+* **Seletor de modo de jogo** (`src/components/GameModePicker.tsx` + `src/constants/gameModes.ts`): o mesmo botão com ícone e texto, e o mesmo modal de cartões, na home, no topo de cada partida e no lobby Bluetooth. O modo Bluetooth sempre entra pela rota `/<jogo>/online`; os modos locais chegam à tela de partida por `?mode=bot|versus`.
 * **Modo dois celulares por Bluetooth** em todos os jogos: um aparelho é anfitrião, o outro convidado, sem pareamento e sem internet. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, uno, 21 e batalha naval) o convidado recebe só a própria mão ou os próprios navios.
 * **Layout responsivo**: grade de 2 colunas no celular, 3 no tablet e 4 no desktop, com tabuleiros que se ajustam à tela.
 * **Tema escuro** com a paleta em `src/theme/colors.js` e classes NativeWind/Tailwind.
@@ -76,7 +79,7 @@ competitiverso/
 │   │   ├── <jogo>Protocol.ts   # Mensagens e validação de cada jogo
 │   │   └── seatText.ts         # Troca "Você"/"Bot" pelo nome do oponente
 │   ├── components/             # Tabuleiros, mãos, HUD, lobby, modais
-│   ├── constants/              # Catálogo de jogos e textos de detalhes
+│   ├── constants/              # Catálogo, textos de detalhes e modos de jogo
 │   ├── hooks/                  # useViewportSize
 │   └── theme/colors.js         # Paleta única do app
 ├── assets/images/              # Ícones, logo e arte dos cards

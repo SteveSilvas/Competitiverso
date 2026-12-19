@@ -7,12 +7,12 @@ import {
 	chooseBotTarget,
 	processAttack,
 } from '@/engines/batalha-naval/batalhaNavalEngine';
-import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { BatalhaBoard, BatalhaFleet, BatalhaLegend } from '@/components/BatalhaBoards';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameModeSelector } from '@/components/GameModePicker';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
@@ -89,12 +89,7 @@ export default function BatalhaNavalScreen() {
 					<BackButton />
 
 					<View className="flex-row gap-2">
-						<Pressable
-							onPress={() => router.push('/batalha-naval/online')}
-							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
-						</Pressable>
+						<GameModeSelector gameId="batalha-naval" mode="bot" />
 
 						<Pressable
 							onPress={resetGame}

@@ -4,11 +4,13 @@ import {
 	makeMove,
 	VelhaState,
 } from '@/engines/velha/velhaEngine';
-import { router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameModeSelector } from '@/components/GameModePicker';
+import { GameMode } from '@/constants/gameModes';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VelhaBoard } from '@/components/VelhaBoard';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -16,7 +18,9 @@ import { colors } from '@/theme/colors';
 
 export default function VelhaScreen() {
 	const [game, setGame] = useState<VelhaState>(createInitialVelhaState);
-	const [vsBot, setVsBot] = useState<boolean>(true);
+	const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
+	const [mode, setMode] = useState<GameMode>(modeParam === 'versus' ? 'versus' : 'bot');
+	const vsBot = mode !== 'versus';
 	const [score, setScore] = useState({ X: 0, O: 0, draws: 0 });
 
 	const registerResult = (next: VelhaState, previous: VelhaState) => {
@@ -55,8 +59,8 @@ export default function VelhaScreen() {
 		setGame(createInitialVelhaState());
 	};
 
-	const toggleMode = () => {
-		setVsBot((prev) => !prev);
+	const handleModeChange = (next: GameMode) => {
+		setMode(next);
 		setScore({ X: 0, O: 0, draws: 0 });
 		setGame(createInitialVelhaState());
 	};
@@ -75,21 +79,7 @@ export default function VelhaScreen() {
 					<BackButton />
 
 					<View className="flex-row gap-2">
-						<Pressable
-							onPress={toggleMode}
-							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">
-								{vsBot ? '🤖 Contra Bot' : '👥 2 Jogadores'}
-							</Text>
-						</Pressable>
-
-						<Pressable
-							onPress={() => router.push('/velha/online')}
-							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
-						</Pressable>
+				<GameModeSelector gameId="velha" mode={mode} onChange={handleModeChange} />
 					</View>
 				</View>
 

@@ -9,12 +9,12 @@ import {
 	startNextHand,
 	takeFromDiscard,
 } from '@/engines/pife/pifeEngine';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { PifeHand, PifePiles } from '@/components/PifeTable';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameModeSelector } from '@/components/GameModePicker';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
@@ -87,12 +87,7 @@ export default function PifeScreen() {
 					<BackButton />
 
 					<View className="flex-row gap-2">
-						<Pressable
-							onPress={() => router.push('/pife/online')}
-							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
-						</Pressable>
+						<GameModeSelector gameId="pife" mode="bot" />
 
 						<Pressable
 							onPress={handleReset}

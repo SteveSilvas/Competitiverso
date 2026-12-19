@@ -61,6 +61,17 @@ O botão de voltar do topo é sempre `BackButton` (`src/components/BackButton.ts
 
 O fim de partida é anunciado com `VictoryModal` (`src/components/VictoryModal.tsx`), sempre com borda fina (1px) na cor do acento: `outcome="win"` usa `colors.win` (verde), `"loss"` usa `colors.loss` (vermelho) e `"draw"` usa `textSecondary`. Contra o bot o acento é sempre verde/vermelho; em partida local (damas, velha, xadrez) passe `accentColor` com a cor do vencedor e `kicker="FIM DE JOGO"`, porque a mesma tela serve aos dois jogadores. O botão primário recebe a ação de reiniciar da tela e "Ver tabuleiro" fecha o modal; ele volta a aparecer quando `visible` desce para `false` (partida reiniciada) e sobe de novo.
 
+## Modo de jogo (seletor compartilhado)
+
+O modo de jogo não é escolhido por botões soltos em cada tela: existe um componente único, `GameModeSelector` (`src/components/GameModePicker.tsx`), com o botão de ícone + texto e o modal de cartões grandes.
+
+- Os modos e o que cada jogo entrega ficam em `src/constants/gameModes.ts` (`GAME_MODE_OPTIONS` e `MODE_SUPPORT`, indexado pelo slug da rota: `damas`, `batalha-naval`, `vinte-um`...). Jogo novo precisa de entrada em `MODE_SUPPORT`; modo que o jogo ainda não tem aparece desligado no modal com o texto de `MODE_UNAVAILABLE_HINT`.
+- `GameModeSelector` recebe `mode`, `gameId` (slug) e `onChange`. Sem `gameId` a escolha vale para qualquer jogo (home); com `gameId` o modo `bluetooth` navega para `/<gameId>/online`.
+- Home (`src/app/index.tsx`): `variant="wide"`, guarda o modo em estado e repassa para o card — `router.push({ pathname: game.route, params: { mode } })`, ou `${game.route}/online` quando o modo é Bluetooth. Use `supportsMode()` para cair no bot quando o jogo não tem versus.
+- Telas locais: `variant="pill"` no topo, ao lado do `Reiniciar`. Damas, velha e xadrez derivam `vsBot` do modo (`const vsBot = mode !== 'versus'`) e leem o modo inicial de `useLocalSearchParams`; os demais jogos passam `mode="bot"` fixo e só oferecem a saída para o lobby.
+- Telas online: o seletor já vem dentro de `BluetoothHeader`, que descobre o jogo por `usePathname()` e troca para a tela local com `router.replace({ pathname: '/<jogo>', params: { mode } })`. Não duplique esse botão nas telas `/online`.
+- Os ícones são `MaterialCommunityIcons` de `@expo/vector-icons` (instalado com `npx expo install @expo/vector-icons`), coloridos pelos tokens de `src/theme/colors.js`. Evite emoji no seletor: nem todo navegador desktop tem fonte de emoji.
+
 ## Partida por Bluetooth (dois celulares)
 
 Todos os dez jogos do catálogo têm um modo em que cada jogador usa o próprio aparelho: `/ludo/online`, `/domino/online`, `/damas/online`, `/velha/online`, `/batalha-naval/online`, `/xadrez/online`, `/pife/online`, `/truco/online`, `/uno/online` e `/vinte-um/online`. A conexão usa `expo-nearby-connections` (Google Nearby Connections no Android, `P2P_STAR`) — sem pareamento e sem internet.

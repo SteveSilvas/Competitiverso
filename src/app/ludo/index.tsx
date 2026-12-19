@@ -8,13 +8,13 @@ import {
 	Pawn,
 	rollDice,
 } from '@/engines/ludo/ludoEngine';
-import { router } from 'expo-router';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { COLOR_HEX, LudoBoard } from '@/components/LudoBoard';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GameModeSelector } from '@/components/GameModePicker';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 
@@ -73,12 +73,7 @@ export default function LudoScreen() {
 					<BackButton />
 
 					<View className="flex-row gap-2">
-						<Pressable
-							onPress={() => router.push('/ludo/online')}
-							className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
-						</Pressable>
+						<GameModeSelector gameId="ludo" mode="bot" />
 
 						<Pressable
 							onPress={handleTogglePlayers}
