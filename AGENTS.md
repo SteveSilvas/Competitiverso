@@ -49,7 +49,7 @@ A paleta vive em `src/theme/colors.js` (fonte única de verdade) e é consumida 
 
 Não escreva hex direto em telas ou componentes: adicione o tom em `src/theme/colors.js` e use o token.
 
-O `src/global.css` entra no `src/app/_layout.tsx` por caminho relativo (`import '../global.css'`), nunca por `@/global.css`: o alias `@/` é resolvido pelo TypeScript/Metro para módulos JS e TS, e o import de efeito colateral do CSS precisa resolver igual no bundler e no editor. O CSS é o input do NativeWind (`metro.config.js`), então se o caminho quebrar a tela perde o reset do Tailwind e as regras web (`.game-card`, scroll do body) sem erro visível.
+O `src/global.css` entra no `src/app/_layout.tsx` pelo alias (`import '@/global.css'`), igual ao resto do código. O CSS é o input do NativeWind (`metro.config.js`), então se o caminho quebrar a tela perde o reset do Tailwind e as regras web (`.game-card`, scroll do body) sem erro visível — confira com `npx expo export --platform web` e um `grep game-card` no CSS gerado.
 
 A arte dos cards da home fica em `assets/images/games/<id>.png` (600x400) e é referenciada pelo campo `image` do `GAMES_CATALOG`. Sem `image`, o card cai no emoji sobre um fundo do `accentColor`.
 
