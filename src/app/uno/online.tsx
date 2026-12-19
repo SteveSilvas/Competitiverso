@@ -274,71 +274,73 @@ export default function UnoOnlineScreen() {
 					</ScrollView>
 				)}
 
-				<View className="pt-3">
-					{myTurn && (
-						<View className="flex-row gap-3">
-							<Pressable
-								onPress={drawAsMe}
-								disabled={!canDraw}
-								className={`flex-1 py-3 rounded-2xl items-center ${
-									canDraw
-										? 'bg-pastel-mint active:opacity-80'
-										: 'bg-space-surface border border-space-border'
-								}`}
-							>
-								<Text
-									className={`font-extrabold text-sm ${
-										canDraw ? 'text-space-deep' : 'text-slate-500'
+				{room.phase === 'CONNECTED' && (
+					<View className="pt-3">
+						{myTurn && (
+							<View className="flex-row gap-3">
+								<Pressable
+									onPress={drawAsMe}
+									disabled={!canDraw}
+									className={`flex-1 py-3 rounded-2xl items-center ${
+										canDraw
+											? 'bg-pastel-mint active:opacity-80'
+											: 'bg-space-surface border border-space-border'
 									}`}
 								>
-									{view.drawnCardId ? 'Carta comprada' : 'Comprar carta'}
-								</Text>
-							</Pressable>
-
-							{mustPass && (
-								<Pressable
-									onPress={passAsMe}
-									className="flex-1 bg-space-surface border border-pastel-coral py-3 rounded-2xl items-center active:opacity-80"
-								>
-									<Text className="text-pastel-coral font-extrabold text-sm">
-										Passar a vez
+									<Text
+										className={`font-extrabold text-sm ${
+											canDraw ? 'text-space-deep' : 'text-slate-500'
+										}`}
+									>
+										{view.drawnCardId ? 'Carta comprada' : 'Comprar carta'}
 									</Text>
 								</Pressable>
-							)}
-						</View>
-					)}
 
-					{!myTurn && !handOver && room.phase === 'CONNECTED' && (
-						<View className="bg-space-surface border border-space-border py-3 rounded-2xl items-center">
-							<Text className="text-slate-400 font-bold text-sm">
-								{opponentName} joga...
-							</Text>
-						</View>
-					)}
+								{mustPass && (
+									<Pressable
+										onPress={passAsMe}
+										className="flex-1 bg-space-surface border border-pastel-coral py-3 rounded-2xl items-center active:opacity-80"
+									>
+										<Text className="text-pastel-coral font-extrabold text-sm">
+											Passar a vez
+										</Text>
+									</Pressable>
+								)}
+							</View>
+						)}
 
-					{view.phase === 'HAND_END' && (
-						<Pressable
-							onPress={requestNextHand}
-							className="bg-pastel-lavender py-3 rounded-2xl items-center active:opacity-80"
-						>
-							<Text className="text-space-deep font-extrabold text-sm">Próxima Mão</Text>
-						</Pressable>
-					)}
+						{!myTurn && !handOver && (
+							<View className="bg-space-surface border border-space-border py-3 rounded-2xl items-center">
+								<Text className="text-slate-400 font-bold text-sm">
+									{opponentName} joga...
+								</Text>
+							</View>
+						)}
 
-					{matchOver && (
-						<Pressable
-							onPress={requestRestart}
-							className="bg-pastel-lavender py-3 rounded-2xl items-center active:opacity-80"
-						>
-							<Text className="text-space-deep font-extrabold text-sm">Nova Partida</Text>
-						</Pressable>
-					)}
+						{view.phase === 'HAND_END' && (
+							<Pressable
+								onPress={requestNextHand}
+								className="bg-pastel-lavender py-3 rounded-2xl items-center active:opacity-80"
+							>
+								<Text className="text-space-deep font-extrabold text-sm">Próxima Mão</Text>
+							</Pressable>
+						)}
 
-					<Text className="text-slate-400 text-xs text-center mt-2">
-						{room.peer ? `Conectado com ${room.peer.name}` : 'Conectando…'}
-						{myTurn ? ' • sua vez' : ' • aguardando o oponente'}
-					</Text>
-				</View>
+						{matchOver && (
+							<Pressable
+								onPress={requestRestart}
+								className="bg-pastel-lavender py-3 rounded-2xl items-center active:opacity-80"
+							>
+								<Text className="text-space-deep font-extrabold text-sm">Nova Partida</Text>
+							</Pressable>
+						)}
+
+						<Text className="text-slate-400 text-xs text-center mt-2">
+							{room.peer ? `Conectado com ${room.peer.name}` : 'Conectando…'}
+							{myTurn ? ' • sua vez' : ' • aguardando o oponente'}
+						</Text>
+					</View>
+				)}
 
 				<UnoColorPicker visible={choosingColor} onPick={pickColor} />
 

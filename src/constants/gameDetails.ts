@@ -24,6 +24,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Cair na casa de um adversário devolve o peão dele para a base.',
 			'Depois da volta, o peão entra no corredor da sua cor e precisa do número exato para chegar ao centro.',
 			'Vence quem levar os quatro peões até o centro.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e o anfitrião rola o dado para os dois.',
 		],
 		links: [{ label: 'Ludo na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Ludo' }],
 	},
@@ -75,6 +76,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'A cada turno, dispare em uma coordenada (letra da coluna + número da linha).',
 			'Água, acerto e navio afundado ficam marcados no tabuleiro.',
 			'Vence quem afundar toda a frota adversária primeiro.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e cada um esconde a própria frota no seu aparelho.',
 		],
 		links: [
 			{ label: 'Batalha naval na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Batalha_naval_(jogo)' },
@@ -88,6 +90,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Cada peça tem seu movimento: peão, cavalo, bispo, torre, dama e rei.',
 			'Não é permitido deixar o próprio rei em xeque.',
 			'Vence quem der xeque-mate; afogamento, repetição e material insuficiente empatam.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth: o anfitrião joga com as brancas e o convidado com as pretas.',
 		],
 		links: [
 			{ label: 'Xadrez na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Xadrez' },
@@ -102,6 +105,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Descarte uma carta para encerrar a sua vez.',
 			'Monte três combos: trincas de mesmo valor ou sequências de três ou mais cartas do mesmo naipe.',
 			'Bata primeiro, mostrando as três combinações, para vencer a rodada.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e cada um vê só a própria mão.',
 		],
 		links: [{ label: 'Pife na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Pife' }],
 	},
@@ -132,6 +136,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'O +4 só é liberado quando a mão não tem nenhuma carta da cor da mesa.',
 			'Curinga escolhe a cor que a mesa passa a exigir até o próximo curinga.',
 			'Quem baixar a última carta leva a mão, e a partida é melhor de três mãos.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e cada um vê só a própria mão.',
 		],
 		links: [
 			{ label: 'Uno na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Uno_(jogo_de_cartas)' },
@@ -147,6 +152,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Ao parar, a banca compra até chegar a 17 e então compara os totais.',
 			'Empate anula a rodada e ninguém pontua.',
 			'A partida vai até 5 rodadas ganhas.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e cada um joga a própria mão contra a mesma banca.',
 		],
 		links: [
 			{ label: 'Baralho de 52 cartas — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Baralho' },

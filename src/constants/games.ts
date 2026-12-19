@@ -117,7 +117,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		id: 'vinte-um',
 		title: '21',
 		subtitle: 'Chegue perto de 21 sem estourar',
-		players: '1 jogador',
+		players: '1 ou 2 jogadores',
 		accentColor: '#F4A29E',
 		emoji: '♠️',
 		route: '/vinte-um',

@@ -264,50 +264,52 @@ export default function VinteUmOnlineScreen() {
 					</ScrollView>
 				)}
 
-				<View className="pt-3">
-					{myTurn && (
-						<View className="flex-row gap-3">
+				{room.phase === 'CONNECTED' && (
+					<View className="pt-3">
+						{myTurn && (
+							<View className="flex-row gap-3">
+								<Pressable
+									onPress={hitAsMe}
+									className="flex-1 bg-pastel-mint py-3 rounded-2xl items-center active:opacity-80"
+								>
+									<Text className="text-space-deep font-extrabold text-sm">Pedir carta</Text>
+								</Pressable>
+								<Pressable
+									onPress={standAsMe}
+									className="flex-1 bg-space-surface border border-pastel-coral py-3 rounded-2xl items-center active:opacity-80"
+								>
+									<Text className="text-pastel-coral font-extrabold text-sm">Parar</Text>
+								</Pressable>
+							</View>
+						)}
+
+						{!myTurn && !roundOver && (
+							<View className="bg-space-surface border border-space-border py-3 rounded-2xl items-center">
+								<Text className="text-slate-400 font-bold text-sm">
+									{view.myStatus === 'BUSTED' ? 'Você estourou — aguardando' : `${opponentName} jogando...`}
+								</Text>
+							</View>
+						)}
+
+						{roundOver && (
 							<Pressable
-								onPress={hitAsMe}
-								className="flex-1 bg-pastel-mint py-3 rounded-2xl items-center active:opacity-80"
+								onPress={requestNextRound}
+								className="bg-pastel-lavender py-3 rounded-2xl items-center active:opacity-80"
 							>
-								<Text className="text-space-deep font-extrabold text-sm">Pedir carta</Text>
+								<Text className="text-space-deep font-extrabold text-sm">Próxima Rodada</Text>
 							</Pressable>
+						)}
+
+						{matchOver && (
 							<Pressable
-								onPress={standAsMe}
-								className="flex-1 bg-space-surface border border-pastel-coral py-3 rounded-2xl items-center active:opacity-80"
+								onPress={requestRestart}
+								className="bg-pastel-lavender py-3 rounded-2xl items-center active:opacity-80"
 							>
-								<Text className="text-pastel-coral font-extrabold text-sm">Parar</Text>
+								<Text className="text-space-deep font-extrabold text-sm">Nova Partida</Text>
 							</Pressable>
-						</View>
-					)}
-
-					{!myTurn && !roundOver && room.phase === 'CONNECTED' && (
-						<View className="bg-space-surface border border-space-border py-3 rounded-2xl items-center">
-							<Text className="text-slate-400 font-bold text-sm">
-								{view.myStatus === 'BUSTED' ? 'Você estourou — aguardando' : `${opponentName} jogando...`}
-							</Text>
-						</View>
-					)}
-
-					{roundOver && (
-						<Pressable
-							onPress={requestNextRound}
-							className="bg-pastel-lavender py-3 rounded-2xl items-center active:opacity-80"
-						>
-							<Text className="text-space-deep font-extrabold text-sm">Próxima Rodada</Text>
-						</Pressable>
-					)}
-
-					{matchOver && (
-						<Pressable
-							onPress={requestRestart}
-							className="bg-pastel-lavender py-3 rounded-2xl items-center active:opacity-80"
-						>
-							<Text className="text-space-deep font-extrabold text-sm">Nova Partida</Text>
-						</Pressable>
-					)}
-				</View>
+						)}
+					</View>
+				)}
 
 				<VictoryModal
 					visible={matchOver}
