@@ -63,17 +63,18 @@ O fim de partida é anunciado com `VictoryModal` (`src/components/VictoryModal.t
 
 ## Partida por Bluetooth (dois celulares)
 
-Damas (`/damas/online`), dominó (`/domino/online`) e jogo da velha (`/velha/online`) têm um modo em que cada jogador usa o próprio aparelho. A conexão usa `expo-nearby-connections` (Google Nearby Connections no Android, `P2P_STAR`) — sem pareamento e sem internet.
+Damas (`/damas/online`), dominó (`/domino/online`), jogo da velha (`/velha/online`) e truco (`/truco/online`) têm um modo em que cada jogador usa o próprio aparelho. A conexão usa `expo-nearby-connections` (Google Nearby Connections no Android, `P2P_STAR`) — sem pareamento e sem internet.
 
 - **Expo Go não roda esse modo.** A lib tem código nativo: é preciso um development build (`eas build --profile preview`, que gera APK) ou `npx expo run:android`.
 - **Nunca importe `expo-nearby-connections` direto numa tela.** O acesso fica atrás de `src/net/nearby.ts` (stub do web) e `src/net/nearby.native.ts` (implementação real): o Metro escolhe pelo sufixo `.native` e o bundle web continua exportando sem a lib nativa.
 - Cada jogo tem seu protocolo em `src/net/<jogo>Protocol.ts`, sempre com o host como autoridade: o convidado só pede a jogada (`MOVE`/`PLAY`/`DRAW`/`PASS`), o host valida contra o motor (`applyRemoteMove`, `applyRemotePlay`...) e devolve o estado. Nunca deixe o convidado calcular estado — é assim que não há dessincronização.
-- Damas e velha mandam o estado inteiro (`STATE`), porque não há informação escondida. Dominó não: o host manda um `VIEW` montado com `buildView(state, seat)`, que traz só a mão de quem recebe e a contagem das outras. Nunca mande `DominoState` para o convidado, senão ele lê as peças do adversário.
+- Damas e velha mandam o estado inteiro (`STATE`), porque não há informação escondida. Dominó e truco não: o host manda um `VIEW` montado com `buildView(state, seat)`, que traz só a mão de quem recebe e a contagem da do outro. Nunca mande `DominoState`/`TrucoState` para o convidado, senão ele lê as cartas do adversário.
+- Truco tem mais pedidos que os outros: `PLAY`, `TRUCO`, `ANSWER` (aceitar/correr) e `NEXT_HAND`. Quem pediu o truco não responde por si (`applyRemoteAnswer` recusa `caller === seat`), e a mão seguinte só abre com `handWinner` definido.
 - O tabuleiro de damas é desenhado na perspectiva de quem olha: `CheckersBoard` recebe `flipped` e o convidado (Menta) vê as próprias peças embaixo. O placar segue a mesma lógica — oponente em cima, você embaixo.
-- Os motores escrevem "Você"/"Bot" no `lastAction`/`winReason`. Em partida online, `personalize()` (dominoProtocol) troca esses rótulos pelo nome do oponente que chegou no `room.peer`. Não escreva texto de jogador direto no motor.
+- Os motores escrevem "Você"/"Bot" no `lastAction`/`winReason`. Em partida online, `personalize()` (`src/net/seatText.ts`) troca esses rótulos pelo nome do oponente que chegou no `room.peer`, inclusive no meio da frase ("você levou 3 pontos") e nas frases de posse ("Vaza do bot" vira "Vaza sua"/"Vaza de Ana"). Não escreva texto de jogador direto no motor.
 - `useNearbyRoom` (`src/net/useNearbyRoom.ts`) cuida do ciclo de vida: anunciar/descobrir, aceitar convite automaticamente, uma conexão por vez e `send`/`onMessage`. Permissões de runtime (BLUETOOTH_SCAN/CONNECT/ADVERTISE, localização e NEARBY_WIFI_DEVICES no Android 13+) são pedidas ali; o manifesto é preenchido pelo config plugin da lib.
-- Os componentes de jogo são compartilhados entre o modo local e o online: `CheckersBoard`, `VelhaBoard`, `DominoTable` e `DominoHand`. A prop `interactive` decide se o toque vale (turno do jogador na tela). Mudou o visual de um jogo? Mude no componente, nunca só na tela.
-- O lobby (`NearbyLobby`) e o topo (`BluetoothHeader`) são os mesmos nas três telas online. Tela online nova deve reusar os dois em vez de copiar o markup.
+- Os componentes de jogo são compartilhados entre o modo local e o online: `CheckersBoard`, `VelhaBoard`, `DominoTable`, `DominoHand`, `TrucoTable`/`TrucoHand`/`TrucoCardFace`. A prop `interactive` decide se o toque vale (turno do jogador na tela). Mudou o visual de um jogo? Mude no componente, nunca só na tela.
+- O lobby (`NearbyLobby`) e o topo (`BluetoothHeader`) são os mesmos nas quatro telas online. Tela online nova deve reusar os dois em vez de copiar o markup.
 - Para testar a lógica sem celular, compile o protocolo para CommonJS e rode uma simulação host↔convidado no Node (`npx tsc` com `outDir` temporário + script que troca `@/` por um hook em `Module._resolveFilename`). Um estado completo serializado fica em ~1,2 KB, bem abaixo do limite de payload do Nearby.
 
 ## Motores de jogo

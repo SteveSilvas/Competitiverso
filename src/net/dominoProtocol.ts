@@ -5,6 +5,7 @@ import {
 	passTurn,
 	playTile,
 } from '@/engines/domino/dominoEngine';
+import { personalize, seatForSlot, slotForSeat } from './seatText';
 
 export const PROTOCOL_VERSION = 1;
 /** Nome do serviço anunciado/descoberto: os dois celulares precisam usar o mesmo. */
@@ -38,31 +39,7 @@ export type DominoMessage =
 	| { v: 1; t: 'PASS' }
 	| { v: 1; t: 'RESTART' };
 
-export function slotForSeat(seat: Seat): Slot {
-	return seat === 'HOST' ? 'PLAYER' : 'BOT';
-}
-
-export function seatForSlot(slot: Slot): Seat {
-	return slot === 'PLAYER' ? 'HOST' : 'GUEST';
-}
-
-/**
- * Os motores escrevem "Você" para o slot `PLAYER` e "Bot" para o `BOT`.
- * Aqui esses rótulos viram o nome de quem está lendo a tela.
- */
-export function personalize(text: string, viewer: Seat, opponentName: string): string {
-	// O motor chama o slot do host de "Você" e o do convidado de "Bot"
-	const playerLabel = viewer === 'HOST' ? 'Você' : opponentName;
-	const botLabel = viewer === 'HOST' ? opponentName : 'Você';
-
-	const personalized = text
-		.replace(/^Você/, playerLabel)
-		.replace(/\bO Bot\b/g, botLabel)
-		.replace(/\bBot\b/g, botLabel)
-		.replace(/🤖/g, viewer === 'HOST' ? '' : '🎉');
-
-	return personalized.replace(/\s+([!.,])/g, '$1').replace(/\s{2,}/g, ' ').trim();
-}
+export { personalize, seatForSlot, slotForSeat };
 
 function handFor(state: DominoState, slot: Slot): DominoTile[] {
 	return slot === 'PLAYER' ? state.playerHand : state.botHand;

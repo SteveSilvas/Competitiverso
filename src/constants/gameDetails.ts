@@ -114,6 +114,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Vence a vaza a carta mais forte na mesa; duas vazas ganham a mão.',
 			'Pedir truco sobe a aposta para 3, 6, 9 ou 12 — o adversário aceita ou corre.',
 			'A partida vai até 12 pontos.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e cada um vê só a própria mão.',
 		],
 		links: [
 			{ label: 'Truco na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Truco' },

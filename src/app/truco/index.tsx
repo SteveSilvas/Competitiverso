@@ -2,53 +2,23 @@ import {
 	botAcceptsTruco,
 	botWantsTruco,
 	callTruco,
-	cardLabel,
 	chooseBotCard,
 	createInitialTrucoState,
-	isManilha,
 	playCard,
 	respondTruco,
 	startNextHand,
 	TrucoCard,
 	TrucoState,
 } from '@/engines/truco/trucoEngine';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TrucoHand, TrucoTable } from '@/components/TrucoTable';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
-
-const RED_SUITS = ['COPAS', 'OUROS'];
-
-function CardFace({ card, size = 'hand' }: { card: TrucoCard; size?: 'hand' | 'table' }) {
-	const isRed = RED_SUITS.includes(card.suit);
-	const dims = size === 'hand' ? 'w-16 h-24' : 'w-14 h-20';
-
-	return (
-		<View
-			className={`${dims} rounded-xl bg-slate-100 border-2 items-center justify-center ${
-				isManilha(card) ? 'border-pastel-peach' : 'border-space-border'
-			}`}
-		>
-			<Text className={`font-black text-xl ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
-				{cardLabel(card).slice(0, -1)}
-			</Text>
-			<Text className={`font-bold text-lg ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
-				{cardLabel(card).slice(-1)}
-			</Text>
-		</View>
-	);
-}
-
-function EmptySlot({ label }: { label: string }) {
-	return (
-		<View className="w-14 h-20 rounded-xl bg-space-bg border-2 border-dashed border-space-border items-center justify-center">
-			<Text className="text-slate-600 text-xs font-bold">{label}</Text>
-		</View>
-	);
-}
 
 export default function TrucoScreen() {
 	const [game, setGame] = useState<TrucoState>(createInitialTrucoState);
@@ -119,12 +89,21 @@ export default function TrucoScreen() {
 				<View className="flex-row items-center justify-between">
 					<BackButton />
 
-					<Pressable
-						onPress={handleNewMatch}
-						className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-					>
-						<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
-					</Pressable>
+					<View className="flex-row gap-2">
+						<Pressable
+							onPress={() => router.push('/truco/online')}
+							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
+						</Pressable>
+
+						<Pressable
+							onPress={handleNewMatch}
+							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
+						</Pressable>
+					</View>
 				</View>
 
 				<View className="items-center mt-2">
@@ -166,26 +145,14 @@ export default function TrucoScreen() {
 				/>
 
 				{/* Mesa: carta do bot, vazas e carta do jogador */}
-				<View className="bg-space-surface/80 border-2 border-space-border rounded-3xl px-4 py-3 flex-row items-center justify-between">
-					<View className="items-center gap-1.5">
-						{game.tableBot ? <CardFace card={game.tableBot} size="table" /> : <EmptySlot label="—" />}
-						<Text className="text-slate-400 text-[10px] font-bold tracking-widest">BOT</Text>
-					</View>
-
-					<View className="items-center">
-						<Text className="text-slate-500 text-[10px] font-bold tracking-widest">VAZAS</Text>
-						<View className="flex-row items-center gap-2 mt-1">
-							<Text className="text-pastel-rose font-black text-xl">{game.playerTricks}</Text>
-							<Text className="text-slate-600 text-xs font-bold">x</Text>
-							<Text className="text-pastel-mint font-black text-xl">{game.botTricks}</Text>
-						</View>
-					</View>
-
-					<View className="items-center gap-1.5">
-						{game.tablePlayer ? <CardFace card={game.tablePlayer} size="table" /> : <EmptySlot label="—" />}
-						<Text className="text-slate-400 text-[10px] font-bold tracking-widest">VOCÊ</Text>
-					</View>
-				</View>
+				<TrucoTable
+					mine={game.tablePlayer}
+					theirs={game.tableBot}
+					myTricks={game.playerTricks}
+					theirTricks={game.botTricks}
+					myLabel="VOCÊ"
+					theirLabel="BOT"
+				/>
 
 				{/* Ações */}
 				<View>
@@ -222,21 +189,7 @@ export default function TrucoScreen() {
 						<Text className="text-slate-500 text-[11px] font-semibold">Manilha = 4 ♣♥♠♦</Text>
 					</View>
 
-					<View className="flex-row justify-center gap-3">
-						{game.playerHand.map((card) => (
-							<Pressable
-								key={card.id}
-								onPress={() => handlePlay(card)}
-								disabled={!playerCanPlay}
-								className={`${playerCanPlay ? 'active:scale-95' : 'opacity-50'}`}
-							>
-								<CardFace card={card} />
-							</Pressable>
-						))}
-						{Array.from({ length: 3 - game.playerHand.length }).map((_, index) => (
-							<View key={`empty-${index}`} className="w-16 h-24 rounded-xl border-2 border-dashed border-space-border/60" />
-						))}
-					</View>
+					<TrucoHand hand={game.playerHand} interactive={playerCanPlay} onPressCard={handlePlay} />
 
 					{game.handWinner && !game.matchWinner && (
 						<Pressable

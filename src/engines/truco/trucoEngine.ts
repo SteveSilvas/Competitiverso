@@ -130,7 +130,7 @@ export function createInitialTrucoState(): TrucoState {
 	};
 }
 
-function nextStake(stake: TrucoStake): TrucoStake | null {
+export function nextStake(stake: TrucoStake): TrucoStake | null {
 	const index = TRUCO_STAKES.indexOf(stake);
 	return index >= 0 && index < TRUCO_STAKES.length - 1 ? TRUCO_STAKES[index + 1] : null;
 }
