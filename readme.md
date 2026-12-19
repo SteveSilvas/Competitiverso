@@ -30,7 +30,7 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 * **Animações e Gestos:** React Native Reanimated & Gesture Handler
 * **Web / Desktop:** Expo Web empacotado com **Docker + Nginx** (suporte a PWA)
 * **Mobile (Lojas Oficiais):** Build e deploy automatizados via **EAS (Expo Application Services)**
-* **Multiplayer por Bluetooth:** Google Nearby Connections via `expo-nearby-connections` — dama, dominó, jogo da velha e truco com dois celulares, cada um na própria tela, sem internet
+* **Multiplayer por Bluetooth:** Google Nearby Connections via `expo-nearby-connections` — todos os dez jogos do catálogo (ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, truco, uno e 21) com dois celulares, cada um na própria tela e vendo só a própria mão, sem internet
 * **Multiplayer (Planejado/Em desenvolvimento):** Node.js + Socket.io em container isolado
 
 ---
