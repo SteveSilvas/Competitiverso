@@ -92,6 +92,8 @@ Truco: manilha fixa (todos os 4, na ordem paus > copas > espadas > ouros) e part
 ## Android e publicação
 
 - O app roda em edge-to-edge (`android.edgeToEdgeEnabled`). Por isso **não use `SafeAreaView` do `react-native`**: ele é depreciado e não trata insets. Todas as telas usam `ScreenContainer` (`src/components/ScreenContainer.tsx`), que aplica `useSafeAreaInsets` — o `SafeAreaProvider` fica no `_layout` raiz.
+- Build do APK no container (sem EAS): `openjdk-21-jdk-headless` + SDK em `/home/openhands/android/sdk` (cmdline-tools, platform `android-37.0`, build-tools `37.0.0`, NDK `27.1.12297006`, cmake `3.22.1`). Sequência: `npx expo prebuild --platform android --no-install` (ele **apaga** `android/`), gravar `android/local.properties` com `sdk.dir`, depois `cd android && ./gradlew assembleRelease` (~22 min, APK universal em `android/app/build/outputs/apk/release/app-release.apk`). O `android/` é gitignored.
+- Release: tag `android-v<versão>` com o asset `competitiverso-<versão>.apk`; o readme aponta para `releases/latest/download/` e para a tag exata.
 - `eas.json`: perfil `preview` gera APK para instalar no aparelho, `production` gera AAB com `autoIncrement` do `versionCode` (fonte `local`, ou seja, o número é atualizado no `app.json`).
 - Assets da Play Store ficam em `assets/store/` (não vão para o bundle). Screenshots são geradas do build web via CDP (`Emulation.setDeviceMetricsOverride` com 390x693, DPR 3 → 1170x2079, reduzido para 1080x1920, dentro do limite 2:1 do Play). Não use `--window-size` + `--force-device-scale-factor` direto: o Chrome força largura mínima de 500px e a captura sai cortada.
 

@@ -8,9 +8,9 @@ A arquitetura isola as regras de cada jogo (engines em TypeScript puro) da camad
 
 ## 📲 Baixar o app (Android)
 
-[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso-1.0.0.apk)
+[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso-1.0.1.apk)
 
-**Download direto:** [competitiverso-1.0.0.apk](https://github.com/SteveSilvas/Competitiverso/releases/download/android-v1.0.0/competitiverso-1.0.0.apk) (~105 MB, APK universal)
+**Download direto:** [competitiverso-1.0.1.apk](https://github.com/SteveSilvas/Competitiverso/releases/download/android-v1.0.1/competitiverso-1.0.1.apk) (~109 MB, APK universal)
 
 Todas as versões ficam na página de [Releases](https://github.com/SteveSilvas/Competitiverso/releases).
 
@@ -18,7 +18,7 @@ Como instalar:
 
 1. Baixe o APK direto no celular Android.
 2. Autorize a instalação de fontes desconhecidas quando o sistema pedir.
-3. Abra o app. Para jogar dama em dois celulares, use **Damas → 📶 Online**.
+3. Abra o app. Para jogar em dois celulares, use **📶 Online** dentro de Damas, Dominó, Jogo da Velha ou Truco.
 
 O APK é assinado com a chave de debug: serve para instalar e testar no aparelho, não para publicar na Play Store. Requer Android 7.0+ com Google Play Services atualizado (o modo Bluetooth usa Nearby Connections) e não roda no Expo Go.
 
@@ -30,7 +30,7 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 * **Animações e Gestos:** React Native Reanimated & Gesture Handler
 * **Web / Desktop:** Expo Web empacotado com **Docker + Nginx** (suporte a PWA)
 * **Mobile (Lojas Oficiais):** Build e deploy automatizados via **EAS (Expo Application Services)**
-* **Multiplayer por Bluetooth:** Google Nearby Connections via `expo-nearby-connections` — dama com dois celulares, cada um na própria tela, sem internet
+* **Multiplayer por Bluetooth:** Google Nearby Connections via `expo-nearby-connections` — dama, dominó, jogo da velha e truco com dois celulares, cada um na própria tela, sem internet
 * **Multiplayer (Planejado/Em desenvolvimento):** Node.js + Socket.io em container isolado
 
 ---
