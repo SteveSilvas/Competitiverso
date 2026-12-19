@@ -3,69 +3,20 @@ import {
 	COLOR_LABELS,
 	createInitialLudoState,
 	getMovablePawns,
-	getPawnGridCoord,
-	LudoColor,
 	LudoState,
-	MAIN_TRACK_COORDS,
 	movePawn,
 	Pawn,
 	rollDice,
-	SAFE_GLOBAL_INDICES,
 } from '@/engines/ludo/ludoEngine';
+import { router } from 'expo-router';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { useEffect, useState } from 'react';
-import {
-	Pressable,
-	Text,
-	View,
-} from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
+import { COLOR_HEX, LudoBoard } from '@/components/LudoBoard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
-
-const COLOR_HEX: Record<LudoColor, string> = {
-	CORAL: '#F4A29E',
-	MINT: '#B5EAD7',
-	SKY: '#A2D2FF',
-	LAVENDER: '#C7CEEA',
-};
-
-// Define a cor de fundo de cada célula do grid 15x15
-function getCellBackground(row: number, col: number): {
-	bg: string;
-	isSafeStar: boolean;
-	isCenter: boolean;
-} {
-	// Centro 3x3 (linhas 6..8, colunas 6..8)
-	if (row >= 6 && row <= 8 && col >= 6 && col <= 8) {
-		return { bg: '#262D3D', isSafeStar: false, isCenter: true };
-	}
-
-	// Bases dos 4 cantos (6x6)
-	if (row <= 5 && col <= 5) return { bg: '#B5EAD733', isSafeStar: false, isCenter: false }; // MINT
-	if (row <= 5 && col >= 9) return { bg: '#A2D2FF33', isSafeStar: false, isCenter: false }; // SKY
-	if (row >= 9 && col <= 5) return { bg: '#F4A29E33', isSafeStar: false, isCenter: false }; // CORAL
-	if (row >= 9 && col >= 9) return { bg: '#C7CEEA33', isSafeStar: false, isCenter: false }; // LAVENDER
-
-	// Corredores finais coloridos
-	if (col === 7 && row >= 9 && row <= 13) return { bg: '#F4A29E66', isSafeStar: false, isCenter: false };
-	if (row === 7 && col >= 1 && col <= 5) return { bg: '#B5EAD766', isSafeStar: false, isCenter: false };
-	if (col === 7 && row >= 1 && row <= 5) return { bg: '#A2D2FF66', isSafeStar: false, isCenter: false };
-	if (row === 7 && col >= 9 && col <= 13) return { bg: '#C7CEEA66', isSafeStar: false, isCenter: false };
-
-	// Casas de saída coloridas
-	if (row === 13 && col === 6) return { bg: '#F4A29E88', isSafeStar: true, isCenter: false };
-	if (row === 6 && col === 1) return { bg: '#B5EAD788', isSafeStar: true, isCenter: false };
-	if (row === 1 && col === 8) return { bg: '#A2D2FF88', isSafeStar: true, isCenter: false };
-	if (row === 8 && col === 13) return { bg: '#C7CEEA88', isSafeStar: true, isCenter: false };
-
-	// Verifica se é uma das casas seguras com estrela
-	const trackIdx = MAIN_TRACK_COORDS.findIndex(([r, c]) => r === row && c === col);
-	const isSafeStar = trackIdx !== -1 && SAFE_GLOBAL_INDICES.includes(trackIdx);
-
-	return { bg: '#1D222D', isSafeStar, isCenter: false };
-}
 
 export default function LudoScreen() {
 	const { width, height } = useViewportSize();
@@ -111,18 +62,6 @@ export default function LudoScreen() {
 		setGame(createInitialLudoState(playerCount));
 	};
 
-	// Mapeia todos os peões ativos para suas coordenadas (row, col)
-	const pawnsByCoord = new Map<string, Pawn[]>();
-	for (const color of game.turnOrder) {
-		for (const pawn of game.pawns[color]) {
-			const [r, c] = getPawnGridCoord(pawn);
-			const key = `${r}-${c}`;
-			const existing = pawnsByCoord.get(key) ?? [];
-			existing.push(pawn);
-			pawnsByCoord.set(key, existing);
-		}
-	}
-
 	// Tamanho máximo do tabuleiro quadrado adaptado à tela
 	const boardSize = Math.max(0, Math.min(width - 24, height * 0.56, 520));
 
@@ -134,6 +73,13 @@ export default function LudoScreen() {
 					<BackButton />
 
 					<View className="flex-row gap-2">
+						<Pressable
+							onPress={() => router.push('/ludo/online')}
+							className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
+						</Pressable>
+
 						<Pressable
 							onPress={handleTogglePlayers}
 							className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl active:opacity-75"
@@ -170,64 +116,13 @@ export default function LudoScreen() {
 				/>
 
 				{/* Tabuleiro 15x15 */}
-				<View
-					style={{ width: boardSize, height: boardSize }}
-					className="bg-space-surface border-2 border-space-border rounded-2xl overflow-hidden p-1"
-				>
-					{Array.from({ length: 15 }).map((_, row) => (
-						<View key={row} className="flex-1 flex-row">
-							{Array.from({ length: 15 }).map((__, col) => {
-								const { bg, isSafeStar, isCenter } = getCellBackground(row, col);
-								const cellPawns = pawnsByCoord.get(`${row}-${col}`) ?? [];
-
-								return (
-									<View
-										key={col}
-										style={{ backgroundColor: bg }}
-										className="flex-1 border-[0.5px] border-space-border/60 items-center justify-center"
-									>
-										{isCenter && row === 7 && col === 7 && (
-											<Text className="text-[10px]">🏆</Text>
-										)}
-
-										{isSafeStar && cellPawns.length === 0 && (
-											<Text className="text-slate-400/70 text-[9px]">★</Text>
-										)}
-
-										{/* Renderiza os peões nesta casa */}
-										{cellPawns.length > 0 && (
-											<View className="flex-row flex-wrap items-center justify-center w-full h-full">
-												{cellPawns.map((pawn) => {
-													const canMove =
-														isHumanTurn &&
-														pawn.color === 'CORAL' &&
-														movablePawns.some((m) => m.id === pawn.id);
-
-													return (
-														<Pressable
-															key={`${pawn.color}-${pawn.id}`}
-															onPress={() => handleSelectPawn(pawn)}
-															disabled={!canMove}
-															style={{
-																backgroundColor: COLOR_HEX[pawn.color],
-																width: cellPawns.length > 1 ? '46%' : '76%',
-																height: cellPawns.length > 1 ? '46%' : '76%',
-															}}
-															className={`rounded-full items-center justify-center ${canMove
-																	? 'border-2 border-white scale-110'
-																	: 'border border-space-deep'
-																}`}
-														/>
-													);
-												})}
-											</View>
-										)}
-									</View>
-								);
-							})}
-						</View>
-					))}
-				</View>
+				<LudoBoard
+					state={game}
+					size={boardSize}
+					movablePawns={movablePawns}
+					interactiveColor={isHumanTurn ? 'CORAL' : null}
+					onSelectPawn={handleSelectPawn}
+				/>
 
 				{/* Painel Inferior: Jogadores e Dado */}
 				<View className="w-full bg-space-surface border border-space-border rounded-2xl p-3 flex-row items-center justify-between">

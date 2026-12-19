@@ -337,9 +337,14 @@ export function createUnoState(): UnoState {
 }
 
 export function playerPlayCard(state: UnoState, cardId: string): UnoState {
-	if (state.phase !== 'TURN' || state.turn !== 'PLAYER') return state;
+	return playCardAs(state, 'PLAYER', cardId);
+}
 
-	const card = state.hands.PLAYER.find((held) => held.id === cardId);
+/** Jogada de qualquer um dos dois lados, usada também na partida por Bluetooth. */
+export function playCardAs(state: UnoState, who: UnoPlayer, cardId: string): UnoState {
+	if (state.phase !== 'TURN' || state.turn !== who) return state;
+
+	const card = state.hands[who].find((held) => held.id === cardId);
 	if (!card || !canPlayCard(state, card)) return state;
 	// Depois de comprar, só a carta comprada pode ser jogada neste turno.
 	if (state.drawnCardId && state.drawnCardId !== card.id) return state;
@@ -348,50 +353,76 @@ export function playerPlayCard(state: UnoState, cardId: string): UnoState {
 		return {
 			...state,
 			phase: 'CHOOSING_COLOR',
-			choosingPlayer: 'PLAYER',
+			choosingPlayer: who,
 			pendingCardId: card.id,
-			lastAction: `Escolha a cor do ${cardLabel(card)}.`,
+			lastAction: `${who === 'PLAYER' ? 'Escolha' : 'O bot escolhe'} a cor do ${cardLabel(card)}.`,
 		};
 	}
 
-	return resolvePlay(state, 'PLAYER', card);
+	return resolvePlay(state, who, card);
 }
 
 export function playerChooseColor(state: UnoState, color: UnoColor): UnoState {
-	if (state.phase !== 'CHOOSING_COLOR' || !state.pendingCardId || !state.choosingPlayer) return state;
+	return chooseColorAs(state, 'PLAYER', color);
+}
 
-	const card = state.hands[state.choosingPlayer].find((held) => held.id === state.pendingCardId);
+/** Cor do coringa escolhida por quem jogou, também na partida por Bluetooth. */
+export function chooseColorAs(state: UnoState, who: UnoPlayer, color: UnoColor): UnoState {
+	if (state.phase !== 'CHOOSING_COLOR' || state.choosingPlayer !== who || !state.pendingCardId) return state;
+
+	const card = state.hands[who].find((held) => held.id === state.pendingCardId);
 	if (!card) return state;
 
-	return resolvePlay(state, state.choosingPlayer, card, color);
+	return resolvePlay(state, who, card, color);
 }
 
 export function playerDraw(state: UnoState): UnoState {
-	if (state.phase !== 'TURN' || state.turn !== 'PLAYER' || state.drawnCardId) return state;
+	return drawAs(state, 'PLAYER');
+}
 
-	const next = drawCards(state, 'PLAYER', 1);
-	const drawn = next.hands.PLAYER[next.hands.PLAYER.length - 1];
-	if (!drawn) return { ...next, turn: 'BOT', lastAction: 'O monte acabou. Vez do bot.' };
+/** Compra do monte de qualquer um dos dois lados, também na partida por Bluetooth. */
+export function drawAs(state: UnoState, who: UnoPlayer): UnoState {
+	if (state.phase !== 'TURN' || state.turn !== who || state.drawnCardId) return state;
+
+	const next = drawCards(state, who, 1);
+	const drawn = next.hands[who][next.hands[who].length - 1];
+	if (!drawn) {
+		return {
+			...next,
+			turn: nextPlayer(who),
+			lastAction: who === 'PLAYER' ? 'O monte acabou. Vez do bot.' : 'O monte acabou. Sua vez.',
+		};
+	}
 
 	if (canPlayCard(next, drawn)) {
 		return {
 			...next,
 			drawnCardId: drawn.id,
-			lastAction: `Você comprou ${cardLabel(drawn)}. Pode jogar ou passar.`,
+			lastAction: `${who === 'PLAYER' ? 'Você comprou' : 'O bot comprou'} ${cardLabel(drawn)}. Pode jogar ou passar.`,
 		};
 	}
 
 	return {
 		...next,
-		turn: 'BOT',
-		lastAction: `Você comprou ${cardLabel(drawn)} e passou a vez.`,
+		turn: nextPlayer(who),
+		lastAction: `${who === 'PLAYER' ? 'Você comprou' : 'O bot comprou'} ${cardLabel(drawn)} e passou a vez.`,
 	};
 }
 
 export function playerPass(state: UnoState): UnoState {
-	if (state.phase !== 'TURN' || state.turn !== 'PLAYER' || !state.drawnCardId) return state;
+	return passAs(state, 'PLAYER');
+}
 
-	return { ...state, turn: 'BOT', drawnCardId: null, lastAction: 'Você passou a vez.' };
+/** Passar a vez depois de comprar, também na partida por Bluetooth. */
+export function passAs(state: UnoState, who: UnoPlayer): UnoState {
+	if (state.phase !== 'TURN' || state.turn !== who || !state.drawnCardId) return state;
+
+	return {
+		...state,
+		turn: nextPlayer(who),
+		drawnCardId: null,
+		lastAction: who === 'PLAYER' ? 'Você passou a vez.' : 'O bot passou a vez.',
+	};
 }
 
 /** Uma jogada do bot: escolhe a melhor carta, compra ou passa. */

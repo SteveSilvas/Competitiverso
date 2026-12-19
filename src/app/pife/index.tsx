@@ -1,44 +1,23 @@
 import {
-	cardLabel,
 	chooseBotDiscard,
 	chooseBotDraw,
 	createInitialPifeState,
 	discardCard,
 	drawFromDeck,
 	findCombos,
-	PifeCard,
 	PifeState,
 	startNextHand,
 	takeFromDiscard,
 } from '@/engines/pife/pifeEngine';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
+import { PifeHand, PifePiles } from '@/components/PifeTable';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
-
-const RED_SUITS = ['COPAS', 'OUROS'];
-
-function PlayingCard({ card, highlight }: { card: PifeCard; highlight?: boolean }) {
-	const isRed = RED_SUITS.includes(card.suit);
-
-	return (
-		<View
-			className={`w-12 h-16 rounded-lg bg-slate-100 border-2 items-center justify-center ${
-				highlight ? 'border-pastel-lavender' : 'border-space-border'
-			}`}
-		>
-			<Text className={`font-black text-base ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
-				{cardLabel(card).slice(0, -1)}
-			</Text>
-			<Text className={`font-bold text-sm ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
-				{cardLabel(card).slice(-1)}
-			</Text>
-		</View>
-	);
-}
 
 export default function PifeScreen() {
 	const [game, setGame] = useState<PifeState>(createInitialPifeState);
@@ -107,12 +86,21 @@ export default function PifeScreen() {
 				<View className="flex-row items-center justify-between">
 					<BackButton />
 
-					<Pressable
-						onPress={handleReset}
-						className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-					>
-						<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
-					</Pressable>
+					<View className="flex-row gap-2">
+						<Pressable
+							onPress={() => router.push('/pife/online')}
+							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
+						</Pressable>
+
+						<Pressable
+							onPress={handleReset}
+							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
+						</Pressable>
+					</View>
 				</View>
 
 				<View className="items-center mt-2">
@@ -143,44 +131,14 @@ export default function PifeScreen() {
 				/>
 
 				{/* Monte e descarte */}
-				<View className="flex-row items-center justify-center gap-6 my-2">
-					<Pressable
-						onPress={handleDraw}
-						disabled={!playerCanAct || game.phase !== 'DRAW'}
-						className={`items-center gap-1.5 ${
-							playerCanAct && game.phase === 'DRAW' ? 'active:opacity-75' : 'opacity-50'
-						}`}
-					>
-						<View className="w-14 h-20 rounded-xl bg-space-surface border-2 border-pastel-sky items-center justify-center">
-							<Text className="text-pastel-sky font-black text-xs">{game.deck.length}</Text>
-						</View>
-						<Text className="text-slate-400 text-[10px] font-bold">MONTE</Text>
-					</Pressable>
-
-					<Pressable
-						onPress={handleTakeDiscard}
-						disabled={!playerCanAct || game.phase !== 'DRAW' || !topDiscard}
-						className={`items-center gap-1.5 ${
-							playerCanAct && game.phase === 'DRAW' ? 'active:opacity-75' : 'opacity-50'
-						}`}
-					>
-						{topDiscard ? (
-							<PlayingCard card={topDiscard} highlight />
-						) : (
-							<View className="w-14 h-20 rounded-xl bg-space-surface border-2 border-dashed border-space-border" />
-						)}
-						<Text className="text-slate-400 text-[10px] font-bold">DESCARTE</Text>
-					</Pressable>
-
-					<View className="items-center gap-1.5">
-						<View className="w-14 h-20 rounded-xl bg-space-surface border border-space-border items-center justify-center">
-							<Text className="text-slate-100 font-black text-sm">
-								{combos.length}/3
-							</Text>
-						</View>
-						<Text className="text-slate-400 text-[10px] font-bold">COMBOS</Text>
-					</View>
-				</View>
+				<PifePiles
+					deckCount={game.deck.length}
+					discardTop={topDiscard ?? null}
+					comboCount={combos.length}
+					canDraw={Boolean(playerCanAct) && game.phase === 'DRAW'}
+					onDraw={handleDraw}
+					onTakeDiscard={handleTakeDiscard}
+				/>
 
 				{/* Mão do jogador */}
 				<View>
@@ -201,26 +159,13 @@ export default function PifeScreen() {
 						)}
 					</View>
 
-					<View className="flex-row flex-wrap justify-center gap-2">
-						{game.playerHand.map((card) => {
-							const inCombo = combos.some((group) => group.some((c) => c.id === card.id));
-							const canSelect = playerCanAct && game.phase === 'DISCARD';
-							const isSelected = selectedId === card.id;
-
-							return (
-								<Pressable
-									key={card.id}
-									onPress={() => setSelectedId(isSelected ? null : card.id)}
-									disabled={!canSelect}
-									className={isSelected ? '-translate-y-1.5' : ''}
-								>
-									<View className={isSelected || inCombo ? 'opacity-100' : 'opacity-75'}>
-										<PlayingCard card={card} highlight={isSelected || inCombo} />
-									</View>
-								</Pressable>
-							);
-						})}
-					</View>
+					<PifeHand
+						hand={game.playerHand}
+						comboIds={combos.flat().map((card) => card.id)}
+						selectable={Boolean(playerCanAct) && game.phase === 'DISCARD'}
+						selectedId={selectedId}
+						onSelectCard={(cardId) => setSelectedId(selectedId === cardId ? null : cardId)}
+					/>
 
 					{game.winner && (
 						<Pressable

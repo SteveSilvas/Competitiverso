@@ -1,9 +1,6 @@
 import {
-	Color,
-	FILES,
 	GameState,
 	Move,
-	PieceType,
 	Pos,
 	chooseBotMove,
 	createInitialChessState,
@@ -15,41 +12,14 @@ import {
 	undoLastMove,
 } from '@/engines/xadrez/xadrezEngine';
 import { colors } from '@/theme/colors';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
+import { ChessBoard, GLYPHS, pieceTextStyle } from '@/components/ChessBoard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
-
-const GLYPHS: Record<PieceType, string> = {
-	k: '♚',
-	q: '♛',
-	r: '♜',
-	b: '♝',
-	n: '♞',
-	p: '♟',
-};
-
-const PIECE_NAMES: Record<PieceType, string> = {
-	k: 'Rei',
-	q: 'Dama',
-	r: 'Torre',
-	b: 'Bispo',
-	n: 'Cavalo',
-	p: 'Peão',
-};
-
-function pieceTextStyle(color: Color) {
-	return color === 'w'
-		? {
-			color: colors.textPrimary,
-			textShadowColor: `${colors.spaceDeep}AA`,
-			textShadowOffset: { width: 0, height: 1 },
-			textShadowRadius: 2,
-		}
-		: { color: colors.spaceDeep };
-}
 
 export default function XadrezScreen() {
 	const [game, setGame] = useState<GameState>(createInitialChessState);
@@ -192,6 +162,13 @@ export default function XadrezScreen() {
 
 					<View className="flex-row gap-2">
 						<Pressable
+							onPress={() => router.push('/xadrez/online')}
+							className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
+						</Pressable>
+
+						<Pressable
 							onPress={toggleMode}
 							className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl active:opacity-75"
 						>
@@ -230,88 +207,35 @@ export default function XadrezScreen() {
 				/>
 
 				{/* Tabuleiro 8x8 */}
-				<View className="relative w-full max-w-[420px] self-center mt-3 rounded-2xl overflow-hidden border-2 border-space-border">
-					{game.board.map((rowCells, r) => (
-						<View key={r} className="flex-row">
-							{rowCells.map((piece, c) => {
-								const isLight = (r + c) % 2 === 0;
-								const key = `${r}:${c}`;
-								const isSelected = selected?.r === r && selected?.c === c;
-								const isTarget = legalTargets.has(key);
-								const isLastFrom = lastMove?.from.r === r && lastMove?.from.c === c;
-								const isLastTo = lastMove?.to.r === r && lastMove?.to.c === c;
-								const isChecked = checkedKing === key;
-
-								return (
-									<Pressable
-										key={c}
-										onPress={() => handleSquarePress(r, c)}
-										accessibilityRole="button"
-										accessibilityLabel={`${squareName({ r, c })}${piece ? ` ${PIECE_NAMES[piece.type]}` : ''}`}
-										className={`flex-1 aspect-square items-center justify-center ${isLight ? 'bg-board-light' : 'bg-board-dark'
-											} active:opacity-90`}
-									>
-										{(isLastFrom || isLastTo) && (
-											<View className="absolute inset-0 bg-pastel-peach/40" />
-										)}
-										{isChecked && <View className="absolute inset-0 bg-pastel-coral/70" />}
-										{isSelected && (
-											<View className="absolute inset-0 border-[3px] border-pastel-peach" />
-										)}
-
-										{piece && (
-											<Text
-												style={pieceTextStyle(piece.color)}
-												className="text-[30px] leading-[34px]"
-											>
-												{GLYPHS[piece.type]}
+				<View className="mt-3">
+					<ChessBoard
+						board={game.board}
+						selected={selected}
+						targets={new Set(legalTargets.keys())}
+						lastMove={lastMove}
+						checkedSquare={checkedKing}
+						onPressSquare={handleSquarePress}
+					>
+						{/* Escolha da peça na promoção */}
+						{promotion && (
+							<View className="absolute inset-0 bg-space-deep/85 items-center justify-center">
+								<Text className="text-slate-100 font-bold text-sm mb-3">Promover peão em:</Text>
+								<View className="flex-row gap-3">
+									{promotion.map((move) => (
+										<Pressable
+											key={move.promotion}
+											onPress={() => applyMove(move)}
+											className="w-14 h-14 rounded-xl bg-space-surface border border-pastel-lavender items-center justify-center active:opacity-70"
+										>
+											<Text style={pieceTextStyle('w')} className="text-[30px] leading-[34px]">
+												{GLYPHS[move.promotion ?? 'q']}
 											</Text>
-										)}
-
-										{isTarget && !piece && (
-											<View className="w-2.5 h-2.5 rounded-full bg-space-deep/45" />
-										)}
-										{isTarget && piece && (
-											<View className="absolute inset-[3px] rounded-md border-[3px] border-space-deep/45" />
-										)}
-
-										{c === 0 && (
-											<Text className="absolute top-0.5 left-1 text-[9px] font-bold text-space-deep/45">
-												{8 - r}
-											</Text>
-										)}
-										{r === 7 && (
-											<Text className="absolute bottom-0.5 right-1 text-[9px] font-bold text-space-deep/45">
-												{FILES[c]}
-											</Text>
-										)}
-									</Pressable>
-								);
-							})}
-						</View>
-					))}
-
-					{/* Escolha da peça na promoção */}
-					{promotion && (
-						<View className="absolute inset-0 bg-space-deep/85 items-center justify-center">
-							<Text className="text-slate-100 font-bold text-sm mb-3">
-								Promover peão em:
-							</Text>
-							<View className="flex-row gap-3">
-								{promotion.map((move) => (
-									<Pressable
-										key={move.promotion}
-										onPress={() => applyMove(move)}
-										className="w-14 h-14 rounded-xl bg-space-surface border border-pastel-lavender items-center justify-center active:opacity-70"
-									>
-										<Text style={pieceTextStyle('w')} className="text-[30px] leading-[34px]">
-											{GLYPHS[move.promotion ?? 'q']}
-										</Text>
-									</Pressable>
-								))}
+										</Pressable>
+									))}
+								</View>
 							</View>
-						</View>
-					)}
+						)}
+					</ChessBoard>
 				</View>
 
 				{/* Últimos lances */}

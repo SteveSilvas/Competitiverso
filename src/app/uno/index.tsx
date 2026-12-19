@@ -1,10 +1,7 @@
 import {
 	botTurn,
 	canPlayCard,
-	cardLabel,
-	colorName,
 	createUnoState,
-	isWild,
 	playerChooseColor,
 	playerDraw,
 	playerPass,
@@ -13,164 +10,17 @@ import {
 	startNextHand,
 	topCard,
 	UNO_MATCH_HANDS,
-	UnoCard,
-	UnoColor,
 	UnoState,
 } from '@/engines/uno/unoEngine';
+import { router } from 'expo-router';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
+import { UnoColorPicker, UnoHand, UnoMesa } from '@/components/UnoTable';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
-
-const COLOR_ORDER: UnoColor[] = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
-
-const COLOR_HEX: Record<UnoColor, string> = {
-	RED: colors.unoRed,
-	YELLOW: colors.unoYellow,
-	GREEN: colors.unoGreen,
-	BLUE: colors.unoBlue,
-};
-
-const COLOR_LABEL: Record<UnoColor, string> = {
-	RED: 'Vermelho',
-	YELLOW: 'Amarelo',
-	GREEN: 'Verde',
-	BLUE: 'Azul',
-};
-
-function cardGlyph(card: UnoCard): string {
-	switch (card.kind) {
-		case 'SKIP':
-			return '⊘';
-		case 'REVERSE':
-			return '⇄';
-		case 'DRAW_TWO':
-			return '+2';
-		case 'WILD':
-			return '★';
-		case 'WILD_DRAW_FOUR':
-			return '+4';
-		default:
-			return String(card.value ?? 0);
-	}
-}
-
-function UnoFace({ card, small = false }: { card: UnoCard; small?: boolean }) {
-	const face = card.color ? COLOR_HEX[card.color] : colors.unoWild;
-	const ink = card.color ? COLOR_HEX[card.color] : colors.unoWild;
-
-	return (
-		<View
-			accessibilityLabel={`Carta ${cardLabel(card)}${card.color ? ` ${colorName(card.color)}` : ''}`}
-			style={{ backgroundColor: face, width: small ? 44 : 56, height: small ? 62 : 80 }}
-			className="rounded-xl items-center justify-center border border-black/25 overflow-hidden"
-		>
-			<View
-				style={{
-					backgroundColor: colors.unoCardFace,
-					width: '80%',
-					height: '48%',
-					transform: [{ rotate: '-18deg' }],
-				}}
-				className="rounded-full items-center justify-center"
-			>
-				{isWild(card) ? (
-					<View
-						className="flex-row flex-wrap"
-						style={{ width: small ? 18 : 24, height: small ? 18 : 24 }}
-					>
-						{COLOR_ORDER.map((color) => (
-							<View
-								key={color}
-								style={{
-									backgroundColor: COLOR_HEX[color],
-									width: small ? 9 : 12,
-									height: small ? 9 : 12,
-								}}
-							/>
-						))}
-					</View>
-				) : (
-					<Text
-						style={{ color: ink }}
-						className={`font-black ${small ? 'text-base' : 'text-2xl'}`}
-					>
-						{cardGlyph(card)}
-					</Text>
-				)}
-			</View>
-
-			<Text
-				style={{ color: colors.unoCardFace }}
-				className={`absolute top-0.5 left-1.5 font-black ${small ? 'text-[7px]' : 'text-[9px]'}`}
-			>
-				{cardGlyph(card)}
-			</Text>
-			<Text
-				style={{ color: colors.unoCardFace }}
-				className={`absolute bottom-0.5 right-1.5 font-black ${small ? 'text-[7px]' : 'text-[9px]'}`}
-			>
-				{cardGlyph(card)}
-			</Text>
-		</View>
-	);
-}
-
-function UnoBack({ small = false }: { small?: boolean }) {
-	return (
-		<View
-			style={{ backgroundColor: colors.unoWild, width: small ? 26 : 56, height: small ? 37 : 80 }}
-			className="rounded-lg border border-pastel-lavender/40 items-center justify-center"
-		>
-			<Text
-				style={{ transform: [{ rotate: '-18deg' }] }}
-				className={`text-pastel-lavender font-black ${small ? 'text-[6px]' : 'text-xs'}`}
-			>
-				UNO
-			</Text>
-		</View>
-	);
-}
-
-function ColorPicker({ visible, onPick }: { visible: boolean; onPick: (color: UnoColor) => void }) {
-	return (
-		<Modal visible={visible} transparent animationType="fade">
-			<View className="flex-1 bg-black/70 items-center justify-center px-6">
-				<View className="w-full max-w-sm bg-space-surface border border-space-border rounded-3xl p-5">
-					<Text className="text-slate-100 text-lg font-extrabold text-center">Escolha a cor</Text>
-					<Text className="text-slate-400 text-xs text-center mt-1 mb-4">
-						A mesa passa a exigir essa cor até alguém jogar outro coringa.
-					</Text>
-					<View className="flex-row flex-wrap justify-center gap-3">
-						{COLOR_ORDER.map((color) => (
-							<Pressable
-								key={color}
-								onPress={() => onPick(color)}
-								accessibilityRole="button"
-								accessibilityLabel={`Escolher ${COLOR_LABEL[color]}`}
-								className="items-center gap-2 active:opacity-75"
-							>
-								<View
-									style={{
-										backgroundColor: COLOR_HEX[color],
-										borderColor: colors.unoCardFace,
-									}}
-									className="w-14 h-14 rounded-2xl border-2"
-								/>
-								<Text className="text-slate-200 text-[11px] font-bold">
-									{COLOR_LABEL[color]}
-								</Text>
-							</Pressable>
-						))}
-					</View>
-				</View>
-			</View>
-		</Modal>
-	);
-}
 
 export default function UnoScreen() {
 	const [game, setGame] = useState<UnoState>(createUnoState);
@@ -215,12 +65,21 @@ export default function UnoScreen() {
 					<View className="flex-row items-center justify-between">
 						<BackButton />
 
-						<Pressable
-							onPress={restart}
-							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
-						</Pressable>
+						<View className="flex-row gap-2">
+							<Pressable
+								onPress={() => router.push('/uno/online')}
+								className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+							>
+								<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
+							</Pressable>
+
+							<Pressable
+								onPress={restart}
+								className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+							>
+								<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
+							</Pressable>
+						</View>
 					</View>
 
 					<View className="items-center mt-3">
@@ -272,61 +131,16 @@ export default function UnoScreen() {
 					/>
 
 					{/* Mesa */}
-					<View className="bg-space-surface/80 border-2 border-space-border rounded-3xl px-4 py-3 mt-3">
-						<View className="items-center">
-							<Text className="text-slate-400 text-[10px] font-bold tracking-widest mb-2">
-								BOT · {game.hands.BOT.length}{' '}
-								{game.hands.BOT.length === 1 ? 'CARTA' : 'CARTAS'}
-							</Text>
-							<View className="flex-row justify-center items-center gap-1">
-								{game.hands.BOT.slice(0, 8).map((card) => (
-									<UnoBack key={card.id} small />
-								))}
-								{game.hands.BOT.length > 8 && (
-									<View className="h-[37px] px-1.5 rounded-lg bg-space-deep border border-pastel-lavender/40 items-center justify-center">
-										<Text className="text-pastel-lavender font-black text-[10px]">+{game.hands.BOT.length - 8}</Text>
-									</View>
-								)}
-							</View>
-						</View>
-
-						<View className="h-px bg-space-border my-3" />
-
-						<View className="flex-row items-center justify-center gap-5">
-							<Pressable
-								onPress={() => setGame((prev) => playerDraw(prev))}
-								disabled={!canDraw}
-								className={`items-center gap-1.5 ${canDraw ? 'active:opacity-75' : 'opacity-50'}`}
-							>
-								<View
-									style={{ backgroundColor: colors.unoWild }}
-									className="w-14 h-20 rounded-xl border-2 border-pastel-sky items-center justify-center"
-								>
-									<Text className="text-pastel-sky font-black text-xs">
-										{game.deck.length}
-									</Text>
-								</View>
-								<Text className="text-slate-400 text-[10px] font-bold">MONTE</Text>
-							</Pressable>
-
-							<View className="items-center gap-1.5">
-								<UnoFace card={mesa} />
-								<Text className="text-slate-400 text-[10px] font-bold">MESA</Text>
-							</View>
-
-							<View className="items-center gap-1.5">
-								<View
-									style={{ borderColor: COLOR_HEX[game.activeColor] }}
-									className="w-14 h-20 rounded-xl bg-space-deep border-2 items-center justify-center"
-								>
-									<View
-										style={{ backgroundColor: COLOR_HEX[game.activeColor] }}
-										className="w-8 h-8 rounded-full"
-									/>
-								</View>
-								<Text className="text-slate-400 text-[10px] font-bold">COR</Text>
-							</View>
-						</View>
+					<View className="mt-3">
+						<UnoMesa
+							opponentName="Bot"
+							opponentCards={game.hands.BOT.length}
+							deckCount={game.deck.length}
+							top={mesa}
+							activeColor={game.activeColor}
+							canDraw={canDraw}
+							onDraw={() => setGame((prev) => playerDraw(prev))}
+						/>
 
 						<View className="h-px bg-space-border my-3" />
 
@@ -342,42 +156,27 @@ export default function UnoScreen() {
 								)}
 							</View>
 
-							<View className="flex-row flex-wrap justify-center gap-2">
-								{game.hands.PLAYER.map((card) => {
-									const allowed =
-										playerTurn &&
-										canPlayCard(game, card) &&
-										(!game.drawnCardId || game.drawnCardId === card.id);
-
-									return (
-										<Pressable
-											key={card.id}
-											onPress={() =>
-												setGame((prev) =>
-													playerPlayCard(prev, card.id)
-												)
-											}
-											disabled={!allowed}
-											accessibilityRole="button"
-											accessibilityLabel={`Jogar ${cardLabel(card)}`}
-											style={{
-												borderWidth: 2,
-												borderRadius: 16,
-												borderColor: allowed ? `${colors.unoCardFace}CC` : 'transparent',
-											}}
-											className={allowed ? 'active:opacity-75' : 'opacity-60'}
-										>
-											<UnoFace card={card} />
-										</Pressable>
-									);
-								})}
-							</View>
+							<UnoHand
+								hand={game.hands.PLAYER}
+								playableIds={
+									playerTurn
+										? game.hands.PLAYER.filter(
+												(card) =>
+													canPlayCard(game, card) &&
+													(!game.drawnCardId || game.drawnCardId === card.id)
+											)
+											.map((card) => card.id)
+										: []
+								}
+								onPlayCard={(cardId) => setGame((prev) => playerPlayCard(prev, cardId))}
+							/>
 						</View>
+
+						<Text className="text-slate-500 text-[10px] font-semibold text-center mt-3">
+							Melhor de {UNO_MATCH_HANDS} mãos · +4 só com a mão sem a cor da mesa
+						</Text>
 					</View>
 
-					<Text className="text-slate-500 text-[10px] font-semibold text-center mt-3">
-						Melhor de {UNO_MATCH_HANDS} mãos · +4 só com a mão sem a cor da mesa
-					</Text>
 				</ScrollView>
 
 				<View className="pt-3">
@@ -439,7 +238,7 @@ export default function UnoScreen() {
 					)}
 				</View>
 
-				<ColorPicker
+				<UnoColorPicker
 					visible={game.phase === 'CHOOSING_COLOR'}
 					onPick={(color) => setGame((prev) => playerChooseColor(prev, color))}
 				/>

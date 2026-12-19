@@ -2,45 +2,21 @@ import {
 	createVinteUmState,
 	dealerStep,
 	handTotal,
-	isRedSuit,
 	playerHit,
 	playerStand,
 	startNextRound,
-	suitSymbol,
-	VinteUmCard,
 	VinteUmState,
 	VINTE_UM_MATCH_POINTS,
 } from '@/engines/vinte-um/vinteUmEngine';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
+import { BlackjackHand } from '@/components/BlackjackTable';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
-
-function CardFace({ card }: { card: VinteUmCard }) {
-	const red = isRedSuit(card.suit);
-
-	return (
-		<View className="w-14 h-20 rounded-xl bg-slate-100 border-2 border-space-border items-center justify-center">
-			<Text className={`font-black text-lg ${red ? 'text-rose-600' : 'text-slate-900'}`}>
-				{card.rank}
-			</Text>
-			<Text className={`font-bold text-base ${red ? 'text-rose-600' : 'text-slate-900'}`}>
-				{suitSymbol(card.suit)}
-			</Text>
-		</View>
-	);
-}
-
-function CardBack() {
-	return (
-		<View className="w-14 h-20 rounded-xl bg-pastel-lavender/20 border-2 border-pastel-lavender/50 items-center justify-center">
-			<Text className="text-pastel-lavender font-black text-lg">?</Text>
-		</View>
-	);
-}
 
 export default function VinteUmScreen() {
 	const [game, setGame] = useState<VinteUmState>(createVinteUmState);
@@ -54,7 +30,6 @@ export default function VinteUmScreen() {
 
 	const playerCanAct = game.phase === 'PLAYER';
 	const dealerHidden = game.phase === 'PLAYER';
-	const playerTotal = handTotal(game.playerHand).total;
 	const dealerTotal = handTotal(game.dealerHand).total;
 	const dealerVisibleTotal = handTotal(game.dealerHand.slice(0, 1)).total;
 
@@ -77,12 +52,21 @@ export default function VinteUmScreen() {
 					<View className="flex-row items-center justify-between">
 						<BackButton />
 
-						<Pressable
-							onPress={() => setGame(createVinteUmState())}
-							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-						>
-							<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
-						</Pressable>
+						<View className="flex-row gap-2">
+							<Pressable
+								onPress={() => router.push('/vinte-um/online')}
+								className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+							>
+								<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
+							</Pressable>
+
+							<Pressable
+								onPress={() => setGame(createVinteUmState())}
+								className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+							>
+								<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
+							</Pressable>
+						</View>
 					</View>
 
 					<View className="items-center mt-3">
@@ -135,44 +119,17 @@ export default function VinteUmScreen() {
 
 					{/* Mesa: mão da banca em cima, mão do jogador embaixo */}
 					<View className="bg-space-surface/80 border-2 border-space-border rounded-3xl px-4 py-3">
-						<View className="items-center">
-							<Text className="text-slate-400 text-[10px] font-bold tracking-widest mb-2">BANCA</Text>
-							<View className="flex-row flex-wrap justify-center gap-2">
-								{game.dealerHand.map((card, index) =>
-									dealerHidden && index > 0 ? (
-										<CardBack key={card.id} />
-									) : (
-										<CardFace key={card.id} card={card} />
-									)
-								)}
-							</View>
-							<View className="flex-row items-center gap-2 mt-2">
-								<Text className="text-slate-500 text-[10px] font-bold tracking-widest">TOTAL</Text>
-								<Text className="text-pastel-mint font-black text-lg">
-									{dealerHidden ? `${dealerVisibleTotal} + ?` : dealerTotal}
-								</Text>
-							</View>
-						</View>
+						<BlackjackHand
+							label="Banca"
+							hand={game.dealerHand}
+							hideAfterFirst={dealerHidden}
+							tone="mint"
+							shownTotal={dealerHidden ? dealerVisibleTotal : dealerTotal}
+						/>
 
 						<View className="h-px bg-space-border my-3" />
 
-						<View className="items-center">
-							<Text className="text-slate-400 text-[10px] font-bold tracking-widest mb-2">VOCÊ</Text>
-							<View className="flex-row flex-wrap justify-center gap-2">
-								{game.playerHand.map((card) => (
-									<CardFace key={card.id} card={card} />
-								))}
-							</View>
-							<View className="flex-row items-center gap-2 mt-2">
-								<Text className="text-slate-500 text-[10px] font-bold tracking-widest">TOTAL</Text>
-								<Text
-									className={`font-black text-lg ${playerTotal > 21 ? 'text-pastel-coral' : 'text-pastel-rose'}`}
-								>
-									{playerTotal}
-									{playerTotal > 21 ? ' (estourou)' : ''}
-								</Text>
-							</View>
-						</View>
+						<BlackjackHand label="Você" hand={game.playerHand} tone="rose" />
 					</View>
 
 					<View className="flex-row items-center justify-between mt-3">

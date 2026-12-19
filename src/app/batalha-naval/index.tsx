@@ -1,8 +1,5 @@
 import {
 	BoardData,
-	COL_LABELS,
-	CellState,
-	FLEET_CONFIG,
 	GamePhase,
 	countShipsRemaining,
 	formatCoord,
@@ -10,87 +7,15 @@ import {
 	chooseBotTarget,
 	processAttack,
 } from '@/engines/batalha-naval/batalhaNavalEngine';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
+import { BatalhaBoard, BatalhaFleet, BatalhaLegend } from '@/components/BatalhaBoards';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
-
-const LEGEND = [
-	{ symbol: '💥', label: 'Acerto' },
-	{ symbol: '•', label: 'Água' },
-	{ symbol: '🚢', label: 'Navio' },
-];
-
-function cellClassName(cell: CellState, isEnemy: boolean): string {
-	if (cell === 'hit') return 'bg-pastel-coral border-pastel-coral';
-	if (cell === 'miss') return 'bg-space-bg border-space-border';
-	if (!isEnemy && cell === 'ship') return 'bg-pastel-mint border-pastel-mint';
-	return 'bg-space-deep border-space-border';
-}
-
-function cellSymbol(cell: CellState, isEnemy: boolean): string {
-	if (cell === 'hit') return '💥';
-	if (cell === 'miss') return '•';
-	if (!isEnemy && cell === 'ship') return '🚢';
-	return '';
-}
-
-interface BoardProps {
-	board: BoardData;
-	isEnemy: boolean;
-	phase: GamePhase;
-	onAttack?: (row: number, col: number) => void;
-}
-
-function Board({ board, isEnemy, phase, onAttack }: BoardProps) {
-	return (
-		<View className="w-full max-w-[360px] self-center bg-space-surface border border-space-border rounded-2xl p-2">
-			<View className="flex-row pl-5 mb-1">
-				{COL_LABELS.map((label) => (
-					<Text
-						key={label}
-						className="flex-1 text-center text-[10px] font-bold text-slate-400"
-					>
-						{label}
-					</Text>
-				))}
-			</View>
-
-			{board.grid.map((rowCells, rIdx) => (
-				<View key={rIdx} className="flex-row items-center mb-[3px]">
-					<Text className="w-5 text-center text-[10px] font-bold text-slate-400">
-						{rIdx + 1}
-					</Text>
-
-					{rowCells.map((cell, cIdx) => {
-						const alreadyShot = cell === 'hit' || cell === 'miss';
-						const disabled = !isEnemy || phase !== 'playing' || alreadyShot;
-
-						return (
-							<Pressable
-								key={`${rIdx}-${cIdx}`}
-								onPress={() => onAttack?.(rIdx, cIdx)}
-								disabled={disabled}
-								accessibilityRole="button"
-								accessibilityLabel={`${isEnemy ? 'Radar' : 'Sua frota'} ${formatCoord(rIdx, cIdx)}`}
-								accessibilityState={{ disabled }}
-								className={`flex-1 aspect-square mr-[3px] rounded-[5px] border items-center justify-center ${cellClassName(
-									cell,
-									isEnemy
-								)} ${isEnemy && !disabled ? 'active:opacity-60' : ''}`}
-							>
-								<Text className="text-[11px] leading-[13px]">{cellSymbol(cell, isEnemy)}</Text>
-							</Pressable>
-						);
-					})}
-				</View>
-			))}
-		</View>
-	);
-}
 
 export default function BatalhaNavalScreen() {
 	const [playerBoard, setPlayerBoard] = useState<BoardData>(generateRandomBoard);
@@ -100,14 +25,12 @@ export default function BatalhaNavalScreen() {
 		'Toque no radar inimigo para disparar!'
 	);
 	const [turnCount, setTurnCount] = useState<number>(1);
-	const [sunkEnemyShips, setSunkEnemyShips] = useState<string[]>([]);
 
 	const resetGame = useCallback(() => {
 		setPlayerBoard(generateRandomBoard());
 		setEnemyBoard(generateRandomBoard());
 		setPhase('playing');
 		setTurnCount(1);
-		setSunkEnemyShips([]);
 		setStatusLog('Nova frota posicionada. Sua vez de atacar!');
 	}, []);
 
@@ -118,11 +41,6 @@ export default function BatalhaNavalScreen() {
 		if (!playerMove.result.valid) return;
 
 		setEnemyBoard(playerMove.updatedBoard);
-
-		if (playerMove.result.sunkShip) {
-			const sunkId = playerMove.result.sunkShip.id;
-			setSunkEnemyShips((prev) => (prev.includes(sunkId) ? prev : [...prev, sunkId]));
-		}
 
 		if (playerMove.result.gameOver) {
 			setPhase('victory');
@@ -170,12 +88,21 @@ export default function BatalhaNavalScreen() {
 				<View className="flex-row items-center justify-between">
 					<BackButton />
 
-					<Pressable
-						onPress={resetGame}
-						className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
-					>
-						<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
-					</Pressable>
+					<View className="flex-row gap-2">
+						<Pressable
+							onPress={() => router.push('/batalha-naval/online')}
+							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">📶 Online</Text>
+						</Pressable>
+
+						<Pressable
+							onPress={resetGame}
+							className="bg-space-surface border border-pastel-lavender/40 px-4 py-2 rounded-xl active:opacity-75"
+						>
+							<Text className="text-pastel-lavender font-bold text-xs">↻ Reiniciar</Text>
+						</Pressable>
+					</View>
 				</View>
 
 				<Text className="text-slate-100 text-2xl font-extrabold text-center mt-3">
@@ -224,28 +151,14 @@ export default function BatalhaNavalScreen() {
 					</Text>
 				</View>
 
-				<Board board={enemyBoard} isEnemy phase={phase} onAttack={handlePlayerAttack} />
+				<BatalhaBoard
+					grid={enemyBoard.grid}
+					radar
+					disabled={phase !== 'playing'}
+					onAttack={handlePlayerAttack}
+				/>
 
-				<View className="flex-row flex-wrap gap-1.5 mt-2 mb-1">
-					{FLEET_CONFIG.map((ship) => {
-						const sunk = sunkEnemyShips.includes(ship.id);
-						return (
-							<View
-								key={ship.id}
-								className={`px-2 py-1 rounded-lg border ${sunk
-										? 'bg-space-bg border-space-border opacity-60'
-										: 'bg-space-surface border-pastel-sky/40'
-									}`}
-							>
-								<Text
-									className={`text-[10px] font-bold ${sunk ? 'text-slate-500 line-through' : 'text-slate-200'}`}
-								>
-									{ship.name} ({ship.size})
-								</Text>
-							</View>
-						);
-					})}
-				</View>
+				<BatalhaFleet ships={enemyBoard.ships} tone="sky" />
 
 				{/* Sua frota */}
 				<View className="flex-row items-center justify-between mt-4 mb-2">
@@ -257,35 +170,11 @@ export default function BatalhaNavalScreen() {
 					</Text>
 				</View>
 
-				<Board board={playerBoard} isEnemy={false} phase={phase} />
+				<BatalhaBoard grid={playerBoard.grid} radar={false} />
 
-				<View className="flex-row flex-wrap gap-1.5 mt-2">
-					{playerBoard.ships.map((ship) => (
-						<View
-							key={ship.id}
-							className={`px-2 py-1 rounded-lg border ${ship.sunk
-									? 'bg-space-bg border-space-border opacity-60'
-									: 'bg-space-surface border-pastel-mint/40'
-								}`}
-						>
-							<Text
-								className={`text-[10px] font-bold ${ship.sunk ? 'text-slate-500 line-through' : 'text-slate-200'}`}
-							>
-								{ship.name} {ship.hits}/{ship.size}
-							</Text>
-						</View>
-					))}
-				</View>
+				<BatalhaFleet ships={playerBoard.ships} tone="mint" />
 
-				{/* Legenda */}
-				<View className="flex-row justify-center gap-4 mt-4">
-					{LEGEND.map((item) => (
-						<View key={item.label} className="flex-row items-center gap-1.5">
-							<Text className="text-[11px]">{item.symbol}</Text>
-							<Text className="text-slate-400 text-[10px] font-semibold">{item.label}</Text>
-						</View>
-					))}
-				</View>
+				<BatalhaLegend />
 
 				<Pressable
 					onPress={resetGame}
