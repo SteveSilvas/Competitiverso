@@ -2,7 +2,7 @@
   "expo": {
     "name": "Competitiverso",
     "slug": "competitiverso",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "competitiverso",
@@ -13,13 +13,17 @@
     },
     "android": {
       "package": "com.competitiverso.app",
-      "versionCode": 3,
-      "edgeToEdgeEnabled": true,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png",
         "backgroundColor": "#1D222D"
-      }
+      },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "bundler": "metro",

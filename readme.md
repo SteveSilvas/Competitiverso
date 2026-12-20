@@ -8,9 +8,9 @@ São **dez jogos**, todos com partida contra o bot e com um modo de dois celular
 
 ## 📲 Baixar o app (Android)
 
-[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso-1.0.2.apk)
+[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso-1.0.3.apk)
 
-**Download direto:** [competitiverso-1.0.2.apk](https://github.com/SteveSilvas/Competitiverso/releases/download/android-v1.0.2/competitiverso-1.0.2.apk) (~110 MB, APK universal)
+**Download direto:** [competitiverso-1.0.3.apk](https://github.com/SteveSilvas/Competitiverso/releases/download/android-v1.0.3/competitiverso-1.0.3.apk) (~110 MB, APK universal)
 
 Todas as versões ficam na página de [Releases](https://github.com/SteveSilvas/Competitiverso/releases).
 
@@ -86,6 +86,7 @@ competitiverso/
 │   ├── hooks/                  # useViewportSize
 │   └── theme/colors.js         # Paleta única do app
 ├── assets/images/              # Ícones, logo e arte dos cards
+├── assets/store/               # Ícone 512×512, feature graphic e capturas do Play
 ├── Dockerfile / nginx.conf     # Build da versão web
 ├── eas.json                    # Perfis de build (preview = APK, production = AAB)
 └── app.json                    # Configuração do Expo (versão, package, plugins)
@@ -127,7 +128,18 @@ npx expo-doctor        # diagnóstico de dependências e config
 npx eas-cli@latest build --profile preview --platform android
 ```
 
-O perfil `preview` do `eas.json` gera APK com `distribution: internal`; o `production` gera AAB com `autoIncrement`.
+Os perfis do `eas.json`: `development` (dev client, `internal`), `preview` (APK com `distribution: internal`) e `production` (AAB com `autoIncrement` do `versionCode`). O `development` só funciona depois de `npx expo install expo-dev-client`.
+
+**Publicar na Play Store (AAB)** — a conta é sua, o `eas.json` já está pronto:
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init                                  # primeira vez: grava extra.eas.projectId no app.json
+npx eas-cli@latest build --profile production --platform android
+npx eas-cli@latest submit --platform android             # opcional: manda para a faixa interna
+```
+
+O `production` assina com a keystore que o EAS guarda (a primeira build oferece gerar uma) e sobe o `versionCode` sozinho. Os assets da ficha já estão em `assets/store/`: `icon-512.png` (512×512, opaco), `feature-graphic-1024x500.png` e seis capturas 1080×1920. O ícone do launcher vem de `assets/images/` via `app.json`.
 
 **Local, sem conta Expo** — precisa de JDK 17+ e do Android SDK (a plataforma, as build-tools e o NDK que o projeto pedir; o Gradle baixa o que faltar):
 
