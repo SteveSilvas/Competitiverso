@@ -56,6 +56,7 @@ export default function LudoOnlineScreen() {
 
 	const callbacksRef = useRef<{
 		onConnected: () => void;
+		onResumed: () => void;
 		onMessage: (text: string, fromId: string | null) => void;
 		onDisconnected: () => void;
 	} | null>(null);
@@ -63,6 +64,7 @@ export default function LudoOnlineScreen() {
 	const room = useRoomGame('ludo', {
 		onMessage: (text, fromId) => callbacksRef.current?.onMessage(text, fromId),
 		onConnected: () => callbacksRef.current?.onConnected(),
+		onResumed: () => callbacksRef.current?.onResumed(),
 		onDisconnected: () => callbacksRef.current?.onDisconnected(),
 	});
 
@@ -108,11 +110,15 @@ export default function LudoOnlineScreen() {
 				const nextSeats = buildSeats(room.participants, count);
 				seatsRef.current = nextSeats;
 				setSeats(nextSeats);
-				room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'SEATS', seats: nextSeats }));
 				publishRef.current(createMatch(count));
 			},
+			onResumed: () => {
+				// Quem voltou recebe de novo os assentos e o estado atual.
+				setNotice(null);
+				if (isHost) publishRef.current(gameRef.current);
+			},
 			onMessage: (text, fromId) => handleMessage(text, fromId),
-			onDisconnected: () => setNotice('Um participante saiu da partida.'),
+			onDisconnected: () => setNotice('Um participante caiu — assento guardado por 90s.'),
 		};
 	});
 
@@ -138,6 +144,11 @@ export default function LudoOnlineScreen() {
 	function publish(next: LudoState) {
 		gameRef.current = next;
 		setGame(next);
+		const currentSeats = seatsRef.current;
+		if (Object.keys(currentSeats).length > 0) {
+			// Vai junto do estado: quem reconecta recebe o assento e a partida.
+			room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'SEATS', seats: currentSeats }));
+		}
 		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'STATE', state: next }));
 	}
 

@@ -12,6 +12,8 @@ export interface RoomGameHandlers {
         /** `fromId` é o participante que mandou a mensagem (o anfitrião, no caso do convidado). */
         onMessage: (text: string, fromId: string | null) => void;
         onConnected: (peer: NearbyPeer, seat: RoomSeat) => void;
+        /** Alguém caiu e voltou: a partida continua, nada de recomeçar. */
+        onResumed?: () => void;
         onDisconnected: () => void;
 }
 
@@ -23,11 +25,18 @@ export interface RoomGameApi {
         error: string | null;
         supported: boolean;
         gate: GameGate;
+        /** "Sala do Steve" quando o anfitrião tem apelido. */
+        title: string;
         /** Id do próprio participante na sala. */
         selfId: string;
         participants: RoomParticipant[];
         /** Ids de quem já abriu a tela do jogo. */
         entered: string[];
+        /** Ids de quem caiu e ainda tem assento guardado. */
+        offline: string[];
+        /** A conexão caiu: dá para voltar para a mesma sala e ao mesmo assento. */
+        canReconnect: boolean;
+        reconnect(): void;
         minPlayers: number;
         maxPlayers: number;
         /** Jogo que a sala está montando (pode ser outro). */
@@ -105,6 +114,8 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
         }, [gameId]);
 
         const readyRef = useRef(false);
+        const matchKeyRef = useRef<string | null>(null);
+        const matchKey = room.entered.slice().sort().join('|');
         useEffect(() => {
                 if (!ready) {
                         readyRef.current = false;
@@ -112,8 +123,16 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                 }
                 if (readyRef.current) return;
                 readyRef.current = true;
+
+                // Mesma turma de antes = alguém caiu e voltou: retoma em vez de recomeçar.
+                if (matchKeyRef.current === matchKey) {
+                        latest.current.handlers.onResumed?.();
+                        return;
+                }
+
+                matchKeyRef.current = matchKey;
                 latest.current.handlers.onConnected(peer ?? { peerId: 'peer', name: 'Oponente' }, seat);
-        }, [ready, peer, seat]);
+        }, [ready, peer, seat, matchKey]);
 
         const send = useCallback((text: string) => room.sendGame(text), [room]);
 
@@ -129,9 +148,13 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                 error: room.error,
                 supported: room.supported,
                 gate,
+                title: room.title,
                 selfId: room.selfId,
                 participants: room.participants,
                 entered: room.entered,
+                offline: room.offline,
+                canReconnect: room.canReconnect,
+                reconnect: room.reconnect,
                 minPlayers: capacity.min,
                 maxPlayers: capacity.max,
                 roomGameId: room.gameId,

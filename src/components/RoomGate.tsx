@@ -51,15 +51,18 @@ function ParticipantList({ room }: { room: RoomGameApi }) {
         return (
                 <View className="w-full gap-1.5">
                         {room.participants.map((participant) => {
+                                const offline = room.offline.includes(participant.id);
                                 const inGame = room.entered.includes(participant.id);
                                 return (
                                         <View key={participant.id} className="flex-row items-center gap-2">
-                                                <Text className="text-xs">{inGame ? '✅' : '⏳'}</Text>
+                                                <Text className="text-xs">{offline ? '📴' : inGame ? '✅' : '⏳'}</Text>
                                                 <Text className="text-slate-300 text-xs font-semibold flex-1">{participant.name}</Text>
                                                 <Text
-                                                        className={`text-[10px] font-bold ${inGame ? 'text-pastel-mint' : 'text-slate-500'}`}
+                                                        className={`text-[10px] font-bold ${
+                                                                offline ? 'text-pastel-coral' : inGame ? 'text-pastel-mint' : 'text-slate-500'
+                                                        }`}
                                                 >
-                                                        {inGame ? 'NO JOGO' : 'A CAMINHO'}
+                                                        {offline ? 'FORA' : inGame ? 'NO JOGO' : 'A CAMINHO'}
                                                 </Text>
                                         </View>
                                 );
@@ -86,6 +89,20 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
                                         jogar cada um no seu aparelho, abra o app instalado.
                                 </Text>
                                 <GhostButton label="Voltar para a home" onPress={() => router.replace('/')} />
+                        </GateShell>
+                );
+        }
+
+        if (room.canReconnect) {
+                return (
+                        <GateShell icon="📴" title="A conexão caiu">
+                                <Text className="text-slate-400 text-xs text-center leading-5">
+                                        {room.title} guarda o seu assento por 90 segundos. Toque em Reconectar para voltar para a
+                                        partida de onde parou.
+                                </Text>
+                                <ParticipantList room={room} />
+                                <PrimaryButton label="Reconectar" onPress={room.reconnect} />
+                                <GhostButton label="Sair do jogo" onPress={goHome} />
                         </GateShell>
                 );
         }

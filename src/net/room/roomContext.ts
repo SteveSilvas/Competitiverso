@@ -24,18 +24,28 @@ export interface RoomContextValue {
         gameId: string | null;
         /** Ids de quem já abriu a tela do jogo. */
         entered: string[];
+        /** Ids de quem caiu e ainda tem assento guardado. */
+        offline: string[];
         selfId: string;
+        /** Apelido salvo na sessão do aparelho. */
+        nickname: string;
+        /** "Sala do Steve" quando o anfitrião tem apelido. */
+        title: string;
         peers: NearbyPeer[];
         error: string | null;
+        /** Dá para tentar voltar para a sala que caiu. */
+        canReconnect: boolean;
         toasts: RoomToast[];
         modalOpen: boolean;
         supported: boolean;
         openModal(): void;
         closeModal(): void;
         dismissToast(id: number): void;
+        setNickname(name: string): void;
         createRoom(code?: string): Promise<void>;
         joinRoom(code: string): Promise<void>;
         connectTo(peer: NearbyPeer): Promise<void>;
+        reconnect(): Promise<void>;
         leaveRoom(): Promise<void>;
         enterGame(gameId: string): void;
         leaveGame(): void;

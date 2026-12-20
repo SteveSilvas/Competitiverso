@@ -2,6 +2,10 @@
 
 export const ROOM_SERVICE_PREFIX = 'COMPETITIVERSO_SALA_';
 export const HOST_ID = 'host';
+export const DEFAULT_HOST_NAME = 'Anfitrião';
+/** Quanto tempo o assento de quem caiu fica guardado esperando reconexão. */
+export const RECONNECT_GRACE_MS = 90_000;
+export const MAX_NAME_LENGTH = 24;
 
 export interface RoomParticipant {
         id: string;
@@ -14,11 +18,13 @@ export interface RoomSnapshot {
         gameId: string | null;
         /** Ids de quem já abriu a tela do jogo. */
         entered: string[];
+        /** Ids de quem caiu: o assento fica guardado até reconectar ou expirar. */
+        offline: string[];
         participants: RoomParticipant[];
 }
 
 export type RoomEnvelope =
-        | { t: 'HELLO'; id: string }
+        | { t: 'HELLO'; id: string; name?: string }
         | { t: 'STATE'; snapshot: RoomSnapshot }
         | { t: 'TOAST'; text: string }
         | { t: 'ENTER'; gameId: string }
@@ -33,6 +39,12 @@ export function randomRoomCode(): string {
         return String(Math.floor(1000 + Math.random() * 9000));
 }
 
+export function cleanName(raw: unknown): string | undefined {
+        if (typeof raw !== 'string') return undefined;
+        const trimmed = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_NAME_LENGTH);
+        return trimmed || undefined;
+}
+
 export function encodeEnvelope(envelope: RoomEnvelope): string {
         return JSON.stringify(envelope);
 }
@@ -40,15 +52,43 @@ export function encodeEnvelope(envelope: RoomEnvelope): string {
 export function decodeEnvelope(text: string): RoomEnvelope | null {
         try {
                 const parsed = JSON.parse(text) as RoomEnvelope;
-                return typeof parsed?.t === 'string' ? parsed : null;
+                if (!parsed || typeof parsed.t !== 'string') return null;
+                if (parsed.t === 'HELLO') {
+                        return { t: 'HELLO', id: String(parsed.id ?? ''), name: cleanName(parsed.name) };
+                }
+                return parsed;
         } catch {
                 return null;
         }
 }
 
+export function createSnapshot(code: string, host: RoomParticipant): RoomSnapshot {
+        return { code, gameId: null, entered: [], offline: [], participants: [host] };
+}
+
+/** Adiciona o participante ou atualiza o nome de quem voltou (o id é o mesmo). */
 export function withParticipant(snapshot: RoomSnapshot, participant: RoomParticipant): RoomSnapshot {
-        if (snapshot.participants.some((item) => item.id === participant.id)) return snapshot;
-        return { ...snapshot, participants: [...snapshot.participants, participant] };
+        const known = snapshot.participants.some((item) => item.id === participant.id);
+        const participants = known
+                ? snapshot.participants.map((item) =>
+                          item.id === participant.id ? { ...item, name: participant.name } : item,
+                  )
+                : [...snapshot.participants, participant];
+
+        return {
+                ...snapshot,
+                participants,
+                offline: snapshot.offline.filter((id) => id !== participant.id),
+        };
+}
+
+export function markOffline(snapshot: RoomSnapshot, id: string): RoomSnapshot {
+        if (snapshot.offline.includes(id)) return snapshot;
+        return { ...snapshot, offline: [...snapshot.offline, id] };
+}
+
+export function isOffline(snapshot: RoomSnapshot | null, id: string): boolean {
+        return snapshot?.offline.includes(id) ?? false;
 }
 
 export function withoutParticipant(snapshot: RoomSnapshot, id: string): RoomSnapshot {
@@ -56,6 +96,7 @@ export function withoutParticipant(snapshot: RoomSnapshot, id: string): RoomSnap
                 ...snapshot,
                 participants: snapshot.participants.filter((item) => item.id !== id),
                 entered: snapshot.entered.filter((item) => item !== id),
+                offline: snapshot.offline.filter((item) => item !== id),
         };
 }
 
@@ -82,4 +123,12 @@ export function nameOf(snapshot: RoomSnapshot, id: string): string {
 
 export function participantCount(snapshot: RoomSnapshot | null): number {
         return snapshot?.participants.length ?? 0;
+}
+
+/** "Sala do Steve" quando o anfitrião tem apelido; senão, o código. */
+export function roomTitle(snapshot: RoomSnapshot | null): string {
+        const host = snapshot?.participants.find((item) => item.id === HOST_ID);
+        const name = host?.name && host.name !== DEFAULT_HOST_NAME ? host.name : null;
+        if (name) return `Sala do ${name}`;
+        return snapshot?.code ? `Sala ${snapshot.code}` : 'Sala';
 }

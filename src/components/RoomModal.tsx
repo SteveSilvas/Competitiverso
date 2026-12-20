@@ -13,6 +13,7 @@ export function RoomModal() {
 
 	const inRoom = room.phase === 'HOSTING' || room.phase === 'CONNECTED';
 	const searching = room.phase === 'SEARCHING' || room.phase === 'CONNECTING';
+	const reconnecting = room.canReconnect && !inRoom && !searching;
 
 	return (
 		<Modal visible={room.modalOpen} transparent animationType="fade" onRequestClose={room.closeModal}>
@@ -27,7 +28,25 @@ export function RoomModal() {
 				<View className="w-full max-w-md self-center bg-space-surface border-t border-space-border rounded-t-3xl px-5 pt-3 pb-6">
 					<View className="self-center w-10 h-1 rounded-full bg-space-border mb-4" />
 
-					<Text className="text-slate-100 text-lg font-extrabold">Sala Bluetooth</Text>
+					<Text className="text-slate-100 text-lg font-extrabold">
+						{room.snapshot ? room.title : 'Sala Bluetooth'}
+					</Text>
+
+					<View className="mt-3">
+						<Text className="text-slate-500 text-[10px] font-bold tracking-widest mb-1">SEU APELIDO</Text>
+						<TextInput
+							value={room.nickname}
+							onChangeText={room.setNickname}
+							placeholder="Ex.: Steve"
+							placeholderTextColor="#64748B"
+							maxLength={24}
+							accessibilityLabel="Seu apelido"
+							className="bg-space-bg border border-space-border rounded-xl px-4 py-2.5 text-slate-100 text-sm font-bold"
+						/>
+						<Text className="text-slate-500 text-[10px] mt-1 leading-4">
+							Aparece na sala e no nome dela (&quot;Sala do Steve&quot;). Fica salvo só no seu aparelho.
+						</Text>
+					</View>
 
 					{!room.supported ? (
 						<Text className="text-slate-400 text-xs mt-3 leading-5">
@@ -36,7 +55,34 @@ export function RoomModal() {
 						</Text>
 					) : (
 						<ScrollView className="mt-3" contentContainerStyle={{ paddingBottom: 8 }}>
-							{!inRoom && !searching && (
+							{reconnecting && (
+							<>
+								<View className="bg-space-bg border border-pastel-coral/40 rounded-2xl px-4 py-3 mb-3">
+									<Text className="text-pastel-coral text-xs font-extrabold">Conexão caiu</Text>
+									<Text className="text-slate-400 text-[11px] mt-1 leading-4">
+										{room.title} · código {room.code}. Seu assento fica guardado por 90 segundos.
+									</Text>
+								</View>
+
+								<Pressable
+									onPress={() => room.reconnect()}
+									accessibilityRole="button"
+									className="bg-pastel-mint py-3 rounded-xl active:opacity-85"
+								>
+									<Text className="text-center text-space-deep font-extrabold text-sm">Reconectar</Text>
+								</Pressable>
+
+								<Pressable
+									onPress={() => room.leaveRoom()}
+									accessibilityRole="button"
+									className="mt-2 py-3 rounded-xl border border-space-border active:opacity-75"
+								>
+									<Text className="text-center text-slate-300 font-bold text-xs">Sair da sala</Text>
+								</Pressable>
+							</>
+						)}
+
+						{!inRoom && !searching && !reconnecting && (
 								<>
 									<Text className="text-slate-500 text-xs mb-3 leading-4">
 										Um celular cria a sala, os outros entram com o código. Todos precisam estar com o
@@ -160,8 +206,13 @@ export function RoomModal() {
 												{participant.name}
 												{participant.id === room.selfId ? ' (você)' : ''}
 											</Text>
-											{room.gameId && room.entered.includes(participant.id) && (
-												<Text className="text-pastel-mint text-[10px] font-bold">NO JOGO</Text>
+											{room.offline.includes(participant.id) ? (
+												<Text className="text-pastel-coral text-[10px] font-bold">FORA</Text>
+											) : (
+												room.gameId &&
+												room.entered.includes(participant.id) && (
+													<Text className="text-pastel-mint text-[10px] font-bold">NO JOGO</Text>
+												)
 											)}
 										</View>
 									))}

@@ -1,6 +1,6 @@
 # Termos de Uso — Competitiverso
 
-**Última atualização:** 19 de dezembro de 2026
+**Última atualização:** 17 de dezembro de 2026
 **Contato:** contato@competitiverso.app
 
 Estes termos valem para o aplicativo Competitiverso para Android (APK distribuído nas [Releases](https://github.com/SteveSilvas/Competitiverso/releases)) e para a versão web do mesmo app. Ao instalar ou usar o app, você concorda com o que está aqui. Se não concordar, não use o app.
@@ -31,16 +31,20 @@ O código é livre: você pode estudar, alterar e publicar a sua própria versã
 
 ## 4. Modo dois celulares (Bluetooth)
 
-O modo online do app conecta dois aparelhos diretamente, sem servidor e sem internet, usando o Google Nearby Connections:
+O modo online do app conecta os aparelhos da sala diretamente, sem servidor e sem internet, usando o Google Nearby Connections:
 
-* a conexão acontece apenas entre aparelhos próximos que estejam com a mesma sala aberta e que aceitem a conexão;
-* os dados trocados são apenas as jogadas da partida (estado do tabuleiro, mão de cartas, placar) — nada é enviado para fora dos dois aparelhos;
+* a conexão acontece apenas entre aparelhos próximos que estejam com o mesmo código de sala e que aceitem a conexão;
+* os dados trocados são apenas os da sala e da partida (apelido de cada participante, código da sala, jogadas, estado do tabuleiro, mão de cartas, placar) — nada é enviado para fora dos aparelhos da sala;
 * você é responsável por quem convida para a sua sala. Não aceite conexões de desconhecidos em ambientes públicos;
 * a partida depende do Bluetooth, da localização aproximada (exigida pelo Android para descoberta de dispositivos) e do Google Play Services. Falhas nesses componentes podem impedir ou interromper a partida, e o app não tem como contornar isso.
 
 ## 5. Dados pessoais
 
-O app não coleta, não transmite e não armazena dados pessoais. O estado das partidas fica na memória do aplicativo e é descartado ao sair da tela ou fechar o app. Não há analytics, publicidade ou integração com redes sociais. O detalhamento está na [Política de Privacidade](src/app/privacidade/index.tsx), que faz parte destes termos.
+O app não tem cadastro, conta, analytics, publicidade ou integração com redes sociais, e não envia dados para servidores nossos ou de terceiros.
+
+O único dado que pode ficar guardado é o apelido que você escolhe digitar na Sala Bluetooth. Ele é salvo apenas no seu aparelho — no navegador, no `sessionStorage` daquela aba, apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. O apelido serve para identificar você na sala e dar nome a ela ("Sala do Steve") e é compartilhado por Bluetooth com os aparelhos da mesma sala. Para apagá-lo, limpe o campo na Sala Bluetooth, feche a aba ou desinstale o app.
+
+O estado das partidas (tabuleiro, lances, placar) fica na memória do aplicativo e é descartado ao sair da tela ou fechar o app. O detalhamento está na [Política de Privacidade](src/app/privacidade/index.tsx), que faz parte destes termos.
 
 ## 6. Regras dos jogos
 
@@ -56,7 +60,7 @@ Na medida permitida pela lei, o projeto e seus colaboradores não respondem por 
 
 ## 9. Crianças e adolescentes
 
-O app não é direcionado a menores de 13 anos. Como não há coleta de dados, nenhum dado de criança ou adolescente é tratado pelo app. A supervisão do uso do aparelho é responsabilidade dos responsáveis legais.
+O app não é direcionado a menores de 13 anos. Como não há cadastro e o único dado guardado é um apelido opcional no próprio aparelho, nenhum dado de criança ou adolescente é coletado pelo app. A supervisão do uso do aparelho é responsabilidade dos responsáveis legais.
 
 ## 10. Mudanças nestes termos
 
