@@ -1,20 +1,19 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
+import { RoomGate } from '@/components/RoomGate';
 import { ChessBoard, GLYPHS, pieceTextStyle } from '@/components/ChessBoard';
-import { NearbyLobby } from '@/components/NearbyLobby';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { GameState, Move, Pos, getLegalMoves, isGameOver, materialScore, squareName } from '@/engines/xadrez/xadrezEngine';
 import {
 	PROTOCOL_VERSION,
-	ROOM_SERVICE,
 	applyRemoteMove,
 	colorForSeat,
 	createMatchState,
 	decodeMessage,
 	encodeMessage,
 } from '@/net/xadrezProtocol';
-import { useNearbyRoom } from '@/net/useNearbyRoom';
+import { useRoomGame } from '@/net/room/useRoomGame';
 import { colors } from '@/theme/colors';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -29,8 +28,7 @@ export default function XadrezOnlineScreen() {
 
 	const gameRef = useRef(game);
 
-	const room = useNearbyRoom({
-		roomName: ROOM_SERVICE,
+	const room = useRoomGame('xadrez', {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
@@ -189,16 +187,7 @@ export default function XadrezOnlineScreen() {
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
 				{room.phase !== 'CONNECTED' ? (
-					<NearbyLobby
-						phase={room.phase}
-						peers={room.peers}
-						error={room.error ?? notice}
-						supported={room.supported}
-						onHost={room.host}
-						onJoin={room.join}
-						onConnect={room.connect}
-						onCancel={room.leave}
-					/>
+					<RoomGate room={room} gameId="xadrez" notice={notice} />
 				) : (
 					<View className="flex-1 w-full">
 						<Text className="text-slate-100 text-2xl font-extrabold text-center mt-3">Xadrez</Text>

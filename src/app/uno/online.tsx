@@ -1,5 +1,5 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
-import { NearbyLobby } from '@/components/NearbyLobby';
+import { RoomGate } from '@/components/RoomGate';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { UnoColorPicker, UnoHand, UnoMesa } from '@/components/UnoTable';
@@ -7,7 +7,6 @@ import { VictoryModal } from '@/components/VictoryModal';
 import { UnoColor, UnoState } from '@/engines/uno/unoEngine';
 import {
 	PROTOCOL_VERSION,
-	ROOM_SERVICE,
 	UnoView,
 	applyRemoteColor,
 	applyRemoteDraw,
@@ -20,7 +19,7 @@ import {
 	encodeMessage,
 } from '@/net/unoProtocol';
 import { personalize } from '@/net/seatText';
-import { useNearbyRoom } from '@/net/useNearbyRoom';
+import { useRoomGame } from '@/net/room/useRoomGame';
 import { colors } from '@/theme/colors';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -33,8 +32,7 @@ export default function UnoOnlineScreen() {
 
 	const gameRef = useRef(game);
 
-	const room = useNearbyRoom({
-		roomName: ROOM_SERVICE,
+	const room = useRoomGame('uno', {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
@@ -179,16 +177,7 @@ export default function UnoOnlineScreen() {
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
 				{room.phase !== 'CONNECTED' ? (
-					<NearbyLobby
-						phase={room.phase}
-						peers={room.peers}
-						error={room.error ?? notice}
-						supported={room.supported}
-						onHost={room.host}
-						onJoin={room.join}
-						onConnect={room.connect}
-						onCancel={room.leave}
-					/>
+					<RoomGate room={room} gameId="uno" notice={notice} />
 				) : (
 					<ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
 						<View className="items-center mt-3">

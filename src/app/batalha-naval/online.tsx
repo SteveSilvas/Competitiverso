@@ -1,13 +1,12 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
+import { RoomGate } from '@/components/RoomGate';
 import { BatalhaBoard, BatalhaFleet, BatalhaLegend } from '@/components/BatalhaBoards';
-import { NearbyLobby } from '@/components/NearbyLobby';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 import {
 	PROTOCOL_VERSION,
-	ROOM_SERVICE,
 	BatalhaMatch,
 	BatalhaView,
 	applyRemoteAttack,
@@ -17,7 +16,7 @@ import {
 	encodeMessage,
 	shipsLeft,
 } from '@/net/batalhaProtocol';
-import { useNearbyRoom } from '@/net/useNearbyRoom';
+import { useRoomGame } from '@/net/room/useRoomGame';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -29,8 +28,7 @@ export default function BatalhaNavalOnlineScreen() {
 
 	const matchRef = useRef(match);
 
-	const room = useNearbyRoom({
-		roomName: ROOM_SERVICE,
+	const room = useRoomGame('batalha-naval', {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
@@ -98,16 +96,7 @@ export default function BatalhaNavalOnlineScreen() {
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
 				{room.phase !== 'CONNECTED' ? (
-					<NearbyLobby
-						phase={room.phase}
-						peers={room.peers}
-						error={room.error ?? notice}
-						supported={room.supported}
-						onHost={room.host}
-						onJoin={room.join}
-						onConnect={room.connect}
-						onCancel={room.leave}
-					/>
+					<RoomGate room={room} gameId="batalha-naval" notice={notice} />
 				) : (
 					<View className="flex-1 w-full">
 						<Text className="text-slate-100 text-2xl font-extrabold text-center mt-3">Batalha Naval</Text>

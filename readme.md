@@ -75,7 +75,10 @@ competitiverso/
 │   ├── net/                    # Camada Bluetooth
 │   │   ├── nearby.ts           # Stub do web (sem a lib nativa)
 │   │   ├── nearby.native.ts    # Implementação real (Nearby Connections)
-│   │   ├── useNearbyRoom.ts    # Ciclo de vida: anunciar, descobrir, conectar, enviar
+│   │   ├── room/               # Sala que sobrevive à navegação (provider + protocolo)
+│   │   │   ├── RoomProvider.tsx
+│   │   │   ├── roomTypes.ts    # Mensagens e transições puras da sala
+│   │   │   └── useRoomGame.ts  # Liga a tela do jogo à sala
 │   │   ├── <jogo>Protocol.ts   # Mensagens e validação de cada jogo
 │   │   └── seatText.ts         # Troca "Você"/"Bot" pelo nome do oponente
 │   ├── components/             # Tabuleiros, mãos, HUD, lobby, modais
@@ -95,7 +98,7 @@ Stack: React Native 0.88 + Expo SDK 58 + Expo Router + NativeWind/Tailwind + Typ
 1. Motor em `src/engines/<jogo>/<jogo>Engine.ts` com estado serializável e funções puras (`createX`, `applyMove`, `isGameOver`...).
 2. Componentes visuais em `src/components/` (tabuleiro e mão), usados tanto na tela local quanto na online.
 3. Tela local em `src/app/<jogo>/index.tsx` com o botão **📶 Online** apontando para `/<jogo>/online`.
-4. Protocolo em `src/net/<jogo>Protocol.ts` (o anfitrião valida e devolve o estado ou a `VIEW` do assento) e tela `src/app/<jogo>/online.tsx` reaproveitando `NearbyLobby` e `BluetoothHeader`.
+4. Protocolo em `src/net/<jogo>Protocol.ts` (o anfitrião valida e devolve o estado ou a `VIEW` do assento) e tela `src/app/<jogo>/online.tsx` usando `useRoomGame` + `RoomGate` + `BluetoothHeader`.
 5. Entrada em `src/constants/games.ts` e texto em `src/constants/gameDetails.ts`.
 
 ---
@@ -151,10 +154,11 @@ O `Dockerfile` roda `npx expo export -p web` e serve o resultado com Nginx, com 
 
 ## 📡 Como funciona o modo Bluetooth
 
-1. Um aparelho toca em **Criar sala** (anfitrião) e o outro em **Procurar salas** (convidado).
-2. O `useNearbyRoom` pede as permissões de Bluetooth e localização, anuncia ou descobre com o nome da sala e aceita o primeiro convite.
-3. Cada jogada do convidado vira uma mensagem (`MOVE`, `PLAY`, `DRAW`, `ATTACK`, `ROLL`...) com a versão do protocolo. O anfitrião valida contra o motor e responde com o estado — ou com a `VIEW` do assento, quando há informação escondida.
-4. Sair da tela encerra o anúncio e a conexão.
+1. Na home, escolher o modo **Sala Bluetooth** abre o modal: um aparelho toca em **Criar sala** e mostra um código de 4 dígitos; os outros digitam o código e entram.
+2. A sala fica aberta enquanto o app estiver aberto, mesmo trocando de tela. O modal mostra quem está dentro e o botão **Adicionar membro**.
+3. O primeiro que abrir um jogo avisa a sala (aparece "Jogador 2 entrou em Damas") e a tela fica em "Aguardando a sala"; o jogo começa quando todos os participantes entrarem nele.
+4. Cada jogada do convidado vira uma mensagem (`MOVE`, `PLAY`, `DRAW`, `ATTACK`, `ROLL`...) com a versão do protocolo. O anfitrião valida contra o motor e responde com o estado — ou com a `VIEW` do assento, quando há informação escondida.
+5. **Encerrar sala** (anfitrião) ou **Sair da sala** desfaz a conexão.
 
 Detalhes de implementação e armadilhas ficam no [AGENTS.md](AGENTS.md).
 

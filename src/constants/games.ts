@@ -9,6 +9,9 @@ export interface GameItem {
 	emoji: string;
 	route: string;
 	available: boolean;
+	/** Quantos participantes a sala precisa ter para jogar no modo Bluetooth. */
+	/** min/max de jogadores no modo sala. */
+	online: { min: number; max: number };
 	/** Arte do card na home; sem ela o card usa o emoji sobre o fundo do accentColor. */
 	image?: ImageSource;
 }
@@ -23,6 +26,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🎲',
 		route: '/ludo',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/ludo.png'),
 	},
 	{
@@ -34,6 +38,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🀄',
 		route: '/domino',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/domino.png'),
 	},
 	{
@@ -45,6 +50,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🔴',
 		route: '/damas',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/damas.png'),
 	},
 	{
@@ -56,6 +62,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '❌',
 		route: '/velha',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/jogo-da-velha.png'),
 	},
 	{
@@ -67,6 +74,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🚢',
 		route: '/batalha-naval',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/batalha-naval.png'),
 	},
 	{
@@ -78,6 +86,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '♟️',
 		route: '/xadrez',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/xadrez.png'),
 	},
 	{
@@ -89,6 +98,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🃏',
 		route: '/pife',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/pife.png'),
 	},
 	{
@@ -100,6 +110,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🎴',
 		route: '/truco',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/truco.png'),
 	},
 	{
@@ -111,6 +122,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🃏',
 		route: '/uno',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/uno.png'),
 	},
 	{
@@ -122,6 +134,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '♠️',
 		route: '/vinte-um',
 		available: true,
+                online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/vinte-um.png'),
 	},
 ];

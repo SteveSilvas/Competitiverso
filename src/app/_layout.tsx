@@ -4,18 +4,21 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 // Import de efeito colateral do CSS do NativeWind: mesmo alias `@/` do resto
 // do código, então bundler e editor resolvem o arquivo do mesmo jeito.
 import '@/global.css';
+import { RoomProvider } from '@/net/room/RoomProvider';
 import { colors } from '@/theme/colors';
 
 export default function RootLayout() {
 	return (
 		<SafeAreaProvider>
 			<StatusBar style="light" />
-			<Stack
-				screenOptions={{
-					headerShown: false,
-					contentStyle: { backgroundColor: colors.spaceBg },
-				}}
-			/>
+			<RoomProvider>
+				<Stack
+					screenOptions={{
+						headerShown: false,
+						contentStyle: { backgroundColor: colors.spaceBg },
+					}}
+				/>
+			</RoomProvider>
 		</SafeAreaProvider>
 	);
 }

@@ -1,0 +1,53 @@
+import type { NearbyPeer } from '@/net/nearbyTypes';
+import { createContext, useContext } from 'react';
+import type { RoomParticipant, RoomSnapshot } from './roomTypes';
+
+export type RoomPhase = 'IDLE' | 'HOSTING' | 'SEARCHING' | 'CONNECTING' | 'CONNECTED' | 'ERROR';
+export type RoomSeat = 'HOST' | 'GUEST';
+
+export interface RoomToast {
+        id: number;
+        text: string;
+}
+
+/**
+ * Estado da sala que sobrevive à navegação: a conexão é aberta uma vez, na home,
+ * e as telas de jogo só entram nela. O anfitrião guarda o snapshot e transmite.
+ */
+export interface RoomContextValue {
+        phase: RoomPhase;
+        seat: RoomSeat | null;
+        code: string;
+        snapshot: RoomSnapshot | null;
+        participants: RoomParticipant[];
+        /** Jogo que a sala está montando (definido por quem entrou primeiro). */
+        gameId: string | null;
+        /** Ids de quem já abriu a tela do jogo. */
+        entered: string[];
+        selfId: string;
+        peers: NearbyPeer[];
+        error: string | null;
+        toasts: RoomToast[];
+        modalOpen: boolean;
+        supported: boolean;
+        openModal(): void;
+        closeModal(): void;
+        dismissToast(id: number): void;
+        createRoom(code?: string): Promise<void>;
+        joinRoom(code: string): Promise<void>;
+        connectTo(peer: NearbyPeer): Promise<void>;
+        leaveRoom(): Promise<void>;
+        enterGame(gameId: string): void;
+        leaveGame(): void;
+        sendGame(data: string): void;
+        onGameMessage(gameId: string, handler: (data: string) => void): () => void;
+        onGameDisconnected(handler: () => void): () => void;
+}
+
+export const RoomContext = createContext<RoomContextValue | null>(null);
+
+export function useRoom(): RoomContextValue {
+        const value = useContext(RoomContext);
+        if (!value) throw new Error('useRoom precisa estar dentro de RoomProvider.');
+        return value;
+}

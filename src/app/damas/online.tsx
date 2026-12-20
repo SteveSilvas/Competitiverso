@@ -1,6 +1,6 @@
 import { BackButton } from '@/components/BackButton';
 import { CheckersBoard } from '@/components/CheckersBoard';
-import { NearbyLobby } from '@/components/NearbyLobby';
+import { RoomGate } from '@/components/RoomGate';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -16,14 +16,13 @@ import {
 import { useViewportSize } from '@/hooks/useViewportSize';
 import {
 	PROTOCOL_VERSION,
-	ROOM_SERVICE,
 	applyRemoteMove,
 	decodeMessage,
 	encodeMessage,
 	otherSide,
 	sideForSeat,
 } from '@/net/damasProtocol';
-import { useNearbyRoom } from '@/net/useNearbyRoom';
+import { useRoomGame } from '@/net/room/useRoomGame';
 import { colors } from '@/theme/colors';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -42,8 +41,7 @@ export default function DamasOnlineScreen() {
 		setSelectedPos(null);
 	};
 
-	const room = useNearbyRoom({
-		roomName: ROOM_SERVICE,
+	const room = useRoomGame('damas', {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
@@ -173,16 +171,7 @@ export default function DamasOnlineScreen() {
 				</View>
 
 				{room.phase !== 'CONNECTED' ? (
-					<NearbyLobby
-						phase={room.phase}
-						peers={room.peers}
-						error={room.error ?? notice}
-						supported={room.supported}
-						onHost={room.host}
-						onJoin={room.join}
-						onConnect={room.connect}
-						onCancel={room.leave}
-					/>
+					<RoomGate room={room} gameId="damas" notice={notice} />
 				) : (
 					<View className="flex-1 w-full items-center justify-between">
 						{/* O oponente fica em cima porque o tabuleiro é desenhado na

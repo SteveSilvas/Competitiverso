@@ -1,6 +1,6 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
+import { RoomGate } from '@/components/RoomGate';
 import { COLOR_HEX, LudoBoard } from '@/components/LudoBoard';
-import { NearbyLobby } from '@/components/NearbyLobby';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -8,7 +8,6 @@ import { LudoState, Pawn, getMovablePawns } from '@/engines/ludo/ludoEngine';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import {
 	PROTOCOL_VERSION,
-	ROOM_SERVICE,
 	applyRemoteMove,
 	applyRemoteRoll,
 	colorForSeat,
@@ -18,7 +17,7 @@ import {
 	encodeMessage,
 	localizeAction,
 } from '@/net/ludoProtocol';
-import { useNearbyRoom } from '@/net/useNearbyRoom';
+import { useRoomGame } from '@/net/room/useRoomGame';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -31,8 +30,7 @@ export default function LudoOnlineScreen() {
 	const { width, height } = useViewportSize();
 	const gameRef = useRef(game);
 
-	const room = useNearbyRoom({
-		roomName: ROOM_SERVICE,
+	const room = useRoomGame('ludo', {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
@@ -123,16 +121,7 @@ export default function LudoOnlineScreen() {
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
 				{room.phase !== 'CONNECTED' ? (
-					<NearbyLobby
-						phase={room.phase}
-						peers={room.peers}
-						error={room.error ?? notice}
-						supported={room.supported}
-						onHost={room.host}
-						onJoin={room.join}
-						onConnect={room.connect}
-						onCancel={room.leave}
-					/>
+					<RoomGate room={room} gameId="ludo" notice={notice} />
 				) : (
 					<View className="flex-1 w-full items-center justify-between">
 						<Text className="text-slate-100 text-2xl font-extrabold text-center mt-2">

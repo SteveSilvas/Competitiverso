@@ -1,7 +1,7 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
+import { RoomGate } from '@/components/RoomGate';
 import { DominoHand } from '@/components/DominoHand';
 import { DominoTable } from '@/components/DominoTable';
-import { NearbyLobby } from '@/components/NearbyLobby';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -18,7 +18,6 @@ import {
 import {
 	DominoView,
 	PROTOCOL_VERSION,
-	ROOM_SERVICE,
 	applyRemoteDraw,
 	applyRemotePass,
 	applyRemotePlay,
@@ -27,7 +26,7 @@ import {
 	encodeMessage,
 	personalize,
 } from '@/net/dominoProtocol';
-import { useNearbyRoom } from '@/net/useNearbyRoom';
+import { useRoomGame } from '@/net/room/useRoomGame';
 import { colors } from '@/theme/colors';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -43,8 +42,7 @@ export default function DominoOnlineScreen() {
 
 	const gameRef = useRef(game);
 
-	const room = useNearbyRoom({
-		roomName: ROOM_SERVICE,
+	const room = useRoomGame('domino', {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
@@ -173,16 +171,7 @@ export default function DominoOnlineScreen() {
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
 				{room.phase !== 'CONNECTED' ? (
-					<NearbyLobby
-						phase={room.phase}
-						peers={room.peers}
-						error={room.error ?? notice}
-						supported={room.supported}
-						onHost={room.host}
-						onJoin={room.join}
-						onConnect={room.connect}
-						onCancel={room.leave}
-					/>
+					<RoomGate room={room} gameId="domino" notice={notice} />
 				) : (
 					<View className="flex-1 w-full justify-between">
 						<View className="flex-row items-center justify-between mt-2">

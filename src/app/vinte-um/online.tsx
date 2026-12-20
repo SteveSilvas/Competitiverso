@@ -1,6 +1,6 @@
 import { BlackjackHand } from '@/components/BlackjackTable';
 import { BluetoothHeader } from '@/components/BluetoothHeader';
-import { NearbyLobby } from '@/components/NearbyLobby';
+import { RoomGate } from '@/components/RoomGate';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -8,7 +8,6 @@ import { VINTE_UM_MATCH_POINTS } from '@/engines/vinte-um/vinteUmEngine';
 import { DuelSeat, DuelState, RoundResult } from '@/engines/vinte-um/vinteUmDuelEngine';
 import {
 	PROTOCOL_VERSION,
-	ROOM_SERVICE,
 	VinteUmView,
 	applyRemoteHit,
 	applyRemoteNextRound,
@@ -18,7 +17,7 @@ import {
 	decodeMessage,
 	encodeMessage,
 } from '@/net/vinteUmProtocol';
-import { useNearbyRoom } from '@/net/useNearbyRoom';
+import { useRoomGame } from '@/net/room/useRoomGame';
 import { colors } from '@/theme/colors';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -37,8 +36,7 @@ export default function VinteUmOnlineScreen() {
 
 	const gameRef = useRef(game);
 
-	const room = useNearbyRoom({
-		roomName: ROOM_SERVICE,
+	const room = useRoomGame('vinte-um', {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
@@ -155,16 +153,7 @@ export default function VinteUmOnlineScreen() {
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
 				{room.phase !== 'CONNECTED' ? (
-					<NearbyLobby
-						phase={room.phase}
-						peers={room.peers}
-						error={room.error ?? notice}
-						supported={room.supported}
-						onHost={room.host}
-						onJoin={room.join}
-						onConnect={room.connect}
-						onCancel={room.leave}
-					/>
+					<RoomGate room={room} gameId="vinte-um" notice={notice} />
 				) : (
 					<ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
 						<View className="items-center mt-3">

@@ -1,5 +1,5 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
-import { NearbyLobby } from '@/components/NearbyLobby';
+import { RoomGate } from '@/components/RoomGate';
 import { PifeHand, PifePiles } from '@/components/PifeTable';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
@@ -7,7 +7,6 @@ import { VictoryModal } from '@/components/VictoryModal';
 import { PifeState, findCombos } from '@/engines/pife/pifeEngine';
 import {
 	PROTOCOL_VERSION,
-	ROOM_SERVICE,
 	PifeView,
 	applyRemoteDiscard,
 	applyRemoteDraw,
@@ -18,7 +17,7 @@ import {
 	encodeMessage,
 } from '@/net/pifeProtocol';
 import { personalize } from '@/net/seatText';
-import { useNearbyRoom } from '@/net/useNearbyRoom';
+import { useRoomGame } from '@/net/room/useRoomGame';
 import { colors } from '@/theme/colors';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -32,8 +31,7 @@ export default function PifeOnlineScreen() {
 
 	const gameRef = useRef(game);
 
-	const room = useNearbyRoom({
-		roomName: ROOM_SERVICE,
+	const room = useRoomGame('pife', {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
@@ -133,16 +131,7 @@ export default function PifeOnlineScreen() {
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
 				{room.phase !== 'CONNECTED' ? (
-					<NearbyLobby
-						phase={room.phase}
-						peers={room.peers}
-						error={room.error ?? notice}
-						supported={room.supported}
-						onHost={room.host}
-						onJoin={room.join}
-						onConnect={room.connect}
-						onCancel={room.leave}
-					/>
+					<RoomGate room={room} gameId="pife" notice={notice} />
 				) : (
 					<View className="flex-1 w-full justify-between">
 						<View className="items-center mt-2">
