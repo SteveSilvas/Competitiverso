@@ -29,6 +29,7 @@ export async function readSession(): Promise<SessionData | null> {
 		const data: SessionData = {};
 		if (typeof parsed.nickname === 'string') data.nickname = parsed.nickname;
 		if (MODES.includes(parsed.mode as GameMode)) data.mode = parsed.mode;
+		if (parsed.nicknameAsked === true) data.nicknameAsked = true;
 
 		return Object.keys(data).length ? data : null;
 	} catch {

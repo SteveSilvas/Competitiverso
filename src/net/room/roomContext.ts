@@ -29,6 +29,10 @@ export interface RoomContextValue {
         selfId: string;
         /** Apelido salvo na sessão do aparelho. */
         nickname: string;
+        /** A leitura da sessão terminou: dá para saber se falta apelido. */
+        nicknameReady: boolean;
+        /** Já dispensou o pedido de apelido nesta sessão. */
+        nicknameAsked: boolean;
         /** "Sala do Steve" quando o anfitrião tem apelido. */
         title: string;
         peers: NearbyPeer[];
@@ -42,6 +46,8 @@ export interface RoomContextValue {
         closeModal(): void;
         dismissToast(id: number): void;
         setNickname(name: string): void;
+        /** Marca que o pedido de apelido foi dispensado nesta sessão. */
+        skipNicknamePrompt(): void;
         createRoom(code?: string): Promise<void>;
         joinRoom(code: string): Promise<void>;
         connectTo(peer: NearbyPeer): Promise<void>;

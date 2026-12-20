@@ -9,6 +9,8 @@ import type { GameMode } from '@/constants/gameModes';
 export interface SessionData {
 	nickname?: string;
 	mode?: GameMode;
+	/** Quem dispensou o pedido de apelido não vê o popup de novo nesta sessão. */
+	nicknameAsked?: boolean;
 }
 
 const SESSION_KEY = 'competitiverso:sessao';
@@ -37,6 +39,7 @@ export async function readSession(): Promise<SessionData | null> {
 		const data: SessionData = {};
 		if (typeof parsed.nickname === 'string') data.nickname = parsed.nickname;
 		if (MODES.includes(parsed.mode as GameMode)) data.mode = parsed.mode;
+		if (parsed.nicknameAsked === true) data.nicknameAsked = true;
 
 		return Object.keys(data).length ? data : null;
 	} catch {

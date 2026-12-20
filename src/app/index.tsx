@@ -13,6 +13,7 @@ import {
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameDetailsModal } from '@/components/GameDetailsModal';
 import { GameModeSelector } from '@/components/GameModePicker';
+import { NicknameModal } from '@/components/NicknameModal';
 import { RoomGameBanner } from '@/components/RoomGameBanner';
 import { GameMode, supportsMode } from '@/constants/gameModes';
 import { setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
@@ -262,6 +263,10 @@ export default function HomeScreen() {
 
 				{detailsGame && (
 					<GameDetailsModal game={detailsGame} onClose={() => setDetailsGame(null)} />
+				)}
+
+				{room.nicknameReady && !room.nickname && !room.nicknameAsked && (
+					<NicknameModal onSave={room.setNickname} onDismiss={room.skipNicknamePrompt} />
 				)}
 			</View>
 		</ScreenContainer>

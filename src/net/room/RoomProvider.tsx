@@ -46,6 +46,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         const [modalOpen, setModalOpen] = useState(false);
         const [selfId, setSelfId] = useState(HOST_ID);
         const [nickname, setNicknameState] = useState('');
+        const [nicknameReady, setNicknameReady] = useState(false);
+        const [nicknameAsked, setNicknameAsked] = useState(false);
         const [canReconnect, setCanReconnect] = useState(false);
 
         const seatRef = useRef<RoomSeat | null>(null);
@@ -218,11 +220,20 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         // Apelido da sessão: no web vem do sessionStorage, no nativo do cache do app.
         useEffect(() => {
                 let alive = true;
-                readSession().then((data) => {
-                        if (!alive || !data?.nickname) return;
-                        nicknameRef.current = data.nickname;
-                        setNicknameState(data.nickname);
-                });
+                readSession()
+                        .then((data) => {
+                                if (!alive || !data) return;
+                                if (data.nickname) {
+                                        nicknameRef.current = data.nickname;
+                                        setNicknameState(data.nickname);
+                                }
+                                if (data.nicknameAsked) setNicknameAsked(true);
+                        })
+                        .finally(() => {
+                                // A home só pede o apelido depois desta leitura, senão o modal
+                                // piscaria para quem já tem nome guardado.
+                                if (alive) setNicknameReady(true);
+                        });
                 return () => {
                         alive = false;
                 };
@@ -318,6 +329,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 },
                 [],
         );
+
+        const skipNicknamePrompt = useCallback(() => {
+                setNicknameAsked(true);
+                writeSession({ nicknameAsked: true });
+        }, []);
 
         const setNickname = useCallback(
                 (name: string) => {
@@ -574,6 +590,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         offline: snapshot?.offline ?? [],
                         selfId,
                         nickname,
+                        nicknameReady,
+                        nicknameAsked,
                         title: roomTitle(snapshot),
                         peers,
                         error,
@@ -585,6 +603,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         closeModal: () => setModalOpen(false),
                         dismissToast: (id) => setToasts((prev) => prev.filter((item) => item.id !== id)),
                         setNickname,
+                        skipNicknamePrompt,
                         createRoom,
                         joinRoom,
                         connectTo,
@@ -601,6 +620,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         seat,
                         selfId,
                         nickname,
+                        nicknameReady,
+                        nicknameAsked,
                         code,
                         snapshot,
                         peers,
@@ -609,6 +630,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         toasts,
                         modalOpen,
                         setNickname,
+                        skipNicknamePrompt,
                         createRoom,
                         joinRoom,
                         connectTo,
