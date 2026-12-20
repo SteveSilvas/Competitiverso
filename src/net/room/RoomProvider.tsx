@@ -37,6 +37,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         const [selfId, setSelfId] = useState(HOST_ID);
 
         const seatRef = useRef<RoomSeat | null>(null);
+        /** Ignora o `onDisconnected` de quem saiu de propósito. */
+        const leavingRef = useRef(false);
         const snapshotRef = useRef<RoomSnapshot | null>(null);
         const selfIdRef = useRef(HOST_ID);
         const hostPeerIdRef = useRef<string | null>(null);
@@ -182,6 +184,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 }
                         },
                         onDisconnected: (peerId) => {
+                                if (leavingRef.current) return;
+
                                 if (seatRef.current === 'HOST') {
                                         const id = participantForPeer(peerId);
                                         const current = snapshotRef.current;
@@ -241,6 +245,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 return;
                         }
                         const roomCode = (customCode ?? '').trim() || randomRoomCode();
+                        leavingRef.current = false;
                         seatRef.current = 'HOST';
                         selfIdRef.current = HOST_ID;
                         setSelfId(HOST_ID);
@@ -272,6 +277,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 return;
                         }
                         const trimmed = roomCode.trim();
+                        leavingRef.current = false;
                         seatRef.current = 'GUEST';
                         const guestId = `guest-${Math.random().toString(36).slice(2, 8)}`;
                         selfIdRef.current = guestId;
@@ -304,6 +310,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         }, []);
 
         const leaveRoom = useCallback(async () => {
+                leavingRef.current = true;
                 try {
                         await nearby.disconnect();
                         await nearby.stop();
