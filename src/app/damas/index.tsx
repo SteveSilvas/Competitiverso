@@ -6,7 +6,7 @@ import {
 	getValidMoves,
 	Position,
 } from '@/engines/damas/damasEngine';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -15,6 +15,7 @@ import { CheckersBoard } from '@/components/CheckersBoard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { GameMode } from '@/constants/gameModes';
+import { resolveLocalMode, setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
@@ -22,7 +23,8 @@ import { colors } from '@/theme/colors';
 export default function DamasScreen() {
 	const { width, height } = useViewportSize();
 	const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
-	const [mode, setMode] = useState<GameMode>(modeParam === 'versus' ? 'versus' : 'bot');
+	// Modo do seletor geral da home, a menos que a URL traga outro (`?mode=`).
+	const mode = resolveLocalMode('damas', modeParam, useGameModePreference());
 	const vsBot = mode !== 'versus';
 	const [game, setGame] = useState<CheckersState>(createInitialCheckersState);
 	const [selectedPos, setSelectedPos] = useState<Position | null>(null);
@@ -101,7 +103,8 @@ export default function DamasScreen() {
 	};
 
 	const handleModeChange = (next: GameMode) => {
-		setMode(next);
+		setPreferredMode(next);
+		router.setParams({ mode: next });
 		setSelectedPos(null);
 		setGame(createInitialCheckersState());
 	};

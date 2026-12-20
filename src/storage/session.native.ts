@@ -1,5 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 
+import type { GameMode } from '@/constants/gameModes';
 import type { SessionData } from './session';
 
 /**
@@ -9,6 +10,8 @@ import type { SessionData } from './session';
  */
 
 const SESSION_FILE = 'competitiverso-sessao.json';
+
+const MODES: GameMode[] = ['bot', 'versus', 'bluetooth'];
 
 function sessionFile(): File {
 	return new File(Paths.cache, SESSION_FILE);
@@ -23,18 +26,24 @@ export async function readSession(): Promise<SessionData | null> {
 		if (!raw) return null;
 
 		const parsed = JSON.parse(raw) as Partial<SessionData>;
-		return typeof parsed.nickname === 'string' ? { nickname: parsed.nickname } : null;
+		const data: SessionData = {};
+		if (typeof parsed.nickname === 'string') data.nickname = parsed.nickname;
+		if (MODES.includes(parsed.mode as GameMode)) data.mode = parsed.mode;
+
+		return Object.keys(data).length ? data : null;
 	} catch {
 		return null;
 	}
 }
 
-export async function writeSession(data: SessionData): Promise<void> {
+/** Grava só os campos recebidos: apelido e modo não se apagam um ao outro. */
+export async function writeSession(patch: Partial<SessionData>): Promise<void> {
 	try {
+		const current = (await readSession()) ?? {};
 		const file = sessionFile();
 		if (!file.exists) file.create({ intermediates: true, overwrite: true });
-		await file.write(JSON.stringify({ nickname: data.nickname }));
+		await file.write(JSON.stringify({ ...current, ...patch }));
 	} catch {
-		// Cache indisponível: o apelido só não sobrevive à sessão.
+		// Cache indisponível: os dados só não sobrevivem à sessão.
 	}
 }

@@ -1,5 +1,6 @@
 import { BackButton } from '@/components/BackButton';
 import { GameModeSelector } from '@/components/GameModePicker';
+import { setPreferredMode } from '@/hooks/useGameModePreference';
 import { router, usePathname } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
@@ -21,9 +22,11 @@ export function BluetoothHeader({ connected, onLeave }: BluetoothHeaderProps) {
                                         <GameModeSelector
                                                 gameId={gameId}
                                                 mode="bluetooth"
-                                                onChange={(next) =>
-                                                        router.replace({ pathname: `/${gameId}`, params: { mode: next } } as any)
-                                                }
+                                                onChange={(next) => {
+                                                        // O seletor geral da home passa a valer o modo escolhido aqui.
+                                                        setPreferredMode(next);
+                                                        router.replace({ pathname: `/${gameId}`, params: { mode: next } } as any);
+                                                }}
                                         />
                                 ) : (
                                         <View className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl">

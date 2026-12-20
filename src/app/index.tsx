@@ -14,6 +14,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameDetailsModal } from '@/components/GameDetailsModal';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { GameMode, supportsMode } from '@/constants/gameModes';
+import { setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { useRoom } from '@/net/room/roomContext';
 
 const LOGO_SOURCE = require('../../assets/images/logo.png');
@@ -41,14 +42,14 @@ export default function HomeScreen() {
 	);
 
 	const [detailsGame, setDetailsGame] = useState<GameItem | null>(null);
-	// O modo escolhido aqui vale para o próximo jogo que for aberto.
-	const [gameMode, setGameMode] = useState<GameMode>('bot');
+	// O modo escolhido aqui vale para todos os jogos: fica no store compartilhado.
+	const gameMode = useGameModePreference();
 
 	const room = useRoom();
 	const inRoom = room.phase === 'HOSTING' || room.phase === 'CONNECTED';
 
 	const handleModeChange = (next: GameMode) => {
-		setGameMode(next);
+		setPreferredMode(next);
 		if (next === 'bluetooth') room.openModal();
 	};
 

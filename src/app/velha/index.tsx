@@ -4,13 +4,14 @@ import {
 	makeMove,
 	VelhaState,
 } from '@/engines/velha/velhaEngine';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { GameMode } from '@/constants/gameModes';
+import { resolveLocalMode, setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VelhaBoard } from '@/components/VelhaBoard';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -19,7 +20,8 @@ import { colors } from '@/theme/colors';
 export default function VelhaScreen() {
 	const [game, setGame] = useState<VelhaState>(createInitialVelhaState);
 	const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
-	const [mode, setMode] = useState<GameMode>(modeParam === 'versus' ? 'versus' : 'bot');
+	// Modo do seletor geral da home, a menos que a URL traga outro (`?mode=`).
+	const mode = resolveLocalMode('velha', modeParam, useGameModePreference());
 	const vsBot = mode !== 'versus';
 	const [score, setScore] = useState({ X: 0, O: 0, draws: 0 });
 
@@ -60,7 +62,8 @@ export default function VelhaScreen() {
 	};
 
 	const handleModeChange = (next: GameMode) => {
-		setMode(next);
+		setPreferredMode(next);
+		router.setParams({ mode: next });
 		setScore({ X: 0, O: 0, draws: 0 });
 		setGame(createInitialVelhaState());
 	};

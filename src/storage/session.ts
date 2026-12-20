@@ -1,13 +1,19 @@
+import type { GameMode } from '@/constants/gameModes';
+
 /**
- * Dados da sessão (hoje só o apelido). No navegador fica no `sessionStorage`,
- * que é por aba e some quando ela fecha. No nativo, ver `session.native.ts`.
+ * Dados da sessão: apelido da sala e último modo de jogo escolhido. No navegador
+ * fica no `sessionStorage`, que é por aba e some quando ela fecha. No nativo, ver
+ * `session.native.ts`.
  */
 
 export interface SessionData {
-	nickname: string;
+	nickname?: string;
+	mode?: GameMode;
 }
 
 const SESSION_KEY = 'competitiverso:sessao';
+
+const MODES: GameMode[] = ['bot', 'versus', 'bluetooth'];
 
 interface StorageLike {
 	getItem(key: string): string | null;
@@ -26,20 +32,27 @@ export async function readSession(): Promise<SessionData | null> {
 	try {
 		const raw = store.getItem(SESSION_KEY);
 		if (!raw) return null;
+
 		const parsed = JSON.parse(raw) as Partial<SessionData>;
-		return typeof parsed.nickname === 'string' ? { nickname: parsed.nickname } : null;
+		const data: SessionData = {};
+		if (typeof parsed.nickname === 'string') data.nickname = parsed.nickname;
+		if (MODES.includes(parsed.mode as GameMode)) data.mode = parsed.mode;
+
+		return Object.keys(data).length ? data : null;
 	} catch {
 		return null;
 	}
 }
 
-export async function writeSession(data: SessionData): Promise<void> {
+/** Grava só os campos recebidos: apelido e modo não se apagam um ao outro. */
+export async function writeSession(patch: Partial<SessionData>): Promise<void> {
 	const store = sessionStore();
 	if (!store) return;
 
 	try {
-		store.setItem(SESSION_KEY, JSON.stringify({ nickname: data.nickname }));
+		const current = (await readSession()) ?? {};
+		store.setItem(SESSION_KEY, JSON.stringify({ ...current, ...patch }));
 	} catch {
-		// sessionStorage cheio ou bloqueado: o apelido só não sobrevive à sessão.
+		// sessionStorage cheio ou bloqueado: os dados só não sobrevivem à sessão.
 	}
 }

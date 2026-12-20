@@ -12,7 +12,7 @@ import {
 	undoLastMove,
 } from '@/engines/xadrez/xadrezEngine';
 import { colors } from '@/theme/colors';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
@@ -20,6 +20,7 @@ import { ChessBoard, GLYPHS, pieceTextStyle } from '@/components/ChessBoard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { GameMode } from '@/constants/gameModes';
+import { resolveLocalMode, setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 
@@ -27,7 +28,8 @@ export default function XadrezScreen() {
 	const [game, setGame] = useState<GameState>(createInitialChessState);
 	const [selected, setSelected] = useState<Pos | null>(null);
 	const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
-	const [mode, setMode] = useState<GameMode>(modeParam === 'versus' ? 'versus' : 'bot');
+	// Modo do seletor geral da home, a menos que a URL traga outro (`?mode=`).
+	const mode = resolveLocalMode('xadrez', modeParam, useGameModePreference());
 	const vsBot = mode !== 'versus';
 	const [promotion, setPromotion] = useState<Move[] | null>(null);
 
@@ -104,7 +106,8 @@ export default function XadrezScreen() {
 	};
 
 	const handleModeChange = (next: GameMode) => {
-		setMode(next);
+		setPreferredMode(next);
+		router.setParams({ mode: next });
 		handleReset();
 	};
 
