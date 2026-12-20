@@ -9,7 +9,8 @@ import type { RoomParticipant } from './roomTypes';
 export type GameGate = 'lobby' | 'too-few' | 'too-many' | 'other-game' | 'waiting' | 'ready';
 
 export interface RoomGameHandlers {
-        onMessage: (text: string) => void;
+        /** `fromId` é o participante que mandou a mensagem (o anfitrião, no caso do convidado). */
+        onMessage: (text: string, fromId: string | null) => void;
         onConnected: (peer: NearbyPeer, seat: RoomSeat) => void;
         onDisconnected: () => void;
 }
@@ -22,6 +23,8 @@ export interface RoomGameApi {
         error: string | null;
         supported: boolean;
         gate: GameGate;
+        /** Id do próprio participante na sala. */
+        selfId: string;
         participants: RoomParticipant[];
         /** Ids de quem já abriu a tela do jogo. */
         entered: string[];
@@ -81,7 +84,10 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                 return opponent ? { peerId: opponent.id, name: opponent.name } : null;
         }, [room.participants, myId]);
 
-        useEffect(() => onGameMessage(gameId, (data) => latest.current.handlers.onMessage(data)), [gameId, onGameMessage]);
+        useEffect(
+                () => onGameMessage(gameId, (data, fromId) => latest.current.handlers.onMessage(data, fromId)),
+                [gameId, onGameMessage],
+        );
         useEffect(() => onGameDisconnected(() => latest.current.handlers.onDisconnected()), [onGameDisconnected]);
 
         // Entra no jogo quando a sala existe; sai ao fechar a tela.
@@ -123,6 +129,7 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                 error: room.error,
                 supported: room.supported,
                 gate,
+                selfId: room.selfId,
                 participants: room.participants,
                 entered: room.entered,
                 minPlayers: capacity.min,

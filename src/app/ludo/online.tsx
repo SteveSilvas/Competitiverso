@@ -1,52 +1,139 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
-import { RoomGate } from '@/components/RoomGate';
 import { COLOR_HEX, LudoBoard } from '@/components/LudoBoard';
+import { RoomGate } from '@/components/RoomGate';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
-import { LudoState, Pawn, getMovablePawns } from '@/engines/ludo/ludoEngine';
+import {
+	LudoColor,
+	LudoState,
+	Pawn,
+	chooseBotPawn,
+	getMovablePawns,
+	movePawn,
+	rollDice,
+} from '@/engines/ludo/ludoEngine';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import {
 	PROTOCOL_VERSION,
+	SEAT_COLORS,
 	applyRemoteMove,
 	applyRemoteRoll,
-	colorForSeat,
+	colorForSeatIndex,
 	createMatch,
 	currentColor,
 	decodeMessage,
 	encodeMessage,
 	localizeAction,
+	playerCountFor,
 } from '@/net/ludoProtocol';
 import { useRoomGame } from '@/net/room/useRoomGame';
-import { useRef, useState } from 'react';
+import type { RoomParticipant } from '@/net/room/roomTypes';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+type SeatMap = Record<string, LudoColor>;
+
+/** Assentos fixados no início da partida: quem sai não muda a cor de ninguém. */
+function buildSeats(participants: RoomParticipant[], playerCount: 2 | 4): SeatMap {
+	const seats: SeatMap = {};
+	participants.forEach((participant, index) => {
+		seats[participant.id] = colorForSeatIndex(index, playerCount);
+	});
+	return seats;
+}
+
 export default function LudoOnlineScreen() {
-	// O host roda o dado e move os peões; o convidado só espelha o tabuleiro.
-	const [game, setGame] = useState<LudoState>(createMatch);
-	const [remoteState, setRemoteState] = useState<LudoState>(createMatch);
+	// O anfitrião roda a partida (inclusive o bot, na sala de 3); os convidados espelham.
+	const [game, setGame] = useState<LudoState>(() => createMatch(2));
+	const [remoteState, setRemoteState] = useState<LudoState>(() => createMatch(2));
+	const [seats, setSeats] = useState<SeatMap>({});
 	const [notice, setNotice] = useState<string | null>(null);
 
 	const { width, height } = useViewportSize();
 	const gameRef = useRef(game);
+	const seatsRef = useRef<SeatMap>({});
+
+	const callbacksRef = useRef<{
+		onConnected: () => void;
+		onMessage: (text: string, fromId: string | null) => void;
+		onDisconnected: () => void;
+	} | null>(null);
 
 	const room = useRoomGame('ludo', {
-		onMessage: (text) => handleMessage(text),
-		onConnected: (_peer, seat) => {
-			setNotice(null);
-			if (seat === 'HOST') publish(createMatch());
-		},
-		onDisconnected: () => setNotice('O oponente saiu da partida.'),
+		onMessage: (text, fromId) => callbacksRef.current?.onMessage(text, fromId),
+		onConnected: () => callbacksRef.current?.onConnected(),
+		onDisconnected: () => callbacksRef.current?.onDisconnected(),
 	});
 
 	const isHost = room.seat === 'HOST';
 	const view = isHost ? game : remoteState;
-	const myColor = colorForSeat(room.seat);
-	const opponentName = room.peer?.name ?? 'Oponente';
+	const playerCount: 2 | 4 = view.turnOrder.length === 4 ? 4 : 2;
+	const myIndex = Math.max(
+		0,
+		room.participants.findIndex((participant) => participant.id === room.selfId),
+	);
+	const myColor = seats[room.selfId] ?? colorForSeatIndex(myIndex, playerCount);
+	const seatCount = Object.keys(seats).length;
+	const bot: LudoColor | null = playerCount === 4 && seatCount === 3 ? SEAT_COLORS[3] : null;
+
 	const turnColor = currentColor(view);
 	const myTurn = turnColor === myColor && !view.winner;
 	const movablePawns = getMovablePawns(view);
 	const boardSize = Math.max(0, Math.min(width - 24, height * 0.52, 480));
+
+	const names: Partial<Record<LudoColor, string>> = {};
+	for (const [participantId, color] of Object.entries(seats)) {
+		const participant = room.participants.find((item) => item.id === participantId);
+		names[color] = participant?.name ?? 'Jogador';
+	}
+	if (bot) names[bot] = 'Bot';
+
+	const nameFor = (color: LudoColor) => (color === myColor ? 'Você' : (names[color] ?? 'Jogador'));
+
+	const publishRef = useRef(publish);
+	useEffect(() => {
+		publishRef.current = publish;
+	});
+
+	// Registrado depois dos efeitos do hook, que só disparam em mudança de estado.
+	useEffect(() => {
+		callbacksRef.current = {
+			onConnected: () => {
+				setNotice(null);
+				if (!isHost) return;
+
+				const humans = Math.max(2, room.participants.length);
+				const count = playerCountFor(humans);
+				const nextSeats = buildSeats(room.participants, count);
+				seatsRef.current = nextSeats;
+				setSeats(nextSeats);
+				room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'SEATS', seats: nextSeats }));
+				publishRef.current(createMatch(count));
+			},
+			onMessage: (text, fromId) => handleMessage(text, fromId),
+			onDisconnected: () => setNotice('Um participante saiu da partida.'),
+		};
+	});
+
+	// Turno do bot: só o anfitrião roda, e o estado publicado chega para todos.
+	const botTurn = isHost && bot !== null && !view.winner && turnColor === bot;
+	useEffect(() => {
+		if (!botTurn) return;
+
+		const timer = setTimeout(() => {
+			const current = gameRef.current;
+			if (current.winner || currentColor(current) !== bot) return;
+			if (!current.hasRolled) {
+				publishRef.current(rollDice(current));
+				return;
+			}
+			const pawnId = chooseBotPawn(current);
+			if (pawnId !== -1) publishRef.current(movePawn(current, pawnId));
+		}, 700);
+
+		return () => clearTimeout(timer);
+	}, [botTurn, game, bot]);
 
 	function publish(next: LudoState) {
 		gameRef.current = next;
@@ -54,38 +141,51 @@ export default function LudoOnlineScreen() {
 		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'STATE', state: next }));
 	}
 
-	function handleMessage(text: string) {
+	function colorFor(participantId: string | null): LudoColor | null {
+		if (!participantId) return null;
+		return seatsRef.current[participantId] ?? null;
+	}
+
+	function handleMessage(text: string, fromId: string | null) {
 		const message = decodeMessage(text);
 		if (!message) return;
 
 		if (!isHost) {
+			if (message.t === 'SEATS') {
+				seatsRef.current = message.seats;
+				setSeats(message.seats);
+				return;
+			}
 			if (message.t === 'STATE') setRemoteState(message.state);
 			return;
 		}
 
-		switch (message.t) {
-			case 'ROLL': {
-				const next = applyRemoteRoll(gameRef.current, 'GUEST');
-				if (next) publish(next);
-				break;
-			}
-			case 'MOVE': {
-				const next = applyRemoteMove(gameRef.current, 'GUEST', message.pawnId);
-				if (next) publish(next);
-				break;
-			}
-			case 'RESTART':
-				publish(createMatch());
-				break;
-			default:
-				break;
+		if (message.t === 'STATE' || message.t === 'SEATS') return;
+		if (message.t === 'RESTART') {
+			publish(createMatch(playerCount));
+			return;
+		}
+
+		// O assento vem de quem mandou, nunca do payload.
+		const color = colorFor(fromId);
+		if (!color) return;
+
+		if (message.t === 'ROLL') {
+			const next = applyRemoteRoll(gameRef.current, color);
+			if (next) publish(next);
+			return;
+		}
+
+		if (message.t === 'MOVE') {
+			const next = applyRemoteMove(gameRef.current, color, message.pawnId);
+			if (next) publish(next);
 		}
 	}
 
 	function rollAsMe() {
 		if (!myTurn || view.hasRolled) return;
 		if (isHost) {
-			const next = applyRemoteRoll(gameRef.current, 'HOST');
+			const next = applyRemoteRoll(gameRef.current, myColor);
 			if (next) publish(next);
 			return;
 		}
@@ -97,7 +197,7 @@ export default function LudoOnlineScreen() {
 		if (!movablePawns.some((candidate) => candidate.id === pawn.id)) return;
 
 		if (isHost) {
-			const next = applyRemoteMove(gameRef.current, 'HOST', pawn.id);
+			const next = applyRemoteMove(gameRef.current, myColor, pawn.id);
 			if (next) publish(next);
 			return;
 		}
@@ -106,14 +206,15 @@ export default function LudoOnlineScreen() {
 
 	function requestRestart() {
 		if (isHost) {
-			publish(createMatch());
+			publish(createMatch(playerCount));
 			return;
 		}
 		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'RESTART' }));
 	}
 
-	const action = localizeAction(view.lastAction, room.seat, opponentName);
+	const action = localizeAction(myColor, names, view.lastAction);
 	const canRoll = myTurn && !view.hasRolled;
+	const seatList = room.participants.map((participant) => participant.name).join(' · ');
 
 	return (
 		<ScreenContainer className="flex-1 bg-space-bg items-center">
@@ -135,10 +236,10 @@ export default function LudoOnlineScreen() {
 								view.winner
 									? view.winner === myColor
 										? 'Você venceu'
-										: `${opponentName} venceu`
+										: `${nameFor(view.winner)} venceu`
 									: myTurn
 										? 'Sua vez'
-										: `${opponentName} joga`
+										: `${nameFor(turnColor)} joga`
 							}
 							hint={
 								view.winner
@@ -175,7 +276,7 @@ export default function LudoOnlineScreen() {
 											? 'Escolha um peão destacado para mover'
 											: myTurn
 												? 'Toque no dado para rolar'
-												: 'Aguardando o dado do oponente'}
+												: `Aguardando ${nameFor(turnColor)} rolar`}
 								</Text>
 							</View>
 
@@ -209,8 +310,9 @@ export default function LudoOnlineScreen() {
 						</View>
 
 						<Text className="text-slate-400 text-xs text-center mt-2">
-							{room.peer ? `Conectado com ${room.peer.name}` : 'Conectando…'}
-							{myTurn ? ' • sua vez' : ' • aguardando o oponente'}
+							{seatList}
+							{bot ? ' · assento vazio é do bot' : ''}
+							{myTurn ? ' • sua vez' : ' • aguardando'}
 						</Text>
 					</View>
 				)}
@@ -218,7 +320,7 @@ export default function LudoOnlineScreen() {
 				<VictoryModal
 					visible={Boolean(view.winner)}
 					outcome={view.winner === myColor ? 'win' : 'loss'}
-					title={view.winner === myColor ? 'Você venceu!' : `${opponentName} venceu`}
+					title={view.winner === myColor ? 'Você venceu!' : `${nameFor(view.winner ?? myColor)} venceu`}
 					subtitle="Todos os peões chegaram ao centro"
 					detail={action}
 					primaryLabel="Nova Partida"

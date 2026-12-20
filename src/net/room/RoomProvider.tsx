@@ -43,7 +43,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         const selfIdRef = useRef(HOST_ID);
         const hostPeerIdRef = useRef<string | null>(null);
         const peerIdsRef = useRef<Map<string, string>>(new Map());
-        const gameHandlersRef = useRef<Map<string, (data: string) => void>>(new Map());
+        const gameHandlersRef = useRef<Map<string, (data: string, fromId: string | null) => void>>(new Map());
         const gameDisconnectedRef = useRef<Set<() => void>>(new Set());
         const toastSeqRef = useRef(0);
         const handlersRef = useRef<{
@@ -69,8 +69,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 return null;
         }, []);
 
-        const deliverGame = useCallback((gameId: string, data: string) => {
-                gameHandlersRef.current.get(gameId)?.(data);
+        const deliverGame = useCallback((gameId: string, data: string, fromId: string | null = null) => {
+                gameHandlersRef.current.get(gameId)?.(data, fromId);
         }, []);
 
         const sendTo = useCallback((peerId: string, envelope: RoomEnvelope) => {
@@ -133,7 +133,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 case 'GAME': {
                                         const from = participantForPeer(peerId);
                                         broadcast(envelope, from ?? undefined);
-                                        deliverGame(envelope.gameId, envelope.data);
+                                        deliverGame(envelope.gameId, envelope.data, from);
                                         break;
                                 }
                                 default:
@@ -154,7 +154,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                         pushToast(envelope.text);
                                         break;
                                 case 'GAME':
-                                        deliverGame(envelope.gameId, envelope.data);
+                                        deliverGame(envelope.gameId, envelope.data, HOST_ID);
                                         break;
                                 default:
                                         break;
@@ -378,7 +378,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 if (host) nearby.send(host, envelope).catch(() => {});
         }, []);
 
-        const onGameMessage = useCallback((gameId: string, handler: (data: string) => void) => {
+        const onGameMessage = useCallback((gameId: string, handler: (data: string, fromId: string | null) => void) => {
                 gameHandlersRef.current.set(gameId, handler);
                 return () => {
                         if (gameHandlersRef.current.get(gameId) === handler) gameHandlersRef.current.delete(gameId);

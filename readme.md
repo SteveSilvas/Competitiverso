@@ -91,7 +91,7 @@ competitiverso/
 └── app.json                    # Configuração do Expo (versão, package, plugins)
 ```
 
-Stack: React Native 0.88 + Expo SDK 58 + Expo Router + NativeWind/Tailwind + TypeScript. O Bluetooth usa `expo-nearby-connections` (Google Nearby Connections, topologia `P2P_STAR`).
+Stack: React Native 0.88 + Expo SDK 58 + Expo Router + NativeWind/Tailwind + TypeScript. O Bluetooth usa `expo-nearby-connections` (Google Nearby Connections, topologia `P2P_STAR`). No ludo a sala aceita 2 a 4 participantes: com 3, o quarto assento é de um bot rodado pelo anfitrião.
 
 ### Como um jogo novo entra no app
 

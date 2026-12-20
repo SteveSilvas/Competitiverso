@@ -13,35 +13,54 @@ export const PROTOCOL_VERSION = 1;
 /** Nome do serviço anunciado/descoberto: os dois celulares precisam usar o mesmo. */
 export const ROOM_SERVICE = 'competitiverso-ludo';
 
-export type Seat = 'HOST' | 'GUEST';
+/**
+ * Assentos são cores: o anfitrião é o assento 0 e os convidados entram na
+ * ordem em que chegaram. Partida de 2 usa o tabuleiro de 2 cores; de 3 ou 4,
+ * o de 4 cores — e na de 3 o último assento é do bot, jogado pelo anfitrião.
+ */
+export const SEAT_COLORS: LudoColor[] = ['CORAL', 'MINT', 'SKY', 'LAVENDER'];
 
 export type LudoMessage =
 	| { v: 1; t: 'ROLL' }
 	| { v: 1; t: 'MOVE'; pawnId: number }
 	| { v: 1; t: 'STATE'; state: LudoState }
+	| { v: 1; t: 'SEATS'; seats: Record<string, LudoColor> }
 	| { v: 1; t: 'RESTART' };
 
-/** Partida de dois: o anfitrião joga de Coral e o convidado de Celeste. */
-export function colorForSeat(seat: Seat): LudoColor {
-	return seat === 'HOST' ? 'CORAL' : 'SKY';
+/** 2 humanos jogam no tabuleiro de 2 cores; 3 ou 4 precisam do de 4. */
+export function playerCountFor(humans: number): 2 | 4 {
+	return humans <= 2 ? 2 : 4;
 }
 
-export function otherColor(color: LudoColor): LudoColor {
-	return color === 'CORAL' ? 'SKY' : 'CORAL';
+/** Cor do assento `index` (0 = anfitrião, depois a ordem de entrada na sala). */
+export function colorForSeatIndex(index: number, playerCount: 2 | 4): LudoColor {
+	if (playerCount === 2) return index === 0 ? 'CORAL' : 'SKY';
+	return SEAT_COLORS[Math.min(Math.max(index, 0), SEAT_COLORS.length - 1)];
 }
 
-const COLORS: LudoColor[] = ['CORAL', 'MINT', 'SKY', 'LAVENDER'];
+/** Na sala de 3 o quarto assento é do bot; o anfitrião roda esses turnos. */
+export function botColorFor(humans: number, playerCount: 2 | 4): LudoColor | null {
+	return playerCount === 4 && humans === 3 ? SEAT_COLORS[3] : null;
+}
+
+const COLORS: LudoColor[] = SEAT_COLORS;
 
 /**
  * O motor escreve "Você (Coral)" e "Bot Celeste". Na partida por Bluetooth os
  * dois são pessoas, então os rótulos viram o nome de quem está lendo a tela.
  */
-export function localizeAction(action: string, seat: Seat, opponentName: string): string {
-	const mine = COLOR_LABELS[colorForSeat(seat)];
-	const theirs = COLOR_LABELS[otherColor(colorForSeat(seat))];
-
-	// Primeiro o rótulo do adversário vira o nome dele, depois o seu vira "Você".
-	return action.replaceAll(theirs, opponentName).replaceAll(mine, 'Você');
+export function localizeAction(
+	myColor: LudoColor,
+	names: Partial<Record<LudoColor, string>>,
+	action: string,
+): string {
+	let text = action;
+	// Cada rótulo do motor ("Você (Coral)", "Bot Menta"...) vira o nome do assento.
+	for (const color of SEAT_COLORS) {
+		const target = color === myColor ? 'Você' : (names[color] ?? COLOR_LABELS[color]);
+		text = text.replaceAll(COLOR_LABELS[color], target);
+	}
+	return text;
 }
 
 function isPawn(value: unknown): value is Pawn {
@@ -113,6 +132,15 @@ export function decodeMessage(raw: string): LudoMessage | null {
 			const { state } = parsed as { state?: unknown };
 			return isLudoState(state) ? { v: 1, t: 'STATE', state } : null;
 		}
+		case 'SEATS': {
+			const { seats } = parsed as { seats?: unknown };
+			if (!seats || typeof seats !== 'object') return null;
+			const entries = Object.entries(seats as Record<string, unknown>).filter(([id, color]) =>
+				Boolean(id) && COLORS.includes(color as LudoColor),
+			);
+			if (entries.length === 0) return null;
+			return { v: 1, t: 'SEATS', seats: Object.fromEntries(entries) as Record<string, LudoColor> };
+		}
 		case 'RESTART':
 			return { v: 1, t: 'RESTART' };
 		default:
@@ -120,8 +148,8 @@ export function decodeMessage(raw: string): LudoMessage | null {
 	}
 }
 
-export function createMatch(): LudoState {
-	return createInitialLudoState(2);
+export function createMatch(playerCount: 2 | 4 = 2): LudoState {
+	return createInitialLudoState(playerCount);
 }
 
 export function currentColor(state: LudoState): LudoColor {
@@ -129,18 +157,18 @@ export function currentColor(state: LudoState): LudoColor {
 }
 
 /** Rolar o dado só vale na vez de quem pediu e antes de rolar. */
-export function applyRemoteRoll(state: LudoState, seat: Seat): LudoState | null {
+export function applyRemoteRoll(state: LudoState, color: LudoColor): LudoState | null {
 	if (state.winner || state.hasRolled) return null;
-	if (currentColor(state) !== colorForSeat(seat)) return null;
+	if (currentColor(state) !== color) return null;
 
 	const next = rollDice(state);
 	return next === state ? null : next;
 }
 
 /** Mover o peão só vale na vez de quem pediu e entre os peões que podem andar. */
-export function applyRemoteMove(state: LudoState, seat: Seat, pawnId: number): LudoState | null {
+export function applyRemoteMove(state: LudoState, color: LudoColor, pawnId: number): LudoState | null {
 	if (state.winner || !state.hasRolled) return null;
-	if (currentColor(state) !== colorForSeat(seat)) return null;
+	if (currentColor(state) !== color) return null;
 	if (!getMovablePawns(state).some((pawn) => pawn.id === pawnId)) return null;
 
 	const next = movePawn(state, pawnId);

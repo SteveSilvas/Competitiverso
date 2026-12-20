@@ -40,7 +40,7 @@ export interface RoomContextValue {
         enterGame(gameId: string): void;
         leaveGame(): void;
         sendGame(data: string): void;
-        onGameMessage(gameId: string, handler: (data: string) => void): () => void;
+        onGameMessage(gameId: string, handler: (data: string, fromId: string | null) => void): () => void;
         onGameDisconnected(handler: () => void): () => void;
 }
 
