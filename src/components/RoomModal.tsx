@@ -1,4 +1,6 @@
+import { useWaitingGame } from '@/components/RoomGameBanner';
 import { useRoom } from '@/net/room/roomContext';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -11,6 +13,7 @@ export function RoomModal() {
 	const [codeInput, setCodeInput] = useState('');
 	const [showHint, setShowHint] = useState(false);
 
+	const waitingGame = useWaitingGame();
 	const inRoom = room.phase === 'HOSTING' || room.phase === 'CONNECTED';
 	const searching = room.phase === 'SEARCHING' || room.phase === 'CONNECTING';
 	const reconnecting = room.canReconnect && !inRoom && !searching;
@@ -216,6 +219,21 @@ export function RoomModal() {
 											)}
 										</View>
 									))}
+
+									{waitingGame && (
+										<Pressable
+											onPress={() => {
+												room.closeModal();
+												router.push(`${waitingGame.route}/online` as any);
+											}}
+											accessibilityRole="button"
+											className="mt-3 py-3 rounded-xl border border-pastel-mint/50 bg-pastel-mint/15 active:opacity-80"
+										>
+											<Text className="text-center text-pastel-mint font-extrabold text-xs">
+												Ir para {waitingGame.title}
+											</Text>
+										</Pressable>
+									)}
 
 									<Pressable
 										onPress={() => setShowHint((prev) => !prev)}

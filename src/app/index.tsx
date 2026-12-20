@@ -13,6 +13,7 @@ import {
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameDetailsModal } from '@/components/GameDetailsModal';
 import { GameModeSelector } from '@/components/GameModePicker';
+import { RoomGameBanner } from '@/components/RoomGameBanner';
 import { GameMode, supportsMode } from '@/constants/gameModes';
 import { setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { useRoom } from '@/net/room/roomContext';
@@ -229,6 +230,8 @@ export default function HomeScreen() {
 					)}
 					</Text>
 				</View>
+
+				<RoomGameBanner />
 
 				{/* Grid Responsiva de Jogos */}
 				{Platform.OS === 'web' ? (
