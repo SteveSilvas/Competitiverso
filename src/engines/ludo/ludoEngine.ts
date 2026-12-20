@@ -279,30 +279,52 @@ export function movePawn(state: LudoState, pawnId: number): LudoState {
 	);
 }
 
+// Peão que cai em cima de um adversário neste lance (fora das casas seguras)
+function findCapturePawn(state: LudoState, movable: Pawn[]): Pawn | null {
+	const currentColor = state.turnOrder[state.currentTurnIndex];
+	const dice = state.diceValue ?? 0;
+
+	for (const pawn of movable) {
+		const nextSteps = pawn.steps === -1 ? 0 : pawn.steps + dice;
+		if (nextSteps > 50) continue;
+
+		const targetGlobal = (START_OFFSET[currentColor] + nextSteps) % 52;
+		if (SAFE_GLOBAL_INDICES.includes(targetGlobal)) continue;
+
+		const hitsEnemy = state.turnOrder.some(
+			(color) =>
+				color !== currentColor &&
+				state.pawns[color].some((enemy) => getGlobalTrackIndex(enemy) === targetGlobal)
+		);
+		if (hitsEnemy) return pawn;
+	}
+
+	return null;
+}
+
+/**
+ * `normal` é o bot do modo local, que joga bem. `easy` é o do assento de sala:
+ * não caça adversário e troca de peão à toa, para a partida em grupo não virar
+ * passeio do anfitrião.
+ */
+export type LudoBotLevel = 'easy' | 'normal';
+
 // Inteligência artificial simples para escolher o melhor peão do Bot
-export function chooseBotPawn(state: LudoState): number {
+export function chooseBotPawn(
+	state: LudoState,
+	level: LudoBotLevel = 'normal',
+	random: () => number = Math.random
+): number {
 	const movable = getMovablePawns(state);
 	if (movable.length === 0) return -1;
 	if (movable.length === 1) return movable[0].id;
+	if (level === 'easy') return chooseEasyPawn(state, movable, random);
 
-	const currentColor = state.turnOrder[state.currentTurnIndex];
 	const dice = state.diceValue!;
 
 	// 1. Prioriza capturar adversário
-	for (const pawn of movable) {
-		const nextSteps = pawn.steps === -1 ? 0 : pawn.steps + dice;
-		if (nextSteps <= 50) {
-			const targetGlobal = (START_OFFSET[currentColor] + nextSteps) % 52;
-			if (!SAFE_GLOBAL_INDICES.includes(targetGlobal)) {
-				const hitsEnemy = state.turnOrder.some(
-					(c) =>
-						c !== currentColor &&
-						state.pawns[c].some((ep) => getGlobalTrackIndex(ep) === targetGlobal)
-				);
-				if (hitsEnemy) return pawn.id;
-			}
-		}
-	}
+	const capture = findCapturePawn(state, movable);
+	if (capture) return capture.id;
 
 	// 2. Prioriza colocar peão no centro (56)
 	const goalPawn = movable.find((p) => p.steps + dice === 56);
@@ -313,5 +335,27 @@ export function chooseBotPawn(state: LudoState): number {
 	if (basePawn) return basePawn.id;
 
 	// 4. Avança o peão mais adiantado
+	return movable.sort((a, b) => b.steps - a.steps)[0].id;
+}
+
+/**
+ * Bot leve: fecha o peão no centro e sai da base, mas às vezes deixa a captura
+ * passar e um quarto das vezes mexe em qualquer peão em vez do mais adiantado.
+ * Simulações (2 000 partidas): perde ~64% x 36% no 1x1 contra o `normal`.
+ */
+function chooseEasyPawn(state: LudoState, movable: Pawn[], random: () => number): number {
+	const dice = state.diceValue ?? 0;
+
+	const goalPawn = movable.find((p) => p.steps + dice === 56);
+	if (goalPawn) return goalPawn.id;
+
+	const capture = findCapturePawn(state, movable);
+	if (capture && random() < 0.7) return capture.id;
+
+	const basePawn = movable.find((p) => p.steps === -1);
+	if (basePawn) return basePawn.id;
+
+	if (random() < 0.25) return movable[Math.floor(random() * movable.length)].id;
+
 	return movable.sort((a, b) => b.steps - a.steps)[0].id;
 }

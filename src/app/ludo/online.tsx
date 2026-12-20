@@ -134,7 +134,8 @@ export default function LudoOnlineScreen() {
 				publishRef.current(rollDice(current));
 				return;
 			}
-			const pawnId = chooseBotPawn(current);
+			// O assento de sala joga no nível leve: a partida é entre pessoas.
+			const pawnId = chooseBotPawn(current, 'easy');
 			if (pawnId !== -1) publishRef.current(movePawn(current, pawnId));
 		}, 700);
 
@@ -322,7 +323,7 @@ export default function LudoOnlineScreen() {
 
 						<Text className="text-slate-400 text-xs text-center mt-2">
 							{seatList}
-							{bot ? ' · assento vazio é do bot' : ''}
+							{bot ? ' · assento vazio é do bot (nível leve)' : ''}
 							{myTurn ? ' • sua vez' : ' • aguardando'}
 						</Text>
 					</View>
