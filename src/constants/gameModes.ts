@@ -1,5 +1,6 @@
 import { colors } from '@/theme/colors';
 import type { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Platform } from 'react-native';
 
 /**
  * Modos de jogo compartilhados pela home e por todas as telas de partida.
@@ -79,9 +80,23 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
 
 const ALL_MODES: GameMode[] = ['bot', 'versus', 'bluetooth'];
 
+/**
+ * O Nearby Connections só existe no Android hoje. Quando o iOS entrar, basta
+ * incluir a plataforma aqui: todo o app pergunta por esta função, então o modo
+ * Bluetooth aparece sozinho na home, nas partidas e no lobby.
+ */
+export function bluetoothAvailable(): boolean {
+        return Platform.OS === 'android';
+}
+
+/** Opções que fazem sentido nesta plataforma: no navegador o cartão Bluetooth nem aparece. */
+export function platformModeOptions(): GameModeOption[] {
+        return bluetoothAvailable() ? GAME_MODE_OPTIONS : GAME_MODE_OPTIONS.filter((option) => option.id !== 'bluetooth');
+}
+
 export function modesFor(gameId?: string): GameMode[] {
-        if (!gameId) return ALL_MODES;
-        return MODE_SUPPORT[gameId] ?? ALL_MODES;
+        const modes = gameId ? MODE_SUPPORT[gameId] ?? ALL_MODES : ALL_MODES;
+        return bluetoothAvailable() ? modes : modes.filter((mode) => mode !== 'bluetooth');
 }
 
 export function supportsMode(gameId: string | undefined, mode: GameMode): boolean {

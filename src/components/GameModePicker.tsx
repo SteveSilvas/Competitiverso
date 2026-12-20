@@ -1,9 +1,10 @@
 import {
-        GAME_MODE_OPTIONS,
         GameMode,
         MODE_UNAVAILABLE_HINT,
+        bluetoothAvailable,
         modeOption,
         modesFor,
+        platformModeOptions,
 } from '@/constants/gameModes';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -85,7 +86,7 @@ export function GameModeModal({ visible, gameId, current, onSelect, onClose }: G
                                                         : 'A escolha vale para qualquer jogo do catálogo.'}
                                         </Text>
 
-                                        {GAME_MODE_OPTIONS.map((option) => {
+                                        {platformModeOptions().map((option) => {
                                                 const enabled = available.includes(option.id);
                                                 const active = option.id === current;
 
@@ -170,7 +171,7 @@ export function GameModeSelector({ mode, gameId, onChange, variant = 'pill' }: G
         const handleSelect = (next: GameMode) => {
                 setOpen(false);
                 if (next !== mode) onChange?.(next);
-                if (next === 'bluetooth' && gameId) router.push(`/${gameId}/online` as any);
+                if (next === 'bluetooth' && gameId && bluetoothAvailable()) router.push(`/${gameId}/online` as any);
         };
 
         return (

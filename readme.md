@@ -53,7 +53,7 @@ O modo de jogo é escolhido num único botão, com ícone e texto, que abre um m
 * **Layout responsivo**: grade de 2 colunas no celular, 3 no tablet e 4 no desktop, com tabuleiros que se ajustam à tela.
 * **Tema escuro** com a paleta em `src/theme/colors.js` e classes NativeWind/Tailwind.
 * **Sem coleta de dados**: o estado das partidas vive na memória e é descartado ao sair da tela. Detalhes na [Política de Privacidade](src/app/privacidade/index.tsx) e nos [Termos de Uso](TERMOS.md).
-* **Versão web** servida como arquivos estáticos por Docker + Nginx, com as mesmas telas do app. O modo Bluetooth é exclusivo do Android, porque depende do Nearby Connections.
+* **Versão web** servida como arquivos estáticos por Docker + Nginx, com as mesmas telas do app. O modo Bluetooth é exclusivo do Android, porque depende do Nearby Connections — no navegador o cartão do modo nem aparece, sobram bot e versus.
 
 Ainda não implementado: tela de **Ranking** (o botão na home é só visual), perfil de jogador, partidas com mais de dois aparelhos e o modo online por internet (Socket.io). Ver o [roadmap](#-roadmap).
 

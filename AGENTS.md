@@ -70,6 +70,7 @@ O modo de jogo não é escolhido por botões soltos em cada tela: existe um comp
 - Home (`src/app/index.tsx`): `variant="wide"`, guarda o modo em estado e repassa para o card — `router.push({ pathname: game.route, params: { mode } })`, ou `${game.route}/online` quando o modo é Bluetooth. Use `supportsMode()` para cair no bot quando o jogo não tem versus.
 - Telas locais: `variant="pill"` no topo, ao lado do `Reiniciar`. Damas, velha e xadrez derivam `vsBot` do modo (`const vsBot = mode !== 'versus'`) e leem o modo inicial de `useLocalSearchParams`; os demais jogos passam `mode="bot"` fixo e só oferecem a saída para o lobby.
 - Telas online: o seletor já vem dentro de `BluetoothHeader`, que descobre o jogo por `usePathname()` e troca para a tela local com `router.replace({ pathname: '/<jogo>', params: { mode } })`. Não duplique esse botão nas telas `/online`.
+- O modo Bluetooth depende de plataforma: `bluetoothAvailable()` em `src/constants/gameModes.ts` devolve `true` só no Android, e `modesFor()`/`platformModeOptions()` filtram o modo fora dali. No navegador o cartão nem aparece. Quando o iOS entrar, basta incluir a plataforma nessa função (o resto do app já pergunta por ela) e corrigir `supported` em `src/net/nearby.native.ts`, que hoje diz `true` para qualquer nativo.
 - Os ícones são `MaterialCommunityIcons` de `@expo/vector-icons` (instalado com `npx expo install @expo/vector-icons`), coloridos pelos tokens de `src/theme/colors.js`. Evite emoji no seletor: nem todo navegador desktop tem fonte de emoji.
 
 ## Partida por Bluetooth (dois celulares)
