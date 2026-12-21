@@ -46,6 +46,8 @@ export interface RoomContextValue {
         closeModal(): void;
         dismissToast(id: number): void;
         setNickname(name: string): void;
+        /** Apaga o apelido e marca o pedido como dispensado numa única gravação. */
+        clearNickname(): void;
         /** Marca que o pedido de apelido foi dispensado nesta sessão. */
         skipNicknamePrompt(): void;
         createRoom(code?: string): Promise<void>;

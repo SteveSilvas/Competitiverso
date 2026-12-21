@@ -368,6 +368,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 [applySnapshot, broadcastState, sendTo],
         );
 
+        const clearNickname = useCallback(() => {
+                setNickname('');
+                setNicknameAsked(true);
+                writeSession({ nickname: '', nicknameAsked: true });
+        }, [setNickname]);
+
         const prepare = useCallback(async () => {
                 setError(null);
                 if (!nearby.supported) {
@@ -603,6 +609,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         closeModal: () => setModalOpen(false),
                         dismissToast: (id) => setToasts((prev) => prev.filter((item) => item.id !== id)),
                         setNickname,
+                        clearNickname,
                         skipNicknamePrompt,
                         createRoom,
                         joinRoom,
@@ -630,6 +637,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         toasts,
                         modalOpen,
                         setNickname,
+                        clearNickname,
                         skipNicknamePrompt,
                         createRoom,
                         joinRoom,

@@ -42,21 +42,22 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 
 Cada card da home abre a partida e tem um botão **Ver detalhes** com o resumo das regras e um link externo. As partidas têm placar, aviso de turno e modal de vitória com revanche.
 
-O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de cartões grandes: **🤖 Contra o bot**, **👥 Versus** (duas pessoas no mesmo aparelho) e **📶 Sala Bluetooth**. Na home a escolha vale para qualquer jogo do catálogo — escolhendo sala Bluetooth, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby Bluetooth, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
+O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de hexágonos: **🤖 Contra o bot**, **👥 Versus** (duas pessoas no mesmo aparelho) e **📶 Sala Bluetooth**. Na home o seletor e o perfil ficam em dois hexágonos no canto superior direito; o seletor é o da esquerda (ícone do modo e nome curto embaixo) e o perfil é o da direita (iniciais e apelido truncado). A escolha da home vale para qualquer jogo do catálogo — escolhendo sala Bluetooth, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby Bluetooth, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
 
 ---
 
 ## ✨ O que o app faz hoje
 
 * **Onze jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
-* **Seletor de modo de jogo** (`src/components/GameModePicker.tsx` + `src/constants/gameModes.ts`): o mesmo botão com ícone e texto, e o mesmo modal de cartões, na home, no topo de cada partida e no lobby Bluetooth. O modo Bluetooth sempre entra pela rota `/<jogo>/online`; os modos locais chegam à tela de partida por `?mode=bot|versus`.
+* **Seletor de modo de jogo** (`src/components/GameModePicker.tsx` + `src/constants/gameModes.ts`): o mesmo botão com ícone e texto, e o mesmo modal de hexágonos, na home, no topo de cada partida e no lobby Bluetooth. O modo Bluetooth sempre entra pela rota `/<jogo>/online`; os modos locais chegam à tela de partida por `?mode=bot|versus`.
+* **Perfil local** (`src/app/perfil/index.tsx` + `src/components/ProfileButton.tsx`): o apelido da sessão vira as iniciais e o nome curto no topo da home; a tela de perfil edita o mesmo nome usado na sala Bluetooth, sem conta e sem servidor.
 * **Modo dois celulares por Bluetooth** em todos os jogos: um aparelho é anfitrião, o outro convidado, sem pareamento e sem internet. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, tranca, uno, 21 e batalha naval) o convidado recebe só a própria mão ou os próprios navios.
 * **Layout responsivo**: grade de 2 colunas no celular, 3 no tablet e 4 no desktop, com tabuleiros que se ajustam à tela.
 * **Tema escuro** com a paleta em `src/theme/colors.js` e classes NativeWind/Tailwind.
 * **Sem coleta de dados**: o estado das partidas vive na memória e é descartado ao sair da tela. Detalhes na [Política de Privacidade](src/app/privacidade/index.tsx) e nos [Termos de Uso](TERMOS.md).
 * **Versão web** servida como arquivos estáticos por Docker + Nginx, com as mesmas telas do app. O modo Bluetooth é exclusivo do Android, porque depende do Nearby Connections — no navegador o cartão do modo nem aparece, sobram bot e versus.
 
-Ainda não implementado: tela de **Ranking** (o botão na home é só visual), perfil de jogador, partidas com mais de dois aparelhos e o modo online por internet (Socket.io). Ver o [roadmap](#-roadmap).
+Ainda não implementado: tela de **Ranking**, partidas com mais de dois aparelhos e o modo online por internet (Socket.io). Ver o [roadmap](#-roadmap).
 
 ---
 
@@ -68,6 +69,7 @@ competitiverso/
 │   ├── app/                    # Rotas do Expo Router — cada pasta é uma tela
 │   │   ├── _layout.tsx         # Layout raiz (carrega o global.css)
 │   │   ├── index.tsx           # Home: grade de jogos + modal de detalhes
+│   │   ├── perfil/             # Perfil local (apelido)
 │   │   ├── privacidade/        # Política de privacidade
 │   │   └── <jogo>/
 │   │       ├── index.tsx       # Partida no aparelho (bot e/ou dois jogadores)
@@ -179,7 +181,7 @@ Detalhes de implementação e armadilhas ficam no [AGENTS.md](AGENTS.md).
 
 ## 🗺️ Roadmap
 
-* Tela de Ranking (o botão da home ainda não navega) e histórico de partidas.
+* Tela de Ranking e histórico de partidas.
 * Modo online por internet (Node.js + Socket.io) para jogar sem estar perto.
 * Mais jogos no catálogo, seguindo o passo a passo acima.
 * Salas de Bluetooth com mais de dois aparelhos nos jogos que aceitam mais jogadores (ludo, dominó, truco em duplas).

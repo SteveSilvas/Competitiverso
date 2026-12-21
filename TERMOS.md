@@ -42,7 +42,7 @@ O modo online do app conecta os aparelhos da sala diretamente, sem servidor e se
 
 O app não tem cadastro, conta, analytics, publicidade ou integração com redes sociais, e não envia dados para servidores nossos ou de terceiros.
 
-O único dado que pode ficar guardado é o apelido que você escolhe digitar na Sala Bluetooth. Ele é salvo apenas no seu aparelho — no navegador, no `sessionStorage` daquela aba, apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. O apelido serve para identificar você na sala e dar nome a ela ("Sala do Steve") e é compartilhado por Bluetooth com os aparelhos da mesma sala. Para apagá-lo, limpe o campo na Sala Bluetooth, feche a aba ou desinstale o app.
+O único dado que pode ficar guardado é o apelido que você escolhe digitar no perfil ou na Sala Bluetooth. Ele é salvo apenas no seu aparelho — no navegador, no `sessionStorage` daquela aba, apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. O apelido serve para identificar você no perfil e na sala e dar nome a ela ("Sala do Steve") e é compartilhado por Bluetooth com os aparelhos da mesma sala. Para apagá-lo, limpe o campo no perfil ou na Sala Bluetooth, feche a aba ou desinstale o app.
 
 O estado das partidas (tabuleiro, lances, placar) fica na memória do aplicativo e é descartado ao sair da tela ou fechar o app. O detalhamento está na [Política de Privacidade](src/app/privacidade/index.tsx), que faz parte destes termos.
 

@@ -6,58 +6,54 @@ import {
         modesFor,
         platformModeOptions,
 } from '@/constants/gameModes';
+import { Hexagon } from '@/components/Hexagon';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
-
-const HEXAGON_HEIGHT_RATIO = 2 / Math.sqrt(3);
-/** Pontos de um hexágono regular de ponta para cima, com margem para o traço. */
-const HEXAGON_POINTS = '50,2.89 97.5,30.31 97.5,85.16 50,112.59 2.5,85.16 2.5,30.31';
-
-interface HexagonProps {
-        width: number;
-        color: string;
-        fillOpacity?: number;
-        strokeWidth?: number;
-        dimmed?: boolean;
-        children?: ReactNode;
-}
-
-function Hexagon({ width, color, fillOpacity = 0.14, strokeWidth = 1.5, dimmed, children }: HexagonProps) {
-        const height = width * HEXAGON_HEIGHT_RATIO;
-
-        return (
-                <View style={{ width, height }} pointerEvents="none">
-                        <Svg width="100%" height="100%" viewBox="0 0 100 115.47" style={StyleSheet.absoluteFill}>
-                                <Polygon
-                                        points={HEXAGON_POINTS}
-                                        fill={dimmed ? colors.spaceBg : color}
-                                        fillOpacity={dimmed ? 1 : fillOpacity}
-                                        stroke={dimmed ? colors.border : color}
-                                        strokeWidth={strokeWidth * (100 / width)}
-                                        strokeLinejoin="round"
-                                />
-                        </Svg>
-                        <View className="absolute inset-0 items-center justify-center">{children}</View>
-                </View>
-        );
-}
+import { useState } from 'react';
+import { Modal, Pressable, Text, View } from 'react-native';
 
 interface GameModeButtonProps {
         mode: GameMode;
         onPress: () => void;
-        /** `wide` ocupa a largura toda com o texto completo; `pill` cabe no topo da partida. */
-        variant?: 'pill' | 'wide';
+        /** `hex` é o botão compacto da home; `wide` ocupa a largura toda; `pill` cabe no topo da partida. */
+        variant?: 'pill' | 'wide' | 'hex';
+        /** Diminui o hexágono no cabeçalho estreito da home. */
+        compact?: boolean;
 }
 
 /** Botão de ícone + texto que abre a escolha do modo de jogo. */
-export function GameModeButton({ mode, onPress, variant = 'pill' }: GameModeButtonProps) {
+export function GameModeButton({ mode, onPress, variant = 'pill', compact = false }: GameModeButtonProps) {
         const option = modeOption(mode);
         const wide = variant === 'wide';
+
+        if (variant === 'hex') {
+                return (
+                        <Pressable
+                                onPress={onPress}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Modo de jogo: ${option.title}. Toque para trocar.`}
+                                className="items-center active:opacity-75"
+                                style={{ width: compact ? 50 : 60 }}
+                        >
+                                <Hexagon width={compact ? 42 : 50} color={option.color} fillOpacity={0.16} strokeWidth={1.4}>
+                                        <MaterialCommunityIcons
+                                                name={option.icon}
+                                                size={compact ? 19 : 23}
+                                                color={option.color}
+                                        />
+                                </Hexagon>
+                                <Text
+                                        numberOfLines={1}
+                                        className={`font-bold mt-1 ${option.textClass}`}
+                                        style={{ fontSize: compact ? 9 : 10 }}
+                                >
+                                        {option.label}
+                                </Text>
+                        </Pressable>
+                );
+        }
 
         return (
                 <Pressable
@@ -205,11 +201,12 @@ interface GameModeSelectorProps {
         /** Slug do jogo (`damas`). Sem ele, a escolha vale para qualquer jogo (home). */
         gameId?: string;
         onChange?: (mode: GameMode) => void;
-        variant?: 'pill' | 'wide';
+        variant?: 'pill' | 'wide' | 'hex';
+        compact?: boolean;
 }
 
 /** Botão + modal do modo de jogo. O Bluetooth sempre entra pela rota `/online` do jogo. */
-export function GameModeSelector({ mode, gameId, onChange, variant = 'pill' }: GameModeSelectorProps) {
+export function GameModeSelector({ mode, gameId, onChange, variant = 'pill', compact }: GameModeSelectorProps) {
         const [open, setOpen] = useState(false);
 
         const handleSelect = (next: GameMode) => {
@@ -220,7 +217,7 @@ export function GameModeSelector({ mode, gameId, onChange, variant = 'pill' }: G
 
         return (
                 <>
-                        <GameModeButton mode={mode} variant={variant} onPress={() => setOpen(true)} />
+                        <GameModeButton mode={mode} variant={variant} compact={compact} onPress={() => setOpen(true)} />
                         <GameModeModal
                                 visible={open}
                                 gameId={gameId}

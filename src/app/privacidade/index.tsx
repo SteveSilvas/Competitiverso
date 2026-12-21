@@ -2,13 +2,13 @@ import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { ScrollView, Text, View } from 'react-native';
 
-const UPDATED_AT = '17 de dezembro de 2026';
+const UPDATED_AT = '20 de dezembro de 2026';
 const CONTACT_EMAIL = 'contato@competitiverso.app';
 
 const SECTIONS = [
 	{
 		title: 'Resumo',
-		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado sai do seu aparelho para servidores nossos ou de terceiros. O único dado que pode ficar guardado é o apelido que você escolhe, salvo localmente para facilitar a entrada na sala. O modo de dois celulares usa Bluetooth direto entre os aparelhos, sem servidor.',
+		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado sai do seu aparelho para servidores nossos ou de terceiros. O único dado que pode ficar guardado é o apelido que você escolhe, salvo localmente para o seu perfil e para facilitar a entrada na sala. O modo de dois celulares usa Bluetooth direto entre os aparelhos, sem servidor.',
 	},
 	{
 		title: 'Quais dados coletamos',
@@ -16,7 +16,7 @@ const SECTIONS = [
 	},
 	{
 		title: 'O que fica guardado',
-		body: 'O apelido digitado na Sala Bluetooth fica salvo só no seu aparelho: no navegador, no sessionStorage daquela aba, que é apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. Ele serve para identificar você e dar nome à sala ("Sala do Steve") e viaja por Bluetooth para os aparelhos da mesma sala. O estado das partidas (tabuleiro, lances, placar) existe apenas na memória do aplicativo e é descartado quando você sai da tela ou fecha o app.',
+		body: 'O apelido digitado no perfil ou na Sala Bluetooth fica salvo só no seu aparelho: no navegador, no sessionStorage daquela aba, que é apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. Ele serve para identificar você no perfil e na sala, dar nome à sala ("Sala do Steve") e viaja por Bluetooth para os aparelhos da mesma sala. O estado das partidas (tabuleiro, lances, placar) existe apenas na memória do aplicativo e é descartado quando você sai da tela ou fecha o app.',
 	},
 	{
 		title: 'Modo dois celulares (Bluetooth)',
@@ -36,7 +36,7 @@ const SECTIONS = [
 	},
 	{
 		title: 'Seus direitos (LGPD)',
-		body: 'Como não há conta nem dados em servidor, não há dados para acessar, corrigir, portar ou excluir do nosso lado. Para apagar o apelido guardado no aparelho, limpe o campo na Sala Bluetooth, feche a aba no navegador ou desinstale o app. Se tiver qualquer dúvida, fale com a gente pelo e-mail abaixo.',
+		body: 'Como não há conta nem dados em servidor, não há dados para acessar, corrigir, portar ou excluir do nosso lado. Para apagar o apelido guardado no aparelho, limpe o campo no perfil ou na Sala Bluetooth, feche a aba no navegador ou desinstale o app. Se tiver qualquer dúvida, fale com a gente pelo e-mail abaixo.',
 	},
 	{
 		title: 'Mudanças nesta política',

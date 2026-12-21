@@ -23,7 +23,7 @@ export function NicknameModal({ onSave, onDismiss }: Props) {
 				<View className="w-full max-w-md bg-space-surface border border-pastel-lavender/50 rounded-3xl px-5 py-5">
 					<Text className="text-slate-100 text-lg font-extrabold">Como te chamamos?</Text>
 					<Text className="text-slate-400 text-[11px] mt-1 leading-4">
-						O apelido aparece na sala Bluetooth e no nome dela (&quot;Sala do Steve&quot;). Fica salvo só no seu
+						O apelido aparece no seu perfil, na sala Bluetooth e no nome dela (&quot;Sala do Steve&quot;). Fica salvo só no seu
 						aparelho.
 					</Text>
 

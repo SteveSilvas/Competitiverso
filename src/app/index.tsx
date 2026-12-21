@@ -14,9 +14,11 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameDetailsModal } from '@/components/GameDetailsModal';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { NicknameModal } from '@/components/NicknameModal';
+import { ProfileButton } from '@/components/ProfileButton';
 import { RoomGameBanner } from '@/components/RoomGameBanner';
 import { GameMode, supportsMode } from '@/constants/gameModes';
 import { setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
+import { useViewportSize } from '@/hooks/useViewportSize';
 import { useRoom } from '@/net/room/roomContext';
 
 const LOGO_SOURCE = require('../../assets/images/logo.png');
@@ -31,6 +33,7 @@ export default function HomeScreen() {
 	// do primeiro resize). O onLayout do container devolve a largura real, então
 	// o grid se ajusta sem depender de um evento de janela.
 	const [containerWidth, setContainerWidth] = useState(0);
+	const { width: viewportWidth } = useViewportSize();
 	const isWeb = Platform.OS === 'web';
 	const layoutWidth = containerWidth || width;
 
@@ -38,6 +41,13 @@ export default function HomeScreen() {
 	const numColumns = layoutWidth >= 900 ? 4 : layoutWidth >= 600 ? 3 : 2;
 	const effectiveWidth = Math.min(layoutWidth || 375, MAX_CONTAINER_WIDTH);
 	const isCompact = layoutWidth > 0 && layoutWidth < 420;
+	const headerWidth = viewportWidth || layoutWidth;
+	const isHeaderNarrow = headerWidth > 0 && headerWidth < 390;
+	const isVeryNarrow = headerWidth > 0 && headerWidth < 340;
+	const logoSize = isHeaderNarrow ? 40 : headerWidth >= 768 ? 56 : 48;
+	const logoImageSize = isHeaderNarrow ? 32 : headerWidth >= 768 ? 48 : 40;
+	const titleFontSize = isVeryNarrow ? 13 : isHeaderNarrow ? 15 : headerWidth >= 768 ? 24 : headerWidth >= 420 ? 18 : 16;
+	const kickerFontSize = isHeaderNarrow ? 10 : 11;
 	// No web a largura do card vem da classe `.game-card` (ver global.css).
 	const cardWidth = Math.floor(
 		(effectiveWidth - HORIZONTAL_PADDING * 2 - CARD_GAP * (numColumns - 1)) / numColumns
@@ -162,55 +172,63 @@ export default function HomeScreen() {
 				className="flex-1 w-full self-center px-5 pt-4"
 				onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
 			>
-				{/* Cabeçalho com Logo Pastel e Ranking */}
-				<View className="flex-row justify-between items-center mb-6">
-					<View className="flex-row items-center gap-3 flex-1 mr-3">
+				{/* Cabeçalho com logo, seletor de modo e perfil */}
+				<View className="flex-row justify-between items-start mb-4">
+					<View className="flex-row items-center flex-1 mr-2" style={{ gap: isHeaderNarrow ? 6 : 12 }}>
 						<View
-							className={`rounded-2xl bg-space-surface border border-space-border items-center justify-center overflow-hidden ${isCompact ? 'w-12 h-12' : 'w-14 h-14'
-								}`}
+							className="rounded-2xl bg-space-surface border border-space-border items-center justify-center overflow-hidden"
+							style={{ width: logoSize, height: logoSize }}
 						>
 							<Image
 								source={LOGO_SOURCE}
-								style={{ width: isCompact ? 40 : 48, height: isCompact ? 40 : 48 }}
+								style={{ width: logoImageSize, height: logoImageSize }}
 								contentFit="contain"
 							/>
 						</View>
 
 						<View className="flex-1">
-							<Text className="text-pastel-lavender text-[11px] font-bold tracking-[1.5px] mb-0.5">
+							<Text
+								className="text-pastel-lavender font-bold tracking-[1.5px] mb-0.5"
+								style={{ fontSize: kickerFontSize }}
+							>
 								ARENA DIGITAL
 							</Text>
 							<Text
 								numberOfLines={1}
-								className="text-slate-50 font-extrabold text-lg sm:text-2xl md:text-3xl"
+								className="text-slate-50 font-extrabold"
+								style={{ fontSize: titleFontSize }}
 							>
 								Competitiverso
 							</Text>
 						</View>
 					</View>
-
-					<Pressable
-						className={`bg-space-surface rounded-full border border-pastel-coral/40 active:opacity-80 shrink-0 ${isCompact ? 'px-2.5 py-1.5' : 'px-3.5 py-2'
-							}`}
-					>
-						<Text className={`text-pastel-coral font-bold ${isCompact ? 'text-[11px]' : 'text-xs'}`}>
-							🏆 Ranking
-						</Text>
-					</Pressable>
+					<View className="flex-row items-start gap-2 shrink-0">
+						<GameModeSelector
+							mode={gameMode}
+							onChange={handleModeChange}
+							variant="hex"
+							compact={isHeaderNarrow}
+						/>
+						<ProfileButton
+							name={room.nickname}
+							onPress={() => router.push('/perfil')}
+							compact={isHeaderNarrow}
+						/>
+					</View>
 				</View>
 
 				{/* Modo de jogo: a escolha vale para qualquer jogo do catálogo */}
 				<View className="mb-5">
-					<GameModeSelector mode={gameMode} onChange={handleModeChange} variant="wide" />
-					<Text className="text-slate-500 text-[11px] mt-2 px-1">
+					<Text className="text-slate-500 text-[11px] px-1">
 						{gameMode === 'bluetooth'
 							? inRoom
-										? `Sala ${room.code} com ${room.participants.length} participante(s). Toque em um jogo para começar.`
-										: 'Crie ou entre numa sala para jogar cada um no seu celular.'
+								? `Sala ${room.code} com ${room.participants.length} participante(s). Toque em um jogo para começar.`
+								: 'Crie ou entre numa sala para jogar cada um no seu celular.'
 							: gameMode === 'versus'
 								? 'Vale para os jogos com dois jogadores no mesmo aparelho; nos outros abre contra o bot.'
 								: 'Vale para todos os jogos do catálogo.'}
-					
+					</Text>
+
 					{gameMode === 'bluetooth' && inRoom && (
 						<View className="mt-2 flex-row items-center gap-2 bg-space-surface border border-pastel-lavender/40 rounded-xl px-3 py-2.5">
 							<Text className="text-pastel-lavender text-sm">📶</Text>
@@ -229,9 +247,7 @@ export default function HomeScreen() {
 							</Pressable>
 						</View>
 					)}
-					</Text>
 				</View>
-
 				<RoomGameBanner />
 
 				{/* Grid Responsiva de Jogos */}
