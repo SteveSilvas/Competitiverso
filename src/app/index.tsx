@@ -270,12 +270,22 @@ export default function HomeScreen() {
 						{GAMES_CATALOG.map((game) => renderGameCard(game, setDetailsGame))}
 					</ScrollView>
 				)}
-				<Pressable
-					onPress={() => router.push('/privacidade')}
-					className="self-center py-2 active:opacity-60"
-				>
-					<Text className="text-slate-500 text-xs font-semibold">Política de Privacidade</Text>
-				</Pressable>
+				<View className="self-center items-center gap-1 py-2">
+					<Pressable
+						onPress={() => router.push('/ajuda')}
+						accessibilityRole="button"
+						className="py-1 active:opacity-60"
+					>
+						<Text className="text-slate-500 text-xs font-semibold">Como jogar com dois celulares</Text>
+					</Pressable>
+					<Pressable
+						onPress={() => router.push('/privacidade')}
+						accessibilityRole="button"
+						className="py-1 active:opacity-60"
+					>
+						<Text className="text-slate-500 text-xs font-semibold">Política de Privacidade</Text>
+					</Pressable>
+				</View>
 
 				{detailsGame && (
 					<GameDetailsModal game={detailsGame} onClose={() => setDetailsGame(null)} />

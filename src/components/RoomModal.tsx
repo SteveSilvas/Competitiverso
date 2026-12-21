@@ -34,6 +34,17 @@ export function RoomModal() {
 					<Text className="text-slate-100 text-lg font-extrabold">
 						{room.snapshot ? room.title : 'Sala Bluetooth'}
 					</Text>
+					<Pressable
+						onPress={() => {
+							room.closeModal();
+							router.push('/ajuda');
+						}}
+						accessibilityRole="button"
+						accessibilityLabel="Como funciona a sala Bluetooth"
+						className="self-start mt-1 active:opacity-70"
+					>
+						<Text className="text-pastel-lavender text-[11px] font-bold">Como funciona</Text>
+					</Pressable>
 
 					<View className="mt-3">
 						<Text className="text-slate-500 text-[10px] font-bold tracking-widest mb-1">SEU APELIDO</Text>

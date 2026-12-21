@@ -70,6 +70,7 @@ competitiverso/
 │   │   ├── _layout.tsx         # Layout raiz (carrega o global.css)
 │   │   ├── index.tsx           # Home: grade de jogos + modal de detalhes
 │   │   ├── perfil/             # Perfil local (apelido)
+│   │   ├── ajuda/              # Ajuda da sala Bluetooth
 │   │   ├── privacidade/        # Política de privacidade
 │   │   └── <jogo>/
 │   │       ├── index.tsx       # Partida no aparelho (bot e/ou dois jogadores)
@@ -174,6 +175,8 @@ O `Dockerfile` roda `npx expo export -p web` e serve o resultado com Nginx, com 
 3. O primeiro que abrir um jogo avisa a sala (aparece "Jogador 2 entrou em Damas") e a tela fica em "Aguardando a sala"; o jogo começa quando todos os participantes entrarem nele.
 4. Cada jogada do convidado vira uma mensagem (`MOVE`, `PLAY`, `DRAW`, `ATTACK`, `ROLL`...) com a versão do protocolo. O anfitrião valida contra o motor e responde com o estado — ou com a `VIEW` do assento, quando há informação escondida.
 5. **Encerrar sala** (anfitrião) ou **Sair da sala** desfaz a conexão.
+
+Dentro do app, o modal da sala tem o link **Como funciona**, que abre `/ajuda` com este passo a passo; a home repete o link no rodapé.
 
 Detalhes de implementação e armadilhas ficam no [AGENTS.md](AGENTS.md).
 
