@@ -49,6 +49,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "version:bump": "node scripts/bump-version.mjs",
     "postinstall": "patch-package"
   },
   "private": true

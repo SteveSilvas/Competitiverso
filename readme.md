@@ -184,6 +184,18 @@ Detalhes de implementação e armadilhas ficam no [AGENTS.md](AGENTS.md).
 
 ---
 
+## 🚀 Publicação automatizada
+
+A versão do app fica em `app.json` (`version` + `android.versionCode`). Para preparar um bump local sem publicar:
+
+```bash
+npm run version:bump patch
+```
+
+Para publicar, use **Actions → Release Android APK → Run workflow**, escolha `patch`, `minor` ou `major` e rode a partir da `main`. O workflow incrementa a versão, atualiza os links deste readme, roda TypeScript e lint, gera o projeto Android, compila o APK, commita a versão e publica a release `android-v<versão>` com o APK anexado.
+
+---
+
 ## 🗺️ Roadmap
 
 * Tela de Ranking e histórico de partidas.
