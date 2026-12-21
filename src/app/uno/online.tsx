@@ -176,7 +176,7 @@ export default function UnoOnlineScreen() {
 			<View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-6">
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
-				{room.phase !== 'CONNECTED' ? (
+				{room.phase !== 'CONNECTED' || Boolean(room.abandoned) ? (
 					<RoomGate room={room} gameId="uno" notice={notice} />
 				) : (
 					<ScrollView className="flex-1" showsVerticalScrollIndicator={false}>

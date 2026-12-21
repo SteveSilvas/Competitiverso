@@ -117,6 +117,26 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
                 );
         }
 
+        if (room.abandoned) {
+                const why =
+                        room.abandoned.reason === 'timeout'
+                                ? `${room.abandoned.byName} não voltou em 90 segundos.`
+                                : `${room.abandoned.byName} saiu da partida.`;
+                return (
+                        <GateShell icon="🏳️" title="Partida encerrada por W.O.">
+                                <Text className="text-slate-400 text-xs text-center leading-5">
+                                        {why} A partida de {title} foi encerrada e não dá para continuar de onde parou.
+                                </Text>
+                                <Text className="text-slate-500 text-[11px] text-center leading-4">
+                                        Quem ficou pode começar outra partida na sala.
+                                </Text>
+                                <ParticipantList room={room} />
+                                <PrimaryButton label="Voltar à sala" onPress={room.openRoom} />
+                                <GhostButton label="Sair do jogo" onPress={goHome} />
+                        </GateShell>
+                );
+        }
+
         if (room.gate === 'lobby') {
                 return (
                         <GateShell icon="📶" title="Modo Bluetooth">

@@ -24,6 +24,7 @@ import {
         RECONNECT_GRACE_MS,
         type RoomEnvelope,
         type RoomSnapshot,
+        abandonGame,
         cleanName,
         createSnapshot,
         decodeEnvelope,
@@ -223,8 +224,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 case 'LEAVE_GAME': {
                                         const id = participantForPeer(peerId);
                                         if (!id) return;
-                                        applySnapshot(leaveGame(current, id));
+                                        const next = abandonGame(current, id, 'left');
+                                        applySnapshot(leaveGame(next, id));
                                         broadcastState();
+                                        if (next.abandoned && !current.abandoned) {
+                                                pushToast(`${nameOf(current, id)} saiu da partida — W.O.`);
+                                        }
                                         break;
                                 }
                                 case 'GAME': {
@@ -440,9 +445,14 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                                 graceTimersRef.current.delete(id);
                                                 if (!latest.offline.includes(id)) return;
 
-                                                applySnapshot(withoutParticipant(latest, id));
+                                                const next = abandonGame(latest, id, 'timeout');
+                                                applySnapshot(withoutParticipant(next, id));
                                                 broadcastState();
-                                                pushToast(`${nameOf(latest, id)} saiu da sala`);
+                                                pushToast(
+                                                        next.abandoned
+                                                                ? `${nameOf(latest, id)} não voltou — W.O.`
+                                                                : `${nameOf(latest, id)} saiu da sala`,
+                                                );
                                                 if (latest.participants.length <= 1) setPhase('HOSTING');
                                                 gameDisconnectedRef.current.forEach((handler) => handler());
                                         }, RECONNECT_GRACE_MS);
@@ -679,7 +689,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 if (!current) return;
 
                 if (seatRef.current === 'HOST') {
-                        applySnapshot(leaveGame(current, HOST_ID));
+                        const next = abandonGame(current, HOST_ID, 'left');
+                        applySnapshot(leaveGame(next, HOST_ID));
                         broadcastState();
                         return;
                 }
@@ -743,6 +754,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         gameId: snapshot?.gameId ?? null,
                         entered: snapshot?.entered ?? [],
                         offline: snapshot?.offline ?? [],
+                        abandoned: snapshot?.abandoned ?? null,
                         selfId,
                         nickname,
                         nicknameReady,

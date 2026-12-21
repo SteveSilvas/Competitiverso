@@ -17,6 +17,17 @@ export interface RoomParticipant {
         name: string;
 }
 
+export type RoomAbandonmentReason = 'left' | 'timeout';
+
+/** Partida encerrada por W.O. quando alguém sai ou não volta dentro do prazo. */
+export interface RoomAbandonment {
+        gameId: string;
+        byId: string;
+        byName: string;
+        reason: RoomAbandonmentReason;
+        at: number;
+}
+
 export interface RoomSnapshot {
         code: string;
         /** Jogo que a sala está montando; definido pelo primeiro que entra. */
@@ -26,6 +37,8 @@ export interface RoomSnapshot {
         /** Ids de quem caiu: o assento fica guardado até reconectar ou expirar. */
         offline: string[];
         participants: RoomParticipant[];
+        /** W.O. da partida atual; some quando alguém começa outra partida. */
+        abandoned?: RoomAbandonment | null;
 }
 
 export type RoomEnvelope =
@@ -68,7 +81,7 @@ export function decodeEnvelope(text: string): RoomEnvelope | null {
 }
 
 export function createSnapshot(code: string, host: RoomParticipant): RoomSnapshot {
-        return { code, gameId: null, entered: [], offline: [], participants: [host] };
+        return { code, gameId: null, entered: [], offline: [], participants: [host], abandoned: null };
 }
 
 /** Adiciona o participante ou atualiza o nome de quem voltou (o id é o mesmo). */
@@ -112,14 +125,44 @@ export function enterGame(
         gameId: string,
 ): { snapshot: RoomSnapshot; accepted: boolean } {
         if (snapshot.gameId && snapshot.gameId !== gameId) return { snapshot, accepted: false };
-        if (snapshot.entered.includes(id)) return { snapshot, accepted: true };
-        return { snapshot: { ...snapshot, gameId, entered: [...snapshot.entered, id] }, accepted: true };
+        if (snapshot.entered.includes(id)) {
+                return { snapshot: snapshot.abandoned ? { ...snapshot, abandoned: null } : snapshot, accepted: true };
+        }
+        return {
+                snapshot: { ...snapshot, gameId, entered: [...snapshot.entered, id], abandoned: null },
+                accepted: true,
+        };
 }
 
 export function leaveGame(snapshot: RoomSnapshot, id: string): RoomSnapshot {
         const entered = snapshot.entered.filter((item) => item !== id);
-        // Sala vazia volta a aceitar qualquer jogo.
-        return { ...snapshot, entered, gameId: entered.length === 0 ? null : snapshot.gameId };
+        // Sala vazia volta a aceitar qualquer jogo; sem jogadores, não há W.O. para mostrar.
+        return {
+                ...snapshot,
+                entered,
+                gameId: entered.length === 0 ? null : snapshot.gameId,
+                abandoned: entered.length === 0 ? null : (snapshot.abandoned ?? null),
+        };
+}
+
+/** Marca W.O. só se o participante estava de fato na partida atual. */
+export function abandonGame(
+        snapshot: RoomSnapshot,
+        id: string,
+        reason: RoomAbandonmentReason,
+        now = Date.now(),
+): RoomSnapshot {
+        if (!snapshot.gameId || !snapshot.entered.includes(id) || snapshot.abandoned) return snapshot;
+        return {
+                ...snapshot,
+                abandoned: {
+                        gameId: snapshot.gameId,
+                        byId: id,
+                        byName: nameOf(snapshot, id),
+                        reason,
+                        at: now,
+                },
+        };
 }
 
 export function nameOf(snapshot: RoomSnapshot, id: string): string {

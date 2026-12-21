@@ -120,7 +120,7 @@ export default function VelhaOnlineScreen() {
 			<View className="flex-1 w-full max-w-md self-center px-4 pt-3 pb-5 justify-between">
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
-				{room.phase !== 'CONNECTED' ? (
+				{room.phase !== 'CONNECTED' || Boolean(room.abandoned) ? (
 					<RoomGate room={room} gameId="velha" notice={notice} />
 				) : (
 					<View className="flex-1 w-full items-center justify-between">

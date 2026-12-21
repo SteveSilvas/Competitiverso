@@ -3,7 +3,7 @@ import type { NearbyPeer } from '@/net/nearbyTypes';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useRoom, type ReconnectStatus, type RoomSeat } from './roomContext';
-import type { RoomParticipant } from './roomTypes';
+import type { RoomAbandonment, RoomParticipant } from './roomTypes';
 
 /** O que a tela do jogo precisa saber antes de começar a partida. */
 export type GameGate =
@@ -41,6 +41,8 @@ export interface RoomGameApi {
         entered: string[];
         /** Ids de quem caiu e ainda tem assento guardado. */
         offline: string[];
+        /** W.O. da partida atual; a tela mostra o encerramento no lugar do jogo. */
+        abandoned: RoomAbandonment | null;
         /** A conexão caiu: dá para voltar para a mesma sala e ao mesmo assento. */
         canReconnect: boolean;
         reconnectStatus: ReconnectStatus;
@@ -171,6 +173,7 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                 participants: room.participants,
                 entered: room.entered,
                 offline: room.offline,
+                abandoned: room.abandoned,
                 canReconnect: room.canReconnect,
                 reconnectStatus: room.reconnectStatus,
                 reconnectAttempt: room.reconnectAttempt,

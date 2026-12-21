@@ -1,6 +1,6 @@
 import type { NearbyPeer } from '@/net/nearbyTypes';
 import { createContext, useContext } from 'react';
-import type { RoomParticipant, RoomSnapshot } from './roomTypes';
+import type { RoomAbandonment, RoomParticipant, RoomSnapshot } from './roomTypes';
 
 export type RoomPhase = 'IDLE' | 'HOSTING' | 'SEARCHING' | 'CONNECTING' | 'CONNECTED' | 'ERROR';
 export type RoomSeat = 'HOST' | 'GUEST';
@@ -27,6 +27,8 @@ export interface RoomContextValue {
         entered: string[];
         /** Ids de quem caiu e ainda tem assento guardado. */
         offline: string[];
+        /** W.O. da partida atual; a tela deve sair do jogo quando existir. */
+        abandoned: RoomAbandonment | null;
         selfId: string;
         /** Apelido salvo na sessão do aparelho. */
         nickname: string;

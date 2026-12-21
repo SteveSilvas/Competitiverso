@@ -263,7 +263,7 @@ export default function DominoOnlineScreen() {
 			<View className="flex-1 w-full max-w-3xl self-center px-4 pt-3 pb-5 justify-between">
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
-				{room.phase !== 'CONNECTED' ? (
+				{room.phase !== 'CONNECTED' || Boolean(room.abandoned) ? (
 					<RoomGate room={room} gameId="domino" notice={notice} />
 				) : (
 					<View className="flex-1 w-full justify-between">

@@ -46,6 +46,10 @@ const TROUBLES = [
                 body: 'Todos os participantes da sala precisam entrar no mesmo jogo. Quem ainda não entrou vê o aviso Ir para o jogo na home e no modal da sala.',
         },
         {
+                title: 'Alguém saiu no meio',
+                body: 'A partida é encerrada por W.O. para todos: quem saiu da tela do jogo ou não voltou nos 90 segundos de reconexão não pode continuar. Quem ficou volta à sala e começa outra partida.',
+        },
+        {
                 title: 'A conexão caiu',
                 body: 'O app tenta reconectar sozinho até 3 vezes enquanto o anfitrião guarda seu assento por 90 segundos. Se não conseguir, toque em Reconectar no modal ou na tela do jogo; se o prazo passar, entre de novo com o código.',
         },

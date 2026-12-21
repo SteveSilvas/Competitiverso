@@ -265,7 +265,7 @@ export default function TrancaOnlineScreen() {
                         <View className="flex-1 w-full max-w-md self-center px-4 pt-4 pb-4">
                                 <BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
-                                {room.phase !== 'CONNECTED' ? (
+                                {room.phase !== 'CONNECTED' || Boolean(room.abandoned) ? (
                                         <RoomGate room={room} gameId="tranca" notice={notice} />
                                 ) : (
                                         <>

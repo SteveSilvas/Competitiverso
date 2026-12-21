@@ -210,7 +210,7 @@ export default function PifeOnlineScreen() {
 			<View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-8 justify-between">
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
-				{room.phase !== 'CONNECTED' ? (
+				{room.phase !== 'CONNECTED' || Boolean(room.abandoned) ? (
 					<RoomGate room={room} gameId="pife" notice={notice} />
 				) : (
 					<View className="flex-1 w-full justify-between">

@@ -170,7 +170,7 @@ export default function DamasOnlineScreen() {
 					</View>
 				</View>
 
-				{room.phase !== 'CONNECTED' ? (
+				{room.phase !== 'CONNECTED' || Boolean(room.abandoned) ? (
 					<RoomGate room={room} gameId="damas" notice={notice} />
 				) : (
 					<View className="flex-1 w-full items-center justify-between">
