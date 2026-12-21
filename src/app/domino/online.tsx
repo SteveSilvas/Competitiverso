@@ -1,119 +1,201 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
-import { RoomGate } from '@/components/RoomGate';
 import { DominoHand } from '@/components/DominoHand';
 import { DominoTable } from '@/components/DominoTable';
+import { RoomGate } from '@/components/RoomGate';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
+import { DominoTile, canPlayTile, hasAnyValidMove } from '@/engines/domino/dominoEngine';
 import {
-	DominoState,
-	DominoTile,
-	canPlayTile,
-	createInitialDominoState,
-	drawFromBoneyard,
-	hasAnyValidMove,
-	passTurn,
-	playTile,
-} from '@/engines/domino/dominoEngine';
+	DOMINO_SEATS,
+	DominoMultiState,
+	DominoSeatId,
+	DominoTeam,
+	DominoWinner,
+	createDominoMultiState,
+} from '@/engines/domino/dominoMultiEngine';
 import {
-	DominoView,
+	DominoMessage,
+	DominoMultiView,
 	PROTOCOL_VERSION,
-	applyRemoteDraw,
-	applyRemotePass,
-	applyRemotePlay,
-	buildView,
-	decodeMessage,
-	encodeMessage,
-	personalize,
+	applyRemoteDominoDraw,
+	applyRemoteDominoPass,
+	applyRemoteDominoPlay,
+	buildDominoMultiView,
+	decodeDominoMessage,
+	encodeDominoMessage,
 } from '@/net/dominoProtocol';
 import { useRoomGame } from '@/net/room/useRoomGame';
+import type { RoomParticipant } from '@/net/room/roomTypes';
 import { colors } from '@/theme/colors';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+type SeatMap = Partial<Record<DominoSeatId, string>>;
+
+function seatForParticipant(
+	participants: RoomParticipant[],
+	participantId: string | null,
+): DominoSeatId | null {
+	if (!participantId) return null;
+	const index = participants.findIndex((participant) => participant.id === participantId);
+	return index >= 0 && index < DOMINO_SEATS.length ? DOMINO_SEATS[index] : null;
+}
+
+function buildSeatMap(participants: RoomParticipant[]): SeatMap {
+	const seats: SeatMap = {};
+	participants.slice(0, DOMINO_SEATS.length).forEach((participant, index) => {
+		seats[DOMINO_SEATS[index]] = participant.name;
+	});
+	return seats;
+}
+
+function namesFor(seats: SeatMap, participants: RoomParticipant[]): SeatMap {
+	const names: SeatMap = { ...seats };
+	participants.slice(0, DOMINO_SEATS.length).forEach((participant, index) => {
+		names[DOMINO_SEATS[index]] = participant.name;
+	});
+	return names;
+}
+
 export default function DominoOnlineScreen() {
-	// O host guarda o estado completo; o convidado só recebe a visão dele da mesa.
-	const [game, setGame] = useState<DominoState>(createInitialDominoState);
-	const [remoteView, setRemoteView] = useState<DominoView>(() =>
-		buildView(createInitialDominoState(), 'GUEST')
+	const [game, setGame] = useState<DominoMultiState>(() => createDominoMultiState(2));
+	const [remoteView, setRemoteView] = useState<DominoMultiView>(() =>
+		buildDominoMultiView(createDominoMultiState(2), 'D0', {}),
 	);
+	const [seatNames, setSeatNames] = useState<SeatMap>({});
 	const [pendingTileId, setPendingTileId] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 
 	const gameRef = useRef(game);
+	const seatsRef = useRef<SeatMap>({});
+	const callbacksRef = useRef({
+		handleMessage: (_text: string, _fromId: string | null) => {},
+		onConnected: (_count: number) => {},
+		onResumed: () => {},
+		onDisconnected: () => {},
+	});
 
 	const room = useRoomGame('domino', {
-		onMessage: (text) => handleMessage(text),
-		onConnected: (_peer, seat) => {
-			setNotice(null);
-			// Cada conexão nova começa uma partida nova, e o host manda a primeira visão.
-			if (seat === 'HOST') publish(createInitialDominoState());
-		},
-		onDisconnected: () => {
-			setPendingTileId(null);
-			setNotice('O oponente saiu da partida.');
-		},
+		onMessage: (text, fromId) => callbacksRef.current.handleMessage(text, fromId),
+		onConnected: () => callbacksRef.current.onConnected(room.participants.length),
+		onResumed: () => callbacksRef.current.onResumed(),
+		onDisconnected: () => callbacksRef.current.onDisconnected(),
 	});
 
 	const isHost = room.seat === 'HOST';
-	const view = isHost ? buildView(game, 'HOST') : remoteView;
-	const myTurn = view.turn === room.seat && !view.winner;
-	const opponentName = room.peer?.name ?? 'Oponente';
-	const pendingTile = pendingTileId ? view.hand.find((tile) => tile.id === pendingTileId) ?? null : null;
-	const canPlay = hasAnyValidMove(view.hand, view.leftEnd, view.rightEnd);
+	const mySeat = isHost ? 'D0' : remoteView.mySeat;
+	const view = isHost
+		? buildDominoMultiView(game, mySeat, namesFor(seatNames, room.participants))
+		: remoteView;
+	const myTurn = view.turn === mySeat && !view.winner;
+	const myTeam = view.seats.find((seat) => seat.seat === mySeat)?.team ?? null;
+	const pendingTile = pendingTileId
+		? view.myHand.find((tile) => tile.id === pendingTileId) ?? null
+		: null;
+	const canPlay = hasAnyValidMove(view.myHand, view.leftEnd, view.rightEnd);
+	const turnName = view.seats.find((seat) => seat.seat === view.turn)?.name ?? 'Jogador';
+	const isTeamMode = view.seats.length === 4;
 
-	function publish(next: DominoState) {
-		gameRef.current = next;
-		setGame(next);
-		setPendingTileId(null);
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'VIEW', view: buildView(next, 'GUEST') }));
-	}
+	const publish = useCallback(
+		(next: DominoMultiState) => {
+			gameRef.current = next;
+			setGame(next);
+			setPendingTileId(null);
 
-	function handleMessage(text: string) {
-		const message = decodeMessage(text);
-		if (!message) return;
+			const names = namesFor(seatsRef.current, room.participants);
+			for (const seat of next.seats) {
+				if (seat === 'D0') continue;
+				const participant = room.participants[next.seats.indexOf(seat)];
+				if (!participant) continue;
+				room.sendTo(
+					participant.id,
+					encodeDominoMessage({
+						v: PROTOCOL_VERSION,
+						t: 'VIEW',
+						view: buildDominoMultiView(next, seat, names),
+					}),
+				);
+			}
+		},
+		[room],
+	);
 
-		if (!isHost) {
-			if (message.t === 'VIEW') {
-				setRemoteView(message.view);
+	const publishRef = useRef(publish);
+	useEffect(() => {
+		publishRef.current = publish;
+	});
+
+	useEffect(() => {
+		callbacksRef.current = {
+			handleMessage: (text, fromId) => {
+				const message = decodeDominoMessage(text);
+				if (!message) return;
+
+				if (!isHost) {
+					if (message.t === 'VIEW') {
+						setRemoteView(message.view);
+						setPendingTileId(null);
+					}
+					return;
+				}
+
+				const seat = seatForParticipant(room.participants, fromId);
+				if (!seat) return;
+
+				switch (message.t) {
+					case 'PLAY': {
+						const next = applyRemoteDominoPlay(gameRef.current, seat, message.tileId, message.side);
+						if (next) publishRef.current(next);
+						break;
+					}
+					case 'DRAW': {
+						const next = applyRemoteDominoDraw(gameRef.current, seat);
+						if (next) publishRef.current(next);
+						break;
+					}
+					case 'PASS': {
+						const next = applyRemoteDominoPass(gameRef.current, seat);
+						if (next) publishRef.current(next);
+						break;
+					}
+					case 'RESTART':
+						publishRef.current(createDominoMultiState(room.participants.length));
+						break;
+					default:
+						break;
+				}
+			},
+			onConnected: (count) => {
+				const seats = buildSeatMap(room.participants);
+				seatsRef.current = seats;
+				setSeatNames(seats);
+				setNotice(null);
+				if (isHost) publishRef.current(createDominoMultiState(count));
+			},
+			onResumed: () => {
+				setNotice(null);
+				if (isHost) publishRef.current(gameRef.current);
+			},
+			onDisconnected: () => {
 				setPendingTileId(null);
-			}
-			return;
-		}
+				setNotice('Um jogador saiu da partida.');
+			},
+		};
+	});
 
-		switch (message.t) {
-			case 'PLAY': {
-				const next = applyRemotePlay(gameRef.current, 'GUEST', message.tileId, message.side);
-				if (next) publish(next);
-				break;
-			}
-			case 'DRAW': {
-				const next = applyRemoteDraw(gameRef.current, 'GUEST');
-				if (next) publish(next);
-				break;
-			}
-			case 'PASS': {
-				const next = applyRemotePass(gameRef.current, 'GUEST');
-				if (next) publish(next);
-				break;
-			}
-			case 'RESTART':
-				publish(createInitialDominoState());
-				break;
-			default:
-				break;
-		}
+	function send(message: DominoMessage) {
+		room.send(encodeDominoMessage(message));
 	}
 
 	function playTileAsMe(tile: DominoTile, side: 'LEFT' | 'RIGHT') {
+		setPendingTileId(null);
 		if (isHost) {
-			const next = playTile(gameRef.current, 'PLAYER', tile.id, side);
-			if (next !== gameRef.current) publish(next);
+			const next = applyRemoteDominoPlay(gameRef.current, mySeat, tile.id, side);
+			if (next) publish(next);
 			return;
 		}
-		// O convidado não mexe no estado: pede a jogada e espera a visão do host.
-		setPendingTileId(null);
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'PLAY', tileId: tile.id, side }));
+		send({ v: PROTOCOL_VERSION, t: 'PLAY', tileId: tile.id, side });
 	}
 
 	function handleTilePress(tile: DominoTile) {
@@ -122,7 +204,6 @@ export default function DominoOnlineScreen() {
 		const { canLeft, canRight } = canPlayTile(tile, view.leftEnd, view.rightEnd);
 		if (!canLeft && !canRight) return;
 
-		// Mesa vazia ou encaixe em uma única ponta: joga direto
 		if (view.board.length === 0 || (canLeft && !canRight)) {
 			playTileAsMe(tile, 'LEFT');
 			return;
@@ -131,7 +212,6 @@ export default function DominoOnlineScreen() {
 			playTileAsMe(tile, 'RIGHT');
 			return;
 		}
-		// Encaixa nas duas pontas com valores diferentes: pergunta o lado
 		if (view.leftEnd === view.rightEnd) {
 			playTileAsMe(tile, 'RIGHT');
 			return;
@@ -145,25 +225,38 @@ export default function DominoOnlineScreen() {
 
 		if (isHost) {
 			const next = hasBoneyard
-				? drawFromBoneyard(gameRef.current, 'PLAYER')
-				: passTurn(gameRef.current, 'PLAYER');
-			if (next !== gameRef.current) publish(next);
+				? applyRemoteDominoDraw(gameRef.current, mySeat)
+				: applyRemoteDominoPass(gameRef.current, mySeat);
+			if (next) publish(next);
 			return;
 		}
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: hasBoneyard ? 'DRAW' : 'PASS' }));
+		send({ v: PROTOCOL_VERSION, t: hasBoneyard ? 'DRAW' : 'PASS' });
 	}
 
 	function requestRestart() {
 		setPendingTileId(null);
 		if (isHost) {
-			publish(createInitialDominoState());
+			publish(createDominoMultiState(room.participants.length));
 			return;
 		}
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'RESTART' }));
+		send({ v: PROTOCOL_VERSION, t: 'RESTART' });
 	}
 
-	const lastAction = personalize(view.lastAction, room.seat, opponentName);
-	const winReason = personalize(view.winReason, room.seat, opponentName);
+	function teamName(team: DominoTeam): string {
+		const members = view.seats.filter((seat) => seat.team === team).map((seat) => seat.name);
+		if (team === myTeam) return 'Sua dupla';
+		return `Dupla de ${members.join(' e ')}`;
+	}
+
+	function winnerName(winner: Exclude<DominoWinner, null | 'DRAW'>): string {
+		if (winner === 'A' || winner === 'B') return teamName(winner);
+		return view.seats.find((seat) => seat.seat === winner)?.name ?? 'Jogador';
+	}
+
+	const myWin =
+		view.winner === 'DRAW' || view.winner === null
+			? false
+			: view.winner === mySeat || (isTeamMode && view.winner === myTeam);
 
 	return (
 		<ScreenContainer className="flex-1 bg-space-bg items-center">
@@ -176,23 +269,62 @@ export default function DominoOnlineScreen() {
 					<View className="flex-1 w-full justify-between">
 						<View className="flex-row items-center justify-between mt-2">
 							<View className="bg-space-surface border border-space-border px-3 py-1.5 rounded-xl">
-								<Text className="text-pastel-sky font-bold text-xs">Monte: {view.boneyardCount}</Text>
+								<Text className="text-pastel-sky font-bold text-xs">
+									Monte: {view.boneyardCount}
+								</Text>
 							</View>
 							<View className="bg-space-surface border border-pastel-coral/40 px-3 py-1.5 rounded-xl">
 								<Text className="text-pastel-coral font-bold text-xs">
-									{opponentName}: {view.opponentCount} pedras
+									{isTeamMode ? 'Duplas' : `${view.seats.length} jogadores`}
 								</Text>
 							</View>
 						</View>
 
+						<View className="flex-row flex-wrap gap-2 mt-2">
+							{view.seats.map((seat) => {
+								const active = seat.seat === view.turn && !view.winner;
+								const mine = seat.seat === mySeat;
+								return (
+									<View
+										key={seat.seat}
+										className={`flex-1 min-w-[45%] rounded-xl border px-3 py-2 ${
+											active
+												? 'bg-pastel-peach/15 border-pastel-peach'
+												: 'bg-space-surface border-space-border'
+										}`}
+									>
+										<View className="flex-row items-center justify-between">
+											<Text
+												className={`text-[10px] font-bold ${
+													mine ? 'text-pastel-mint' : 'text-slate-400'
+												}`}
+											>
+												{mine ? 'VOCÊ' : seat.name}
+											</Text>
+											<Text className="text-slate-300 text-xs font-black">
+												{seat.handCount}
+											</Text>
+										</View>
+										<Text className="text-slate-500 text-[10px] font-semibold">
+											{seat.team ? `Dupla ${seat.team}` : 'Individual'}
+										</Text>
+									</View>
+								);
+							})}
+						</View>
+
 						<TurnBanner
 							className="mt-2"
-							color={view.turn === room.seat ? colors.pastelPeach : colors.pastelMint}
-							icon={view.turn === room.seat ? '🁣' : '📶'}
+							color={myTurn ? colors.pastelPeach : colors.pastelMint}
+							icon={myTurn ? '🁣' : '📶'}
 							label={
-								view.winner ? 'Fim de jogo' : myTurn ? 'Sua vez' : `${opponentName} joga`
+								view.winner
+									? 'Fim de jogo'
+									: myTurn
+										? 'Sua vez'
+										: `${turnName} joga`
 							}
-							hint={view.winner ? winReason : lastAction}
+							hint={view.winner ? view.winReason : view.lastAction}
 							kicker={view.winner ? 'FIM DE JOGO' : undefined}
 							muted={Boolean(view.winner) || !myTurn}
 						/>
@@ -209,7 +341,7 @@ export default function DominoOnlineScreen() {
 						<View>
 							<View className="flex-row justify-between items-center mb-3">
 								<Text className="text-slate-300 font-bold text-sm">
-									Suas Pedras ({view.hand.length})
+									Suas Pedras ({view.myHand.length})
 								</Text>
 
 								{!view.winner && myTurn && !canPlay && (
@@ -227,7 +359,7 @@ export default function DominoOnlineScreen() {
 							</View>
 
 							<DominoHand
-								hand={view.hand}
+								hand={view.myHand}
 								leftEnd={view.leftEnd}
 								rightEnd={view.rightEnd}
 								interactive={myTurn}
@@ -237,24 +369,32 @@ export default function DominoOnlineScreen() {
 						</View>
 
 						<Text className="text-slate-400 text-xs text-center mt-2">
-							{room.peer ? `Conectado com ${room.peer.name}` : 'Conectando…'}
-							{myTurn ? ' • sua vez' : ' • aguardando o oponente'}
+							{isTeamMode
+								? `Sua dupla: ${teamName(myTeam ?? 'A')}`
+								: room.peer
+									? `Conectado com ${room.peer.name}`
+									: 'Conectando…'}
+							{myTurn ? ' • sua vez' : ' • aguardando'}
 						</Text>
 					</View>
 				)}
 
 				<VictoryModal
 					visible={Boolean(view.winner)}
-					outcome={view.winner === 'DRAW' ? 'draw' : view.winner === room.seat ? 'win' : 'loss'}
+					outcome={view.winner === 'DRAW' ? 'draw' : myWin ? 'win' : 'loss'}
 					title={
 						view.winner === 'DRAW'
 							? 'Empate'
-							: view.winner === room.seat
-								? 'Você venceu!'
-								: 'O oponente venceu'
+							: myWin
+								? isTeamMode
+									? 'Sua dupla venceu!'
+									: 'Você venceu!'
+								: view.winner
+									? `${winnerName(view.winner)} venceu`
+									: 'Partida encerrada'
 					}
-					subtitle={view.winner === 'DRAW' ? 'Mesa fechada' : 'Alguém bateu primeiro'}
-					detail={winReason}
+					subtitle={view.winner === 'DRAW' ? 'Mesa fechada' : 'Partida encerrada'}
+					detail={view.winReason}
 					onPrimary={requestRestart}
 				/>
 			</View>

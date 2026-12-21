@@ -52,7 +52,7 @@ export const GAME_MODE_OPTIONS: GameModeOption[] = [
                 icon: 'bluetooth-connect',
                 label: 'Bluetooth',
                 title: 'Sala Bluetooth',
-                description: 'Dois celulares por perto: um cria a sala, o outro entra.',
+                description: 'Vários celulares por perto: um cria a sala, os outros entram.',
                 color: colors.pastelLavender,
                 borderClass: 'border-pastel-lavender/40',
                 textClass: 'text-pastel-lavender',

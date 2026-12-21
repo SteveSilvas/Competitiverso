@@ -48,7 +48,7 @@ O estado das partidas (tabuleiro, lances, placar) fica na memória do aplicativo
 
 ## 6. Regras dos jogos
 
-As regras implementadas seguem as versões tradicionais e populares de cada jogo, com adaptações para dois jogadores e para o bot. Onde há mais de uma variante (truco, pife, uno), vale a que está descrita na tela **Ver detalhes** do jogo dentro do app. Os nomes dos jogos são de domínio público ou marcas de terceiros usadas apenas para identificar o jogo; o projeto não tem vínculo com seus titulares.
+As regras implementadas seguem as versões tradicionais e populares de cada jogo, com adaptações para dois jogadores, para a sala de até quatro e para o bot. Onde há mais de uma variante (truco, pife, uno), vale a que está descrita na tela **Ver detalhes** do jogo dentro do app. Os nomes dos jogos são de domínio público ou marcas de terceiros usadas apenas para identificar o jogo; o projeto não tem vínculo com seus titulares.
 
 ## 7. Disponibilidade e garantias
 

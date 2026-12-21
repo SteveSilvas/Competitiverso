@@ -37,7 +37,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Sem peça que sirva, compre no monte; sem monte, passe a vez.',
 			'Quando ninguém tem peça, o jogo fecha e conta-se os pontos da mão.',
 			'Vence quem baixar todas as peças ou, no fechamento, quem tiver menos pontos.',
-			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e cada um vê só a própria mão.',
+			'No app Android, o botão 📶 Online conecta de dois a quatro celulares por Bluetooth; no dominó em dupla, D0+D2 jogam contra D1+D3 e cada um vê só a própria mão.',
 		],
 		links: [{ label: 'Dominó na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Domin%C3%B3' }],
 	},
