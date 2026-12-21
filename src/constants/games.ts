@@ -102,6 +102,18 @@ export const GAMES_CATALOG: GameItem[] = [
 		image: require('../../assets/images/games/pife.png'),
 	},
 	{
+		id: 'tranca',
+		title: 'Tranca',
+		subtitle: 'Canastras, lixo e morto',
+		players: '2 jogadores',
+		accentColor: '#C4B5FD',
+		emoji: '🔒',
+		route: '/tranca',
+		available: true,
+		online: { min: 2, max: 2 },
+		image: require('../../assets/images/games/tranca.png'),
+	},
+	{
 		id: 'truco',
 		title: 'Truco',
 		subtitle: 'Manilhas, vazas e truco valendo',

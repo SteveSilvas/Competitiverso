@@ -1,6 +1,6 @@
 # Termos de Uso — Competitiverso
 
-**Última atualização:** 17 de dezembro de 2026
+**Última atualização:** 20 de dezembro de 2026
 **Contato:** contato@competitiverso.app
 
 Estes termos valem para o aplicativo Competitiverso para Android (APK distribuído nas [Releases](https://github.com/SteveSilvas/Competitiverso/releases)) e para a versão web do mesmo app. Ao instalar ou usar o app, você concorda com o que está aqui. Se não concordar, não use o app.
@@ -9,7 +9,7 @@ Estes termos valem para o aplicativo Competitiverso para Android (APK distribuí
 
 ## 1. O que o Competitiverso é
 
-Um aplicativo gratuito de jogos de tabuleiro e de cartas: ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, truco, uno e 21. Cada jogo roda no próprio aparelho, contra um bot ou com duas pessoas no mesmo celular, e pode ser jogado em dois aparelhos próximos por Bluetooth.
+Um aplicativo gratuito de jogos de tabuleiro e de cartas: ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, tranca, truco, uno e 21. Cada jogo roda no próprio aparelho, contra um bot ou com duas pessoas no mesmo celular, e pode ser jogado em dois aparelhos próximos por Bluetooth.
 
 O app não tem cadastro, login, assinatura, compra dentro do app, anúncio ou rastreamento.
 

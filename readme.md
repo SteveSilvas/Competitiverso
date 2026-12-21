@@ -2,7 +2,7 @@
 
 **Competitiverso** é um app de jogos de tabuleiro e de cartas para celular e navegador. Cada jogo tem as regras em TypeScript puro (as *engines*), separadas da interface, então a mesma partida roda no Android e na web a partir de um único código (o iOS ainda não tem build assinado).
 
-São **dez jogos**, todos com partida contra o bot e com um modo de dois celulares por Bluetooth. Não há cadastro, login, anúncio ou rastreamento: nada sai do aparelho.
+São **onze jogos**, todos com partida contra o bot e com um modo de dois celulares por Bluetooth. Não há cadastro, login, anúncio ou rastreamento: nada sai do aparelho.
 
 ---
 
@@ -35,6 +35,7 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 | Batalha Naval | você contra o bot, frota sorteada | ✅ |
 | Xadrez Blitz | bot (pretas) ou dois jogadores | ✅ |
 | Pife | você contra o bot | ✅ |
+| Tranca | bot ou dois jogadores | ✅ |
 | Truco | você contra o bot | ✅ |
 | Uno | você contra o bot | ✅ |
 | 21 (Blackjack) | você contra o dealer | ✅ |
@@ -47,9 +48,9 @@ O modo de jogo é escolhido num único botão, com ícone e texto, que abre um m
 
 ## ✨ O que o app faz hoje
 
-* **Dez jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
+* **Onze jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
 * **Seletor de modo de jogo** (`src/components/GameModePicker.tsx` + `src/constants/gameModes.ts`): o mesmo botão com ícone e texto, e o mesmo modal de cartões, na home, no topo de cada partida e no lobby Bluetooth. O modo Bluetooth sempre entra pela rota `/<jogo>/online`; os modos locais chegam à tela de partida por `?mode=bot|versus`.
-* **Modo dois celulares por Bluetooth** em todos os jogos: um aparelho é anfitrião, o outro convidado, sem pareamento e sem internet. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, uno, 21 e batalha naval) o convidado recebe só a própria mão ou os próprios navios.
+* **Modo dois celulares por Bluetooth** em todos os jogos: um aparelho é anfitrião, o outro convidado, sem pareamento e sem internet. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, tranca, uno, 21 e batalha naval) o convidado recebe só a própria mão ou os próprios navios.
 * **Layout responsivo**: grade de 2 colunas no celular, 3 no tablet e 4 no desktop, com tabuleiros que se ajustam à tela.
 * **Tema escuro** com a paleta em `src/theme/colors.js` e classes NativeWind/Tailwind.
 * **Sem coleta de dados**: o estado das partidas vive na memória e é descartado ao sair da tela. Detalhes na [Política de Privacidade](src/app/privacidade/index.tsx) e nos [Termos de Uso](TERMOS.md).

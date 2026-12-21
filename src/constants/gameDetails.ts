@@ -109,6 +109,25 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 		],
 		links: [{ label: 'Pife na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Pife' }],
 	},
+	tranca: {
+		about:
+			'A canastra com dois baralhos: cada jogador recebe 11 cartas e tenta baixar sequências do mesmo naipe, pegar o lixo do adversário e bater primeiro. O morto e a tranca dão o tempero da mesa.',
+		rules: [
+			'Cada jogador começa com 11 cartas; os vermelhos 3 saem da mão e valem 100 pontos cada.',
+			'Na sua vez, compre do monte, pegue todo o lixo ou o seu morto.',
+			'Baixe jogos de 3+ cartas seguidas do mesmo naipe, com no máximo 1 curinga (2 ou coringa).',
+			'Acrescente cartas aos seus jogos e descarte uma carta para encerrar a vez.',
+			'7+ cartas formam canastra: limpa vale 200 pontos e com curinga, 100.',
+			'O 3 preto tranca o lixo, e um curinga no topo também fecha a pilha.',
+			'Pegue o morto (11 cartas) depois de baixar a primeira canastra.',
+			'Bata primeiro, com pelo menos uma canastra, para vencer a mão.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e cada um vê só a própria mão.',
+		],
+		links: [
+			{ label: 'Buraco na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Buraco' },
+			{ label: 'Jogos de cartas — Wikilivros', url: 'https://pt.wikibooks.org/wiki/Jogos_de_cartas' },
+		],
+	},
 	truco: {
 		about:
 			'Truco mineiro com baralho de 40 cartas: três cartas na mão, uma vaza por vez e a manilha fixa no 4. Quem fizer duas das três vazas leva a mão e os pontos da aposta.',

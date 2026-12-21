@@ -21,8 +21,6 @@ export interface GameModeOption {
         description: string;
         /** Cor do ícone e do texto do modo. */
         color: string;
-        /** Fundo do ícone grande no modal. */
-        iconClass: string;
         /** Borda do cartão quando o modo está disponível. */
         borderClass: string;
         textClass: string;
@@ -36,7 +34,6 @@ export const GAME_MODE_OPTIONS: GameModeOption[] = [
                 title: 'Contra o bot',
                 description: 'Você joga contra a máquina. Começa na hora, sozinho.',
                 color: colors.pastelMint,
-                iconClass: 'bg-pastel-mint/15',
                 borderClass: 'border-pastel-mint/40',
                 textClass: 'text-pastel-mint',
         },
@@ -47,7 +44,6 @@ export const GAME_MODE_OPTIONS: GameModeOption[] = [
                 title: 'Versus',
                 description: 'Duas pessoas no mesmo aparelho, uma de cada vez.',
                 color: colors.pastelPeach,
-                iconClass: 'bg-pastel-peach/15',
                 borderClass: 'border-pastel-peach/40',
                 textClass: 'text-pastel-peach',
         },
@@ -58,7 +54,6 @@ export const GAME_MODE_OPTIONS: GameModeOption[] = [
                 title: 'Sala Bluetooth',
                 description: 'Dois celulares por perto: um cria a sala, o outro entra.',
                 color: colors.pastelLavender,
-                iconClass: 'bg-pastel-lavender/15',
                 borderClass: 'border-pastel-lavender/40',
                 textClass: 'text-pastel-lavender',
         },
@@ -73,6 +68,7 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
         'batalha-naval': ['bot', 'bluetooth'],
         xadrez: ['bot', 'versus', 'bluetooth'],
         pife: ['bot', 'bluetooth'],
+        tranca: ['bot', 'versus', 'bluetooth'],
         truco: ['bot', 'bluetooth'],
         uno: ['bot', 'bluetooth'],
         'vinte-um': ['bot', 'bluetooth'],
