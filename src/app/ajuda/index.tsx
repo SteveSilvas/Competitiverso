@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 const STEPS = [
         {
                 title: 'Ligue o Bluetooth',
-                body: 'Mantenha o app aberto nos dois celulares. A sala usa Bluetooth direto, então não precisa de internet nem de pareamento.',
+                body: 'Mantenha o app aberto nos celulares. A sala usa Bluetooth direto, então não precisa de internet nem de pareamento.',
         },
         {
                 title: 'Crie a sala',
@@ -20,7 +20,7 @@ const STEPS = [
         },
         {
                 title: 'Adicione mais gente',
-                body: 'O anfitrião mantém a sala aberta e cada novo celular usa o mesmo código. O botão Adicionar membro mostra o passo a passo; o ludo aceita até 4 pessoas e os outros jogos, 2.',
+                body: 'O anfitrião mantém a sala aberta e cada novo celular usa o mesmo código. O botão Adicionar membro mostra o passo a passo; ludo e pife aceitam até 4 pessoas e os outros jogos, 2.',
         },
         {
                 title: 'Escolham o jogo',
@@ -35,7 +35,7 @@ const STEPS = [
 const TROUBLES = [
         {
                 title: 'A sala não aparece',
-                body: 'Confirme o código de 4 dígitos, o Bluetooth ligado e o app aberto nos dois celulares. Na primeira vez, o Android pede permissão de dispositivos próximos e localização; sem elas a busca não funciona.',
+                body: 'Confirme o código de 4 dígitos, o Bluetooth ligado e o app aberto nos celulares. Na primeira vez, o Android pede permissão de dispositivos próximos e localização; sem elas a busca não funciona.',
         },
         {
                 title: 'O modo não aparece',
@@ -68,7 +68,7 @@ export default function AjudaScreen() {
                                 </View>
 
                                 <Text className="text-slate-100 text-2xl font-extrabold text-center mt-4">
-                                        Como jogar com dois celulares
+                                        Como jogar com vários celulares
                                 </Text>
                                 <Text className="text-slate-400 text-xs text-center mt-1">
                                         Sala Bluetooth, sem internet e sem pareamento.

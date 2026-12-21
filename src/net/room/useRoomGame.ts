@@ -44,6 +44,7 @@ export interface RoomGameApi {
         /** Jogo que a sala está montando (pode ser outro). */
         roomGameId: string | null;
         send(text: string): void;
+        sendTo(participantId: string, text: string): void;
         leave(): void;
         leaveGame(): void;
         openRoom(): void;
@@ -163,6 +164,7 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                 maxPlayers: capacity.max,
                 roomGameId: room.gameId,
                 send,
+                sendTo: room.sendGameTo,
                 leave,
                 leaveGame: () => latest.current.leaveGame(),
                 openRoom: room.openModal,

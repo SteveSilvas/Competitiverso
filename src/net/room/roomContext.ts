@@ -62,6 +62,8 @@ export interface RoomContextValue {
         enterGame(gameId: string): void;
         leaveGame(): void;
         sendGame(data: string): void;
+        /** Envia um pacote só para o participante (visão privada de cartas). */
+        sendGameTo(participantId: string, data: string): void;
         onGameMessage(gameId: string, handler: (data: string, fromId: string | null) => void): () => void;
         onGameDisconnected(handler: () => void): () => void;
 }

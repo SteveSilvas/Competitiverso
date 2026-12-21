@@ -84,6 +84,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         const scheduleAutoReconnectRef = useRef<(attempt: number) => void>(() => {});
         /** Últimos pacotes de jogo enviados pelo anfitrião, para reenviar a quem volta. */
         const lastPayloadsRef = useRef<Map<string, string[]>>(new Map());
+        /** Visões privadas por `gameId:participantId`, para reenviar a quem reconecta. */
+        const lastTargetedRef = useRef<Map<string, string[]>>(new Map());
         const graceTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
         const handlersRef = useRef<{
                 host: (peerId: string, envelope: RoomEnvelope) => void;
@@ -160,6 +162,17 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 payloads.forEach((data) => nearby.send(peerId, text(data)).catch(() => {}));
         }, []);
 
+        const replayTargetedTo = useCallback((peerId: string, participantId: string) => {
+                const gameId = snapshotRef.current?.gameId;
+                if (!gameId) return;
+
+                const payloads = lastTargetedRef.current.get(`${gameId}:${participantId}`);
+                if (!payloads?.length) return;
+
+                const text = (data: string) => encodeEnvelope({ t: 'GAME', gameId, data });
+                payloads.forEach((data) => nearby.send(peerId, text(data)).catch(() => {}));
+        }, []);
+
         const clearGrace = useCallback((id: string) => {
                 const timer = graceTimersRef.current.get(id);
                 if (!timer) return;
@@ -185,6 +198,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                         applySnapshot(withParticipant(current, { id: envelope.id, name }));
                                         broadcastState();
                                         replayGameTo(peerId);
+                                        replayTargetedTo(peerId, envelope.id);
                                         pushToast(`${name} ${returning ? 'voltou para a sala' : 'entrou na sala'}`);
                                         break;
                                 }
@@ -223,7 +237,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                         break;
                         }
                 },
-                [applySnapshot, broadcast, broadcastState, clearGrace, deliverGame, participantForPeer, pushToast, replayGameTo, sendTo],
+                [applySnapshot, broadcast, broadcastState, clearGrace, deliverGame, participantForPeer, pushToast, replayGameTo, replayTargetedTo, sendTo],
         );
 
         const guestHandle = useCallback(
@@ -534,6 +548,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         setSelfId(HOST_ID);
                         peerIdsRef.current.clear();
                         lastPayloadsRef.current.clear();
+                        lastTargetedRef.current.clear();
                         setSeat('HOST');
                         setCode(roomCode);
                         setPeers([]);
@@ -620,6 +635,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         graceTimersRef.current.forEach((timer) => clearTimeout(timer));
                         graceTimersRef.current.clear();
                         lastPayloadsRef.current.clear();
+                        lastTargetedRef.current.clear();
                         seatRef.current = null;
                         hostPeerIdRef.current = null;
                         peerIdsRef.current.clear();
@@ -689,6 +705,20 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 if (host) nearby.send(host, envelope).catch(() => {});
         }, []);
 
+        /** Visão privada (mão de cada jogador) vai só para o peer daquele participante. */
+        const sendGameTo = useCallback((participantId: string, data: string) => {
+                const gameId = snapshotRef.current?.gameId;
+                if (!gameId) return;
+
+                const key = `${gameId}:${participantId}`;
+                const history = lastTargetedRef.current.get(key) ?? [];
+                lastTargetedRef.current.set(key, [...history.slice(-3), data]);
+
+                const peerId = peerIdsRef.current.get(participantId);
+                if (!peerId) return;
+                nearby.send(peerId, encodeEnvelope({ t: 'GAME', gameId, data })).catch(() => {});
+        }, []);
+
         const onGameMessage = useCallback((gameId: string, handler: (data: string, fromId: string | null) => void) => {
                 gameHandlersRef.current.set(gameId, handler);
                 return () => {
@@ -740,6 +770,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         enterGame: enterGameAction,
                         leaveGame: leaveGameAction,
                         sendGame,
+                        sendGameTo,
                         onGameMessage,
                         onGameDisconnected,
                 }),
@@ -770,6 +801,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         enterGameAction,
                         leaveGameAction,
                         sendGame,
+                        sendGameTo,
                         onGameMessage,
                         onGameDisconnected,
                 ],

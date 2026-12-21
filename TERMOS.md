@@ -9,7 +9,7 @@ Estes termos valem para o aplicativo Competitiverso para Android (APK distribuí
 
 ## 1. O que o Competitiverso é
 
-Um aplicativo gratuito de jogos de tabuleiro e de cartas: ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, tranca, truco, uno e 21. Cada jogo roda no próprio aparelho, contra um bot ou com duas pessoas no mesmo celular, e pode ser jogado em dois aparelhos próximos por Bluetooth.
+Um aplicativo gratuito de jogos de tabuleiro e de cartas: ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, tranca, truco, uno e 21. Cada jogo roda no próprio aparelho, contra um bot ou com duas pessoas no mesmo celular, e pode ser jogado em até quatro aparelhos próximos por Bluetooth.
 
 O app não tem cadastro, login, assinatura, compra dentro do app, anúncio ou rastreamento.
 
@@ -29,7 +29,7 @@ Você pode usar o app para jogar, quantas vezes quiser, inclusive com outras pes
 
 O código é livre: você pode estudar, alterar e publicar a sua própria versão, desde que mantenha o aviso de licença e não use a marca do projeto para identificar a sua versão.
 
-## 4. Modo dois celulares (Bluetooth)
+## 4. Modo sala Bluetooth (até 4 celulares)
 
 O modo online do app conecta os aparelhos da sala diretamente, sem servidor e sem internet, usando o Google Nearby Connections:
 
@@ -52,7 +52,7 @@ As regras implementadas seguem as versões tradicionais e populares de cada jogo
 
 ## 7. Disponibilidade e garantias
 
-O app é fornecido **como está**, sem garantia de funcionamento ininterrupto ou livre de erros. Não garantimos que uma partida em andamento seja preservada: fechar o app, trocar de tela ou perder a conexão Bluetooth encerra a partida. Correções e versões novas são publicadas quando possível, sem prazo definido.
+O app é fornecido **como está**, sem garantia de funcionamento ininterrupto ou livre de erros. Não garantimos que uma partida em andamento seja preservada: fechar o app ou trocar de tela encerra a partida, e falhas de Bluetooth podem interrompê-la; quando possível, a sala tenta reconectar e guarda o assento por 90 segundos. Correções e versões novas são publicadas quando possível, sem prazo definido.
 
 ## 8. Limitação de responsabilidade
 

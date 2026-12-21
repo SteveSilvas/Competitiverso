@@ -301,7 +301,7 @@ export default function HomeScreen() {
 						accessibilityRole="button"
 						className="py-1 active:opacity-60"
 					>
-						<Text className="text-slate-500 text-xs font-semibold">Como jogar com dois celulares</Text>
+						<Text className="text-slate-500 text-xs font-semibold">Como jogar com vários celulares</Text>
 					</Pressable>
 					<Pressable
 						onPress={() => router.push('/privacidade')}
