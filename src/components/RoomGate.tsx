@@ -1,5 +1,6 @@
 import { GAMES_CATALOG } from '@/constants/games';
 import type { RoomGameApi } from '@/net/room/useRoomGame';
+import { AUTO_RECONNECT_ATTEMPTS } from '@/net/room/roomTypes';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -97,9 +98,18 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
                 return (
                         <GateShell icon="📴" title="A conexão caiu">
                                 <Text className="text-slate-400 text-xs text-center leading-5">
-                                        {room.title} guarda o seu assento por 90 segundos. Toque em Reconectar para voltar para a
-                                        partida de onde parou.
+                                        {room.title} guarda o seu assento por 90 segundos.
                                 </Text>
+                                {room.reconnectStatus === 'trying' && (
+                                        <Text className="text-pastel-lavender text-xs font-bold">
+                                                Tentando reconectar… ({room.reconnectAttempt}/{AUTO_RECONNECT_ATTEMPTS})
+                                        </Text>
+                                )}
+                                {room.reconnectStatus === 'failed' && (
+                                        <Text className="text-pastel-coral text-xs font-bold">
+                                                Não foi possível reconectar automaticamente. Toque em Reconectar.
+                                        </Text>
+                                )}
                                 <ParticipantList room={room} />
                                 <PrimaryButton label="Reconectar" onPress={room.reconnect} />
                                 <GhostButton label="Sair do jogo" onPress={goHome} />

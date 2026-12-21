@@ -2,7 +2,7 @@ import { GAMES_CATALOG } from '@/constants/games';
 import type { NearbyPeer } from '@/net/nearbyTypes';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useRoom, type RoomSeat } from './roomContext';
+import { useRoom, type ReconnectStatus, type RoomSeat } from './roomContext';
 import type { RoomParticipant } from './roomTypes';
 
 /** O que a tela do jogo precisa saber antes de começar a partida. */
@@ -36,6 +36,8 @@ export interface RoomGameApi {
         offline: string[];
         /** A conexão caiu: dá para voltar para a mesma sala e ao mesmo assento. */
         canReconnect: boolean;
+        reconnectStatus: ReconnectStatus;
+        reconnectAttempt: number;
         reconnect(): void;
         minPlayers: number;
         maxPlayers: number;
@@ -154,6 +156,8 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                 entered: room.entered,
                 offline: room.offline,
                 canReconnect: room.canReconnect,
+                reconnectStatus: room.reconnectStatus,
+                reconnectAttempt: room.reconnectAttempt,
                 reconnect: room.reconnect,
                 minPlayers: capacity.min,
                 maxPlayers: capacity.max,

@@ -1,5 +1,6 @@
 import { useWaitingGame } from '@/components/RoomGameBanner';
 import { useRoom } from '@/net/room/roomContext';
+import { AUTO_RECONNECT_ATTEMPTS } from '@/net/room/roomTypes';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -16,7 +17,7 @@ export function RoomModal() {
 	const waitingGame = useWaitingGame();
 	const inRoom = room.phase === 'HOSTING' || room.phase === 'CONNECTED';
 	const searching = room.phase === 'SEARCHING' || room.phase === 'CONNECTING';
-	const reconnecting = room.canReconnect && !inRoom && !searching;
+	const reconnecting = room.canReconnect && !inRoom;
 
 	return (
 		<Modal visible={room.modalOpen} transparent animationType="fade" onRequestClose={room.closeModal}>
@@ -76,6 +77,16 @@ export function RoomModal() {
 									<Text className="text-slate-400 text-[11px] mt-1 leading-4">
 										{room.title} · código {room.code}. Seu assento fica guardado por 90 segundos.
 									</Text>
+									{room.reconnectStatus === 'trying' && (
+										<Text className="text-pastel-lavender text-[11px] font-bold mt-1">
+											Tentando reconectar… ({room.reconnectAttempt}/{AUTO_RECONNECT_ATTEMPTS})
+										</Text>
+									)}
+									{room.reconnectStatus === 'failed' && (
+										<Text className="text-pastel-coral text-[11px] font-bold mt-1">
+											Não foi possível reconectar automaticamente.
+										</Text>
+									)}
 								</View>
 
 								<Pressable

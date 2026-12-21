@@ -6,8 +6,18 @@ import type { NearbyPeer } from '@/net/nearbyTypes';
 import { readSession, writeSession } from '@/storage/session';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { RoomContext, type RoomContextValue, type RoomPhase, type RoomSeat, type RoomToast } from './roomContext';
 import {
+        RoomContext,
+        type ReconnectStatus,
+        type RoomContextValue,
+        type RoomPhase,
+        type RoomSeat,
+        type RoomToast,
+} from './roomContext';
+import {
+        AUTO_RECONNECT_ATTEMPTS,
+        AUTO_RECONNECT_DELAY_MS,
+        AUTO_RECONNECT_SCAN_MS,
         DEFAULT_HOST_NAME,
         HOST_ID,
         MAX_NAME_LENGTH,
@@ -49,6 +59,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         const [nicknameReady, setNicknameReady] = useState(false);
         const [nicknameAsked, setNicknameAsked] = useState(false);
         const [canReconnect, setCanReconnect] = useState(false);
+        const [reconnectStatus, setReconnectStatus] = useState<ReconnectStatus>('idle');
+        const [reconnectAttempt, setReconnectAttempt] = useState(0);
 
         const seatRef = useRef<RoomSeat | null>(null);
         /** Ignora o `onDisconnected` de quem saiu de propósito. */
@@ -65,6 +77,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         const canReconnectRef = useRef(false);
         /** Liga sozinho quando a sala procurada é a que caiu. */
         const autoConnectRef = useRef(false);
+        const autoReconnectRef = useRef(false);
+        const reconnectAttemptRef = useRef(0);
+        const reconnectDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+        const reconnectScanTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+        const scheduleAutoReconnectRef = useRef<(attempt: number) => void>(() => {});
         /** Últimos pacotes de jogo enviados pelo anfitrião, para reenviar a quem volta. */
         const lastPayloadsRef = useRef<Map<string, string[]>>(new Map());
         const graceTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -83,6 +100,25 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 snapshotRef.current = next;
                 setSnapshot(next);
         }, []);
+
+        const clearReconnectTimers = useCallback(() => {
+                if (reconnectDelayTimerRef.current) {
+                        clearTimeout(reconnectDelayTimerRef.current);
+                        reconnectDelayTimerRef.current = null;
+                }
+                if (reconnectScanTimerRef.current) {
+                        clearTimeout(reconnectScanTimerRef.current);
+                        reconnectScanTimerRef.current = null;
+                }
+        }, []);
+
+        const resetReconnectState = useCallback(() => {
+                clearReconnectTimers();
+                autoReconnectRef.current = false;
+                reconnectAttemptRef.current = 0;
+                setReconnectAttempt(0);
+                setReconnectStatus('idle');
+        }, [clearReconnectTimers]);
 
         const participantForPeer = useCallback((peerId: string): string | null => {
                 for (const [id, mapped] of peerIdsRef.current.entries()) {
@@ -198,6 +234,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                         setPhase('CONNECTED');
                                         setCanReconnect(false);
                                         canReconnectRef.current = false;
+                                        resetReconnectState();
                                         setError(null);
                                         break;
                                 case 'TOAST':
@@ -210,8 +247,98 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                         break;
                         }
                 },
-                [applySnapshot, deliverGame, pushToast],
+                [applySnapshot, deliverGame, pushToast, resetReconnectState],
         );
+
+        const prepare = useCallback(async () => {
+                setError(null);
+                if (!nearby.supported) {
+                        setError('Jogar por Bluetooth só funciona no app Android.');
+                        return false;
+                }
+                if (!(await nearby.requestPermissions())) {
+                        setError('Permissões de Bluetooth e localização são necessárias.');
+                        return false;
+                }
+                if (!(await nearby.isAvailable())) {
+                        setError('Google Play Services não está disponível neste aparelho.');
+                        return false;
+                }
+                return true;
+        }, []);
+
+        /**
+         * Tenta voltar sozinho à sala que caiu. Cada tentativa procura o código,
+         * conecta no primeiro anúncio encontrado e desiste após alguns segundos.
+         */
+        const scheduleAutoReconnect = useCallback(
+                (attempt: number) => {
+                        if (leavingRef.current || seatRef.current !== 'GUEST' || !codeRef.current) return;
+
+                        if (attempt > AUTO_RECONNECT_ATTEMPTS) {
+                                autoReconnectRef.current = false;
+                                reconnectAttemptRef.current = AUTO_RECONNECT_ATTEMPTS;
+                                setReconnectAttempt(AUTO_RECONNECT_ATTEMPTS);
+                                setReconnectStatus('failed');
+                                setError('Não foi possível reconectar automaticamente. Toque em Reconectar.');
+                                pushToast('Não foi possível reconectar automaticamente. Abra a sala para tentar de novo.');
+                                return;
+                        }
+
+                        reconnectAttemptRef.current = attempt;
+                        setReconnectAttempt(attempt);
+                        setReconnectStatus('trying');
+                        setError(`Tentando reconectar… (${attempt}/${AUTO_RECONNECT_ATTEMPTS})`);
+
+                        if (reconnectDelayTimerRef.current) clearTimeout(reconnectDelayTimerRef.current);
+                        reconnectDelayTimerRef.current = setTimeout(async () => {
+                                reconnectDelayTimerRef.current = null;
+                                if (leavingRef.current || seatRef.current !== 'GUEST' || !codeRef.current) return;
+                                if (!(await prepare())) {
+                                        autoReconnectRef.current = false;
+                                        reconnectAttemptRef.current = AUTO_RECONNECT_ATTEMPTS;
+                                        setReconnectAttempt(AUTO_RECONNECT_ATTEMPTS);
+                                        setReconnectStatus('failed');
+                                        return;
+                                }
+                                if (leavingRef.current || seatRef.current !== 'GUEST' || !codeRef.current) return;
+
+                                autoConnectRef.current = true;
+                                autoReconnectRef.current = true;
+                                setReconnectStatus('trying');
+                                setError(`Tentando reconectar… (${attempt}/${AUTO_RECONNECT_ATTEMPTS})`);
+                                setPhase('SEARCHING');
+
+                                if (reconnectScanTimerRef.current) clearTimeout(reconnectScanTimerRef.current);
+                                reconnectScanTimerRef.current = setTimeout(() => {
+                                        reconnectScanTimerRef.current = null;
+                                        if (leavingRef.current || seatRef.current !== 'GUEST') return;
+                                        autoConnectRef.current = false;
+                                        nearby.stop().catch(() => {});
+                                        setPhase('IDLE');
+                                        scheduleAutoReconnectRef.current(attempt + 1);
+                                }, AUTO_RECONNECT_SCAN_MS);
+
+                                try {
+                                        await nearby.stop().catch(() => {});
+                                        await nearby.discover(serviceName(codeRef.current));
+                                } catch {
+                                        if (reconnectScanTimerRef.current) {
+                                                clearTimeout(reconnectScanTimerRef.current);
+                                                reconnectScanTimerRef.current = null;
+                                        }
+                                        autoConnectRef.current = false;
+                                        setPhase('IDLE');
+                                        scheduleAutoReconnectRef.current(attempt + 1);
+                                }
+                        }, attempt === 1 ? 0 : AUTO_RECONNECT_DELAY_MS);
+                },
+                [prepare, pushToast],
+        );
+
+        useEffect(() => {
+                scheduleAutoReconnectRef.current = scheduleAutoReconnect;
+        }, [scheduleAutoReconnect]);
 
         useEffect(() => {
                 handlersRef.current = { host: hostHandle, guest: guestHandle };
@@ -244,10 +371,19 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         onPeerFound: (found) => {
                                 if (autoConnectRef.current) {
                                         autoConnectRef.current = false;
+                                        if (reconnectScanTimerRef.current) {
+                                                clearTimeout(reconnectScanTimerRef.current);
+                                                reconnectScanTimerRef.current = null;
+                                        }
                                         setPhase('CONNECTING');
                                         nearby.connect(found.peerId).catch(() => {
-                                                setError('A reconexão falhou. Tente novamente.');
                                                 setPhase('IDLE');
+                                                if (autoReconnectRef.current) {
+                                                        setError('A reconexão falhou. Tentando de novo…');
+                                                        scheduleAutoReconnectRef.current(reconnectAttemptRef.current + 1);
+                                                } else {
+                                                        setError('A conexão falhou. Tente novamente.');
+                                                }
                                         });
                                         return;
                                 }
@@ -261,6 +397,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 setPhase('CONNECTED');
                                 setPeers([]);
                                 if (seatRef.current === 'GUEST') {
+                                        resetReconnectState();
                                         hostPeerIdRef.current = peer.peerId;
                                         sendTo(peer.peerId, {
                                                 t: 'HELLO',
@@ -299,12 +436,16 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                         return;
                                 }
 
-                                // Convidado: mantém a sala na memória para tentar voltar.
+                                // Convidado: mantém a sala na memória e tenta voltar sozinho.
                                 hostPeerIdRef.current = null;
+                                resetReconnectState();
                                 canReconnectRef.current = true;
                                 setCanReconnect(true);
                                 setPhase('IDLE');
-                                setError('A conexão caiu. Toque em Reconectar para voltar para a sala.');
+                                setReconnectStatus('trying');
+                                setError('A conexão caiu. Tentando reconectar…');
+                                pushToast('Conexão caiu — tentando reconectar…');
+                                scheduleAutoReconnectRef.current(1);
                                 gameDisconnectedRef.current.forEach((handler) => handler());
                         },
                         onText: (peerId, text) => {
@@ -320,14 +461,15 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         nearby.stop();
                         nearby.disconnect();
                 };
-        }, [applySnapshot, broadcastState, participantForPeer, pushToast, sendTo]);
+        }, [applySnapshot, broadcastState, participantForPeer, pushToast, resetReconnectState, sendTo]);
 
         useEffect(
                 () => () => {
                         graceTimersRef.current.forEach((timer) => clearTimeout(timer));
                         graceTimersRef.current.clear();
+                        clearReconnectTimers();
                 },
-                [],
+                [clearReconnectTimers],
         );
 
         const skipNicknamePrompt = useCallback(() => {
@@ -374,23 +516,6 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 writeSession({ nickname: '', nicknameAsked: true });
         }, [setNickname]);
 
-        const prepare = useCallback(async () => {
-                setError(null);
-                if (!nearby.supported) {
-                        setError('Jogar por Bluetooth só funciona no app Android.');
-                        return false;
-                }
-                if (!(await nearby.requestPermissions())) {
-                        setError('Permissões de Bluetooth e localização são necessárias.');
-                        return false;
-                }
-                if (!(await nearby.isAvailable())) {
-                        setError('Google Play Services não está disponível neste aparelho.');
-                        return false;
-                }
-                return true;
-        }, []);
-
         const createRoom = useCallback(
                 async (customCode?: string) => {
                         if (!(await prepare())) {
@@ -402,6 +527,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         autoConnectRef.current = false;
                         canReconnectRef.current = false;
                         setCanReconnect(false);
+                        resetReconnectState();
                         seatRef.current = 'HOST';
                         selfIdRef.current = HOST_ID;
                         codeRef.current = roomCode;
@@ -425,7 +551,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 setPhase('ERROR');
                         }
                 },
-                [applySnapshot, prepare],
+                [applySnapshot, prepare, resetReconnectState],
         );
 
         const joinRoom = useCallback(
@@ -439,6 +565,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         autoConnectRef.current = false;
                         canReconnectRef.current = false;
                         setCanReconnect(false);
+                        resetReconnectState();
                         seatRef.current = 'GUEST';
                         const guestId = `guest-${Math.random().toString(36).slice(2, 8)}`;
                         selfIdRef.current = guestId;
@@ -457,7 +584,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 setPhase('ERROR');
                         }
                 },
-                [applySnapshot, prepare],
+                [applySnapshot, prepare, resetReconnectState],
         );
 
         const connectTo = useCallback(async (peer: NearbyPeer) => {
@@ -471,25 +598,16 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 }
         }, []);
 
-        /** Volta para a sala que caiu usando o mesmo id, então o assento é o mesmo. */
+        /** Reinicia a sequência automática; o assento guardado continua o mesmo. */
         const reconnect = useCallback(async () => {
                 if (seatRef.current !== 'GUEST' || !codeRef.current) return;
-                if (!(await prepare())) {
-                        setPhase('IDLE');
-                        return;
-                }
 
-                autoConnectRef.current = true;
-                setPhase('SEARCHING');
-                try {
-                        await nearby.stop().catch(() => {});
-                        await nearby.discover(serviceName(codeRef.current));
-                } catch {
-                        autoConnectRef.current = false;
-                        setError('Não foi possível procurar a sala. Verifique o Bluetooth.');
-                        setPhase('IDLE');
-                }
-        }, [prepare]);
+                resetReconnectState();
+                canReconnectRef.current = true;
+                setCanReconnect(true);
+                setPhase('IDLE');
+                scheduleAutoReconnectRef.current(1);
+        }, [resetReconnectState]);
 
         const leaveRoom = useCallback(async () => {
                 leavingRef.current = true;
@@ -512,9 +630,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         setPeers([]);
                         setError(null);
                         setCanReconnect(false);
+                        resetReconnectState();
                         applySnapshot(null);
                 }
-        }, [applySnapshot]);
+        }, [applySnapshot, resetReconnectState]);
 
         const enterGameAction = useCallback(
                 (gameId: string) => {
@@ -602,6 +721,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         peers,
                         error,
                         canReconnect,
+                        reconnectStatus,
+                        reconnectAttempt,
                         toasts,
                         modalOpen,
                         supported: nearby.supported,
@@ -634,6 +755,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         peers,
                         error,
                         canReconnect,
+                        reconnectStatus,
+                        reconnectAttempt,
                         toasts,
                         modalOpen,
                         setNickname,

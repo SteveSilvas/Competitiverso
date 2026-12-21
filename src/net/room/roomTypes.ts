@@ -5,6 +5,11 @@ export const HOST_ID = 'host';
 export const DEFAULT_HOST_NAME = 'Anfitrião';
 /** Quanto tempo o assento de quem caiu fica guardado esperando reconexão. */
 export const RECONNECT_GRACE_MS = 90_000;
+
+/** Tentativas automáticas antes de pedir o toque em Reconectar. */
+export const AUTO_RECONNECT_ATTEMPTS = 3;
+export const AUTO_RECONNECT_DELAY_MS = 2_500;
+export const AUTO_RECONNECT_SCAN_MS = 6_000;
 export const MAX_NAME_LENGTH = 24;
 
 export interface RoomParticipant {

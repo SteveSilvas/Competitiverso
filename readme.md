@@ -178,6 +178,8 @@ O `Dockerfile` roda `npx expo export -p web` e serve o resultado com Nginx, com 
 
 Dentro do app, o modal da sala tem o link **Como funciona**, que abre `/ajuda` com este passo a passo; a home repete o link no rodapé.
 
+Se a conexão cair, o app tenta reconectar sozinho até 3 vezes e mostra o estado da tentativa; se não conseguir, resta o botão **Reconectar**.
+
 Detalhes de implementação e armadilhas ficam no [AGENTS.md](AGENTS.md).
 
 ---

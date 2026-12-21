@@ -4,6 +4,7 @@ import type { RoomParticipant, RoomSnapshot } from './roomTypes';
 
 export type RoomPhase = 'IDLE' | 'HOSTING' | 'SEARCHING' | 'CONNECTING' | 'CONNECTED' | 'ERROR';
 export type RoomSeat = 'HOST' | 'GUEST';
+export type ReconnectStatus = 'idle' | 'trying' | 'failed';
 
 export interface RoomToast {
         id: number;
@@ -39,6 +40,9 @@ export interface RoomContextValue {
         error: string | null;
         /** Dá para tentar voltar para a sala que caiu. */
         canReconnect: boolean;
+        /** Estado da tentativa automática de reconexão. */
+        reconnectStatus: ReconnectStatus;
+        reconnectAttempt: number;
         toasts: RoomToast[];
         modalOpen: boolean;
         supported: boolean;

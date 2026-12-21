@@ -20,6 +20,7 @@ import { GameMode, supportsMode } from '@/constants/gameModes';
 import { setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { useRoom } from '@/net/room/roomContext';
+import { AUTO_RECONNECT_ATTEMPTS } from '@/net/room/roomTypes';
 
 const LOGO_SOURCE = require('../../assets/images/logo.png');
 
@@ -223,7 +224,9 @@ export default function HomeScreen() {
 						{gameMode === 'bluetooth'
 							? inRoom
 								? `Sala ${room.code} com ${room.participants.length} participante(s). Toque em um jogo para começar.`
-								: 'Crie ou entre numa sala para jogar cada um no seu celular.'
+								: room.canReconnect
+									? 'A conexão caiu. Tentando voltar para a sala.'
+									: 'Crie ou entre numa sala para jogar cada um no seu celular.'
 							: gameMode === 'versus'
 								? 'Vale para os jogos com dois jogadores no mesmo aparelho; nos outros abre contra o bot.'
 								: 'Vale para todos os jogos do catálogo.'}
@@ -236,6 +239,28 @@ export default function HomeScreen() {
 								<Text className="text-slate-100 text-xs font-extrabold">Sala {room.code}</Text>
 								<Text className="text-slate-400 text-[10px] mt-0.5">
 									{room.participants.map((participant) => participant.name).join(' · ')}
+								</Text>
+							</View>
+							<Pressable
+								onPress={room.openModal}
+								accessibilityRole="button"
+								className="bg-space-bg border border-space-border px-3 py-1.5 rounded-lg active:opacity-75"
+							>
+								<Text className="text-slate-200 text-[10px] font-bold">Abrir sala</Text>
+							</Pressable>
+						</View>
+					)}
+					{gameMode === 'bluetooth' && !inRoom && room.canReconnect && (
+						<View className="mt-2 flex-row items-center gap-2 bg-space-surface border border-pastel-coral/40 rounded-xl px-3 py-2.5">
+							<Text className="text-pastel-coral text-sm">📴</Text>
+							<View className="flex-1">
+								<Text className="text-slate-100 text-xs font-extrabold">Conexão caiu</Text>
+								<Text className="text-slate-400 text-[10px] mt-0.5">
+									{room.reconnectStatus === 'trying'
+										? `Tentando reconectar… (${room.reconnectAttempt}/${AUTO_RECONNECT_ATTEMPTS})`
+										: room.reconnectStatus === 'failed'
+											? 'Não foi possível reconectar automaticamente.'
+											: 'Tentando voltar para a sala…'}
 								</Text>
 							</View>
 							<Pressable

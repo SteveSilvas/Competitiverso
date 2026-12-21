@@ -47,7 +47,7 @@ const TROUBLES = [
         },
         {
                 title: 'A conexão caiu',
-                body: 'O anfitrião guarda seu assento por 90 segundos. Toque em Reconectar no modal ou na tela do jogo; se o prazo passar, entre de novo com o código.',
+                body: 'O app tenta reconectar sozinho até 3 vezes enquanto o anfitrião guarda seu assento por 90 segundos. Se não conseguir, toque em Reconectar no modal ou na tela do jogo; se o prazo passar, entre de novo com o código.',
         },
 ];
 
