@@ -130,14 +130,14 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 	},
 	truco: {
 		about:
-			'Truco mineiro com baralho de 40 cartas: três cartas na mão, uma vaza por vez e a manilha fixa no 4. Quem fizer duas das três vazas leva a mão e os pontos da aposta.',
+			'Truco mineiro com baralho de 40 cartas: três cartas na mão, uma vaza por vez e a manilha fixa no 4. Quem fizer duas das três vazas leva a mão e os pontos da aposta. No quartetos, T0+T2 jogam contra T1+T3.',
 		rules: [
 			'Cada mão distribui três cartas e vale 1 ponto.',
 			'A manilha é o 4, na ordem paus, copas, espadas e ouros.',
 			'Vence a vaza a carta mais forte na mesa; duas vazas ganham a mão.',
 			'Pedir truco sobe a aposta para 3, 6, 9 ou 12 — o adversário aceita ou corre.',
 			'A partida vai até 12 pontos.',
-			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e cada um vê só a própria mão.',
+			'No app Android, o botão 📶 Online conecta dois ou quatro celulares por Bluetooth; no quartetos, T0+T2 jogam contra T1+T3 e cada um vê só a própria mão.',
 		],
 		links: [
 			{ label: 'Truco na Wikipédia', url: 'https://pt.wikipedia.org/wiki/Truco' },

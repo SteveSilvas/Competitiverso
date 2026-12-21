@@ -11,7 +11,7 @@ export interface GameItem {
 	available: boolean;
 	/** Quantos participantes a sala precisa ter para jogar no modo Bluetooth. */
 	/** min/max de jogadores no modo sala. */
-	online: { min: number; max: number };
+	online: { min: number; max: number; validCounts?: number[] };
 	/** Arte do card na home; sem ela o card usa o emoji sobre o fundo do accentColor. */
 	image?: ImageSource;
 }
@@ -117,12 +117,12 @@ export const GAMES_CATALOG: GameItem[] = [
 		id: 'truco',
 		title: 'Truco',
 		subtitle: 'Manilhas, vazas e truco valendo',
-		players: '2 jogadores',
+		players: '2 ou 4 na sala',
 		accentColor: '#F9A8D4',
 		emoji: '🎴',
 		route: '/truco',
 		available: true,
-		online: { min: 2, max: 2 },
+		online: { min: 2, max: 4, validCounts: [2, 4] },
 		image: require('../../assets/images/games/truco.png'),
 	},
 	{

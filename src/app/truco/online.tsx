@@ -1,149 +1,260 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
 import { RoomGate } from '@/components/RoomGate';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { TrucoHand, TrucoTable } from '@/components/TrucoTable';
+import { TrucoHand, TrucoMultiTable } from '@/components/TrucoTable';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
-import { TrucoCard, TrucoState, createInitialTrucoState } from '@/engines/truco/trucoEngine';
+import { TrucoCard } from '@/engines/truco/trucoEngine';
 import {
+	TRUCO_SEATS,
+	TrucoMultiState,
+	TrucoSeatId,
+	TrucoTeam,
+	TrucoMultiWinner,
+	createTrucoMultiState,
+	trucoTeamForSeat,
+} from '@/engines/truco/trucoMultiEngine';
+import {
+	TrucoMessage,
+	TrucoMultiView,
 	PROTOCOL_VERSION,
-	TrucoView,
-	applyRemoteAnswer,
-	applyRemoteNextHand,
-	applyRemotePlay,
-	applyRemoteTruco,
-	buildView,
-	decodeMessage,
-	encodeMessage,
+	applyRemoteTrucoAnswer,
+	applyRemoteTrucoCall,
+	applyRemoteTrucoNextHand,
+	applyRemoteTrucoPlay,
+	buildTrucoMultiView,
+	decodeTrucoMessage,
+	encodeTrucoMessage,
 } from '@/net/trucoProtocol';
-import { personalize } from '@/net/seatText';
 import { useRoomGame } from '@/net/room/useRoomGame';
+import type { RoomParticipant } from '@/net/room/roomTypes';
 import { colors } from '@/theme/colors';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+type SeatMap = Partial<Record<TrucoSeatId, string>>;
+
+function seatForParticipant(participants: RoomParticipant[], participantId: string | null): TrucoSeatId | null {
+	if (!participantId) return null;
+	const index = participants.findIndex((participant) => participant.id === participantId);
+	return index >= 0 && index < TRUCO_SEATS.length ? TRUCO_SEATS[index] : null;
+}
+
+function buildSeatMap(participants: RoomParticipant[]): SeatMap {
+	const seats: SeatMap = {};
+	participants.slice(0, TRUCO_SEATS.length).forEach((participant, index) => {
+		seats[TRUCO_SEATS[index]] = participant.name;
+	});
+	return seats;
+}
+
+function namesFor(seats: SeatMap, participants: RoomParticipant[]): SeatMap {
+	const names: SeatMap = { ...seats };
+	participants.slice(0, TRUCO_SEATS.length).forEach((participant, index) => {
+		names[TRUCO_SEATS[index]] = participant.name;
+	});
+	return names;
+}
+
 export default function TrucoOnlineScreen() {
-	// O host guarda o estado completo; o convidado só recebe a visão dele da mesa.
-	const [game, setGame] = useState<TrucoState>(createInitialTrucoState);
-	const [remoteView, setRemoteView] = useState<TrucoView>(() => buildView(createInitialTrucoState(), 'GUEST'));
+	const [game, setGame] = useState<TrucoMultiState>(() => createTrucoMultiState(2));
+	const [remoteView, setRemoteView] = useState<TrucoMultiView>(() =>
+		buildTrucoMultiView(createTrucoMultiState(2), 'T0', {}),
+	);
+	const [seatNames, setSeatNames] = useState<SeatMap>({});
 	const [notice, setNotice] = useState<string | null>(null);
 
 	const gameRef = useRef(game);
+	const seatsRef = useRef<SeatMap>({});
+	const callbacksRef = useRef({
+		handleMessage: (_text: string, _fromId: string | null) => {},
+		onConnected: (_count: number) => {},
+		onResumed: () => {},
+		onDisconnected: () => {},
+	});
 
 	const room = useRoomGame('truco', {
-		onMessage: (text) => handleMessage(text),
-		onConnected: (_peer, seat) => {
-			setNotice(null);
-			// Cada conexão nova começa uma partida nova, e o host manda a primeira visão.
-			if (seat === 'HOST') publish(createInitialTrucoState());
-		},
-		onDisconnected: () => setNotice('O oponente saiu da partida.'),
+		onMessage: (text, fromId) => callbacksRef.current.handleMessage(text, fromId),
+		onConnected: () => callbacksRef.current.onConnected(room.participants.length),
+		onResumed: () => callbacksRef.current.onResumed(),
+		onDisconnected: () => callbacksRef.current.onDisconnected(),
 	});
 
 	const isHost = room.seat === 'HOST';
-	const view = isHost ? buildView(game, 'HOST') : remoteView;
-	const opponentName = room.peer?.name ?? 'Oponente';
+	const mySeat = isHost ? 'T0' : remoteView.mySeat;
+	const view = isHost ? buildTrucoMultiView(game, mySeat, namesFor(seatNames, room.participants)) : remoteView;
+	const myTeam = view.seats.find((seat) => seat.seat === mySeat)?.team ?? null;
+	const otherTeam: TrucoTeam = myTeam === 'B' ? 'A' : 'B';
+	const isTeamMode = view.seats.length === 4;
+	const myScore = view.scores[myTeam ?? 'A'];
+	const theirScore = view.scores[otherTeam];
+	const myTricks = view.teamTricks[myTeam ?? 'A'];
+	const theirTricks = view.teamTricks[otherTeam];
+	const turnName = view.seats.find((seat) => seat.seat === view.turn)?.name ?? 'Jogador';
+	const callerName = view.pendingTruco
+		? (view.seats.find((seat) => seat.seat === view.pendingTruco?.caller)?.name ?? 'Jogador')
+		: null;
 
-	const canAct = !view.matchWinner && !view.handWinner && !view.pendingTruco && view.turn === room.seat;
-	const canAnswer = Boolean(view.pendingTruco) && view.pendingTruco?.caller !== room.seat;
-	const lastAction = personalize(view.lastAction, room.seat, opponentName);
+	const canAct = !view.matchWinner && !view.handWinner && !view.pendingTruco && view.turn === mySeat;
+	const canAnswer =
+		Boolean(view.pendingTruco) &&
+		trucoTeamForSeat(
+			view.pendingTruco?.caller as TrucoSeatId,
+			view.seats.map((s) => s.seat),
+		) !== myTeam;
+	const canCallTruco = canAct && view.stake < 12;
 
-	function publish(next: TrucoState) {
-		gameRef.current = next;
-		setGame(next);
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'VIEW', view: buildView(next, 'GUEST') }));
-	}
+	const publish = useCallback(
+		(next: TrucoMultiState) => {
+			gameRef.current = next;
+			setGame(next);
 
-	function handleMessage(text: string) {
-		const message = decodeMessage(text);
-		if (!message) return;
-
-		if (!isHost) {
-			if (message.t === 'VIEW') setRemoteView(message.view);
-			return;
-		}
-
-		const current = gameRef.current;
-		switch (message.t) {
-			case 'PLAY': {
-				const next = applyRemotePlay(current, 'GUEST', message.cardId);
-				if (next) publish(next);
-				break;
+			const names = namesFor(seatsRef.current, room.participants);
+			for (const seat of next.seats) {
+				if (seat === 'T0') continue;
+				const participant = room.participants[next.seats.indexOf(seat)];
+				if (!participant) continue;
+				room.sendTo(
+					participant.id,
+					encodeTrucoMessage({
+						v: PROTOCOL_VERSION,
+						t: 'VIEW',
+						view: buildTrucoMultiView(next, seat, names),
+					}),
+				);
 			}
-			case 'TRUCO': {
-				const next = applyRemoteTruco(current, 'GUEST');
-				if (next) publish(next);
-				break;
-			}
-			case 'ANSWER': {
-				const next = applyRemoteAnswer(current, 'GUEST', message.accept);
-				if (next) publish(next);
-				break;
-			}
-			case 'NEXT_HAND': {
-				const next = applyRemoteNextHand(current, 'GUEST');
-				if (next) publish(next);
-				break;
-			}
-			case 'RESTART':
-				publish(createInitialTrucoState());
-				break;
-			default:
-				break;
-		}
+		},
+		[room],
+	);
+
+	const publishRef = useRef(publish);
+	useEffect(() => {
+		publishRef.current = publish;
+	});
+
+	useEffect(() => {
+		callbacksRef.current = {
+			handleMessage: (text, fromId) => {
+				const message = decodeTrucoMessage(text);
+				if (!message) return;
+
+				if (!isHost) {
+					if (message.t === 'VIEW') setRemoteView(message.view);
+					return;
+				}
+
+				const seat = seatForParticipant(room.participants, fromId);
+				if (!seat) return;
+
+				switch (message.t) {
+					case 'PLAY': {
+						const next = applyRemoteTrucoPlay(gameRef.current, seat, message.cardId);
+						if (next) publishRef.current(next);
+						break;
+					}
+					case 'TRUCO': {
+						const next = applyRemoteTrucoCall(gameRef.current, seat);
+						if (next) publishRef.current(next);
+						break;
+					}
+					case 'ANSWER': {
+						const next = applyRemoteTrucoAnswer(gameRef.current, seat, message.accept);
+						if (next) publishRef.current(next);
+						break;
+					}
+					case 'NEXT_HAND': {
+						const next = applyRemoteTrucoNextHand(gameRef.current, seat);
+						if (next) publishRef.current(next);
+						break;
+					}
+					case 'RESTART':
+						publishRef.current(createTrucoMultiState(room.participants.length));
+						break;
+					default:
+						break;
+				}
+			},
+			onConnected: (count) => {
+				const seats = buildSeatMap(room.participants);
+				seatsRef.current = seats;
+				setSeatNames(seats);
+				setNotice(null);
+				if (isHost) publishRef.current(createTrucoMultiState(count));
+			},
+			onResumed: () => {
+				setNotice(null);
+				if (isHost) publishRef.current(gameRef.current);
+			},
+			onDisconnected: () => setNotice('Um jogador saiu da partida.'),
+		};
+	});
+
+	function send(message: TrucoMessage) {
+		room.send(encodeTrucoMessage(message));
 	}
 
 	function playAsMe(card: TrucoCard) {
 		if (!canAct) return;
 		if (isHost) {
-			const next = applyRemotePlay(gameRef.current, 'HOST', card.id);
+			const next = applyRemoteTrucoPlay(gameRef.current, mySeat, card.id);
 			if (next) publish(next);
 			return;
 		}
-		// O convidado não mexe no estado: pede a jogada e espera a visão do host.
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'PLAY', cardId: card.id }));
+		send({ v: PROTOCOL_VERSION, t: 'PLAY', cardId: card.id });
 	}
 
 	function callTrucoAsMe() {
-		if (!canAct || view.stake >= 12) return;
+		if (!canCallTruco) return;
 		if (isHost) {
-			const next = applyRemoteTruco(gameRef.current, 'HOST');
+			const next = applyRemoteTrucoCall(gameRef.current, mySeat);
 			if (next) publish(next);
 			return;
 		}
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'TRUCO' }));
+		send({ v: PROTOCOL_VERSION, t: 'TRUCO' });
 	}
 
 	function answerTruco(accept: boolean) {
 		if (!canAnswer) return;
 		if (isHost) {
-			const next = applyRemoteAnswer(gameRef.current, 'HOST', accept);
+			const next = applyRemoteTrucoAnswer(gameRef.current, mySeat, accept);
 			if (next) publish(next);
 			return;
 		}
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'ANSWER', accept }));
+		send({ v: PROTOCOL_VERSION, t: 'ANSWER', accept });
 	}
 
 	function requestNextHand() {
 		if (isHost) {
-			const next = applyRemoteNextHand(gameRef.current, 'HOST');
+			const next = applyRemoteTrucoNextHand(gameRef.current, mySeat);
 			if (next) publish(next);
 			return;
 		}
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'NEXT_HAND' }));
+		send({ v: PROTOCOL_VERSION, t: 'NEXT_HAND' });
 	}
 
 	function requestRestart() {
 		if (isHost) {
-			publish(createInitialTrucoState());
+			publish(createTrucoMultiState(room.participants.length));
 			return;
 		}
-		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'RESTART' }));
+		send({ v: PROTOCOL_VERSION, t: 'RESTART' });
 	}
 
-	const status = view.pendingTruco && canAnswer
-		? `${opponentName} pediu truco! Vale ${view.pendingTruco.value}.`
-		: lastAction;
+	function teamName(team: TrucoTeam): string {
+		if (!isTeamMode) {
+			return view.seats.find((seat) => seat.team === team)?.name ?? 'Jogador';
+		}
+		if (team === myTeam) return 'Sua dupla';
+		const members = view.seats.filter((seat) => seat.team === team).map((seat) => seat.name);
+		return `Dupla de ${members.join(' e ')}`;
+	}
+
+	function winnerName(winner: Exclude<TrucoMultiWinner, null | 'DRAW'>): string {
+		return teamName(winner);
+	}
+
+	const status =
+		view.pendingTruco && canAnswer ? `${callerName} pediu truco! Vale ${view.pendingTruco.value}.` : view.lastAction;
 
 	return (
 		<ScreenContainer className="flex-1 bg-space-bg items-center">
@@ -159,8 +270,17 @@ export default function TrucoOnlineScreen() {
 
 							<View className="flex-row w-full gap-3">
 								<View className="flex-1 bg-space-surface border border-pastel-rose/40 rounded-2xl p-3 items-center">
-									<Text className="text-pastel-rose font-extrabold text-xs">VOCÊ</Text>
-									<Text className="text-slate-100 text-xl font-black mt-1">{view.myScore}</Text>
+									<Text
+										className="text-pastel-rose font-extrabold text-xs"
+										numberOfLines={1}
+										style={{ maxWidth: '100%' }}
+									>
+										{teamName(myTeam ?? 'A').toUpperCase()}
+									</Text>
+									<Text className="text-slate-100 text-xl font-black mt-1">{myScore}</Text>
+									<Text className="text-slate-500 text-[10px] font-bold">
+										{myTricks} vaza{myTricks === 1 ? '' : 's'}
+									</Text>
 								</View>
 
 								<View className="flex-1 bg-space-surface border border-pastel-mint/40 rounded-2xl p-3 items-center">
@@ -169,14 +289,18 @@ export default function TrucoOnlineScreen() {
 										numberOfLines={1}
 										style={{ maxWidth: '100%' }}
 									>
-										{opponentName.toUpperCase()}
+										{teamName(otherTeam).toUpperCase()}
 									</Text>
-									<Text className="text-slate-100 text-xl font-black mt-1">{view.theirScore}</Text>
+									<Text className="text-slate-100 text-xl font-black mt-1">{theirScore}</Text>
+									<Text className="text-slate-500 text-[10px] font-bold">
+										{theirTricks} vaza{theirTricks === 1 ? '' : 's'}
+									</Text>
 								</View>
 
 								<View className="flex-1 bg-space-surface border border-space-border rounded-2xl p-3 items-center">
 									<Text className="text-slate-400 font-extrabold text-xs">VALENDO</Text>
 									<Text className="text-slate-100 text-xl font-black mt-1">{view.stake}</Text>
+									<Text className="text-slate-500 text-[10px] font-bold">pontos</Text>
 								</View>
 							</View>
 						</View>
@@ -194,20 +318,23 @@ export default function TrucoOnlineScreen() {
 											? 'Decida'
 											: canAct
 												? 'Sua vez'
-												: `${opponentName} joga`
+												: `${turnName} joga`
 							}
 							hint={status}
 							kicker={view.matchWinner ? 'FIM DE JOGO' : canAnswer ? 'DECIDA' : undefined}
 							muted={Boolean(view.matchWinner) || (!canAct && !canAnswer)}
 						/>
 
-						<TrucoTable
-							mine={view.tableMine}
-							theirs={view.tableTheirs}
-							myTricks={view.myTricks}
-							theirTricks={view.theirTricks}
-							myLabel="VOCÊ"
-							theirLabel={opponentName.toUpperCase()}
+						<TrucoMultiTable
+							seats={view.seats.map((seat) => ({
+								seat: seat.seat,
+								name: seat.name,
+								team: seat.team,
+								card: view.table[seat.seat],
+							}))}
+							mySeat={mySeat}
+							teamTricks={view.teamTricks}
+							labels={{ A: teamName('A'), B: teamName('B') }}
 						/>
 
 						<View>
@@ -217,9 +344,7 @@ export default function TrucoOnlineScreen() {
 										onPress={() => answerTruco(true)}
 										className="flex-1 bg-pastel-mint py-3 rounded-2xl items-center active:opacity-80"
 									>
-										<Text className="text-space-deep font-extrabold text-sm">
-											Aceitar ({view.pendingTruco?.value})
-										</Text>
+										<Text className="text-space-deep font-extrabold text-sm">Aceitar ({view.pendingTruco?.value})</Text>
 									</Pressable>
 									<Pressable
 										onPress={() => answerTruco(false)}
@@ -230,7 +355,7 @@ export default function TrucoOnlineScreen() {
 								</View>
 							)}
 
-							{canAct && view.stake < 12 && (
+							{canCallTruco && (
 								<Pressable
 									onPress={callTrucoAsMe}
 									className="bg-space-surface border border-pastel-peach py-3 rounded-2xl items-center mb-3 active:opacity-80"
@@ -240,13 +365,11 @@ export default function TrucoOnlineScreen() {
 							)}
 
 							<View className="flex-row items-center justify-between mb-2">
-								<Text className="text-slate-300 font-bold text-sm">
-									Suas Cartas ({view.hand.length})
-								</Text>
+								<Text className="text-slate-300 font-bold text-sm">Suas Cartas ({view.myHand.length})</Text>
 								<Text className="text-slate-500 text-[11px] font-semibold">Manilha = 4 ♣♥♠♦</Text>
 							</View>
 
-							<TrucoHand hand={view.hand} interactive={canAct} onPressCard={playAsMe} />
+							<TrucoHand hand={view.myHand} interactive={canAct} onPressCard={playAsMe} />
 
 							{view.handWinner && !view.matchWinner && (
 								<Pressable
@@ -268,18 +391,30 @@ export default function TrucoOnlineScreen() {
 						</View>
 
 						<Text className="text-slate-400 text-xs text-center mt-2">
-							{room.peer ? `Conectado com ${room.peer.name}` : 'Conectando…'}
-							{canAct || canAnswer ? ' • sua vez' : ' • aguardando o oponente'}
+							{isTeamMode
+								? `${teamName(myTeam ?? 'A')} • ${teamName(otherTeam)}`
+								: room.peer
+									? `Conectado com ${room.peer.name}`
+									: 'Conectando…'}
+							{canAct || canAnswer ? ' • sua vez' : ' • aguardando'}
 						</Text>
 					</View>
 				)}
 
 				<VictoryModal
 					visible={Boolean(view.matchWinner)}
-					outcome={view.matchWinner === room.seat ? 'win' : 'loss'}
-					title={view.matchWinner === room.seat ? 'Você venceu!' : `${opponentName} venceu`}
-					subtitle={`Placar final ${view.myScore} × ${view.theirScore}`}
-					detail={lastAction}
+					outcome={view.matchWinner === myTeam ? 'win' : 'loss'}
+					title={
+						view.matchWinner === myTeam
+							? isTeamMode
+								? 'Sua dupla venceu!'
+								: 'Você venceu!'
+							: view.matchWinner
+								? `${winnerName(view.matchWinner)} venceu`
+								: 'Partida encerrada'
+					}
+					subtitle={`Placar final ${myScore} × ${theirScore}`}
+					detail={view.lastAction}
 					primaryLabel="Nova Partida"
 					onPrimary={requestRestart}
 				/>

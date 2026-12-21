@@ -100,3 +100,54 @@ export function TrucoHand({ hand, interactive, onPressCard }: TrucoHandProps) {
 		</View>
 	);
 }
+
+export interface TrucoMultiSeat {
+	seat: string;
+	name: string;
+	team: 'A' | 'B' | null;
+	card: TrucoCard | null;
+}
+
+export interface TrucoMultiTableProps {
+	seats: TrucoMultiSeat[];
+	mySeat: string;
+	teamTricks: { A: number; B: number };
+	labels: { A: string; B: string };
+}
+
+/** Mesa do truco de 2 a 4 jogadores: uma carta por assento e vazas por dupla. */
+export function TrucoMultiTable({ seats, mySeat, teamTricks, labels }: TrucoMultiTableProps) {
+	return (
+		<View className="bg-space-surface/80 border-2 border-space-border rounded-3xl px-2 py-2">
+			<View className="flex-row items-start justify-between">
+				{seats.map((seat) => {
+					const mine = seat.seat === mySeat;
+					return (
+						<View key={seat.seat} className="flex-1 items-center px-0.5">
+							<Text
+								className={`text-[9px] font-extrabold tracking-wider ${mine ? 'text-pastel-rose' : 'text-slate-400'}`}
+								numberOfLines={1}
+							>
+								{seat.name.toUpperCase()}
+							</Text>
+							<View className="mt-1">
+								{seat.card ? <TrucoCardFace card={seat.card} size="table" /> : <TrucoEmptySlot label="—" />}
+							</View>
+							{seat.team ? <Text className="text-slate-500 text-[8px] font-bold mt-0.5">DUPLA {seat.team}</Text> : null}
+						</View>
+					);
+				})}
+			</View>
+
+			<View className="flex-row items-center justify-between mt-2 pt-2 border-t border-space-border">
+				<Text className="text-pastel-rose text-[10px] font-bold flex-1" numberOfLines={1}>
+					{labels.A}: {teamTricks.A}
+				</Text>
+				<Text className="text-slate-500 text-[9px] font-black tracking-widest">VAZAS</Text>
+				<Text className="text-pastel-mint text-[10px] font-bold flex-1 text-right" numberOfLines={1}>
+					{labels.B}: {teamTricks.B}
+				</Text>
+			</View>
+		</View>
+	);
+}

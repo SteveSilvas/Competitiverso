@@ -185,6 +185,22 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
                 );
         }
 
+        if (room.gate === 'invalid-count') {
+                const game = GAMES_CATALOG.find((item) => item.id === gameId);
+                const counts = game?.online.validCounts ?? [];
+                const countLabel = counts.join(' ou ');
+                return (
+                        <GateShell icon="👥" title={`${title} precisa de ${countLabel} participantes`}>
+                                <Text className="text-slate-400 text-xs text-center leading-5">
+                                        A sala tem {total} participantes. Ajuste a quantidade para {countLabel} e volte para o jogo.
+                                </Text>
+                                <ParticipantList room={room} />
+                                <PrimaryButton label="Adicionar membro" onPress={room.openRoom} />
+                                <GhostButton label="Sair do jogo" onPress={goHome} />
+                        </GateShell>
+                );
+        }
+
         if (room.gate === 'other-game') {
                 const roomGame = GAMES_CATALOG.find((game) => game.id === room.roomGameId);
                 return (

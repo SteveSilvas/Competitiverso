@@ -6,7 +6,14 @@ import { useRoom, type ReconnectStatus, type RoomSeat } from './roomContext';
 import type { RoomParticipant } from './roomTypes';
 
 /** O que a tela do jogo precisa saber antes de começar a partida. */
-export type GameGate = 'lobby' | 'too-few' | 'too-many' | 'other-game' | 'waiting' | 'ready';
+export type GameGate =
+        | 'lobby'
+        | 'too-few'
+        | 'too-many'
+        | 'invalid-count'
+        | 'other-game'
+        | 'waiting'
+        | 'ready';
 
 export interface RoomGameHandlers {
         /** `fromId` é o participante que mandou a mensagem (o anfitrião, no caso do convidado). */
@@ -76,7 +83,13 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                 room.gameId === gameId &&
                 total > 0 &&
                 room.participants.every((participant) => room.entered.includes(participant.id));
-        const ready = room.phase === 'CONNECTED' && allEntered && total >= capacity.min && total <= capacity.max;
+        const invalidCount = Boolean(capacity.validCounts && !capacity.validCounts.includes(total));
+        const ready =
+                room.phase === 'CONNECTED' &&
+                allEntered &&
+                total >= capacity.min &&
+                total <= capacity.max &&
+                !invalidCount;
 
         const gate: GameGate = !inRoom
                 ? 'lobby'
@@ -84,7 +97,9 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                         ? 'too-few'
                         : total > capacity.max
                                 ? 'too-many'
-                                : room.gameId && room.gameId !== gameId
+                                : invalidCount
+                                        ? 'invalid-count'
+                                        : room.gameId && room.gameId !== gameId
                                         ? 'other-game'
                                         : allEntered
                                                 ? 'ready'

@@ -20,7 +20,7 @@ const STEPS = [
         },
         {
                 title: 'Adicione mais gente',
-                body: 'O anfitrião mantém a sala aberta e cada novo celular usa o mesmo código. O botão Adicionar membro mostra o passo a passo; ludo, pife e dominó aceitam até 4 pessoas e os outros jogos, 2.',
+                body: 'O anfitrião mantém a sala aberta e cada novo celular usa o mesmo código. O botão Adicionar membro mostra o passo a passo; ludo, pife e dominó aceitam de 2 a 4 pessoas; truco, 2 ou 4; os outros jogos, 2.',
         },
         {
                 title: 'Escolham o jogo',

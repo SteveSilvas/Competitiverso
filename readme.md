@@ -36,7 +36,7 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 | Xadrez Blitz | bot (pretas) ou dois jogadores | ✅ |
 | Pife | você contra o bot; 2–4 na sala | ✅ |
 | Tranca | bot ou dois jogadores | ✅ |
-| Truco | você contra o bot | ✅ |
+| Truco | você contra o bot; 2 ou 4 na sala (duplas no 4) | ✅ |
 | Uno | você contra o bot | ✅ |
 | 21 (Blackjack) | você contra o dealer | ✅ |
 
@@ -51,7 +51,7 @@ O modo de jogo é escolhido num único botão, com ícone e texto, que abre um m
 * **Onze jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
 * **Seletor de modo de jogo** (`src/components/GameModePicker.tsx` + `src/constants/gameModes.ts`): o mesmo botão com ícone e texto, e o mesmo modal de hexágonos, na home, no topo de cada partida e no lobby Bluetooth. O modo Bluetooth sempre entra pela rota `/<jogo>/online`; os modos locais chegam à tela de partida por `?mode=bot|versus`.
 * **Perfil local** (`src/app/perfil/index.tsx` + `src/components/ProfileButton.tsx`): o apelido da sessão vira as iniciais e o nome curto no topo da home; a tela de perfil edita o mesmo nome usado na sala Bluetooth, sem conta e sem servidor.
-* **Modo sala por Bluetooth** em todos os jogos: um aparelho é anfitrião e os outros convidados (até quatro no ludo, no pife e no dominó em dupla), sem pareamento e sem internet. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, tranca, uno, 21 e batalha naval) o convidado recebe só a própria mão ou os próprios navios.
+* **Modo sala por Bluetooth** em todos os jogos: um aparelho é anfitrião e os outros convidados (até quatro no ludo, no pife, no dominó em dupla e no truco em quartetos), sem pareamento e sem internet. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, tranca, uno, 21 e batalha naval) o convidado recebe só a própria mão ou os próprios navios.
 * **Layout responsivo**: grade de 2 colunas no celular, 3 no tablet e 4 no desktop, com tabuleiros que se ajustam à tela.
 * **Tema escuro** com a paleta em `src/theme/colors.js` e classes NativeWind/Tailwind.
 * **Sem coleta de dados**: o estado das partidas vive na memória e é descartado ao sair da tela. Detalhes na [Política de Privacidade](src/app/privacidade/index.tsx) e nos [Termos de Uso](TERMOS.md).
@@ -189,7 +189,6 @@ Detalhes de implementação e armadilhas ficam no [AGENTS.md](AGENTS.md).
 * Tela de Ranking e histórico de partidas.
 * Modo online por internet (Node.js + Socket.io) para jogar sem estar perto.
 * Mais jogos no catálogo, seguindo o passo a passo acima.
-* Salas de Bluetooth com mais de dois aparelhos nos jogos que aceitam mais jogadores (ludo, dominó, truco em duplas).
 * Build iOS assinado e publicação na Play Store.
 
 ---
