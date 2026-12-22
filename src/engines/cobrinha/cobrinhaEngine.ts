@@ -1,0 +1,389 @@
+/**
+ * Cobrinha: duas cobras na mesma grade disputam a mesma maçã. Comer cresce e
+ * soma pontos; bater na parede, no próprio corpo ou na outra cobra tira a
+ * cobra da partida. Sobreviver vale mais que pontuar: quem fica viva vence, e
+ * só quando as duas morrem (ou o tabuleiro enche) o placar decide.
+ *
+ * Tudo aqui é puro: a tela só dispara `turnCobrinha`/`stepCobrinha` e o bot
+ * escolhe a direção por `chooseBotDirection`. O `random` é injetável para
+ * simular partidas no Node.
+ */
+
+export type CobrinhaDirection = 'up' | 'down' | 'left' | 'right';
+export type CobrinhaSeat = 0 | 1;
+export type CobrinhaStatus = 'idle' | 'running' | 'paused' | 'over';
+export type CobrinhaWinner = CobrinhaSeat | 'DRAW' | null;
+
+export interface CobrinhaSnake {
+        /** Índices da grade com a cabeça primeiro. */
+        cells: number[];
+        /** Direção usada no último tique. */
+        direction: CobrinhaDirection;
+        /** Direção que vale no próximo tique. */
+        pending: CobrinhaDirection;
+        alive: boolean;
+        score: number;
+}
+
+export interface CobrinhaState {
+        cols: number;
+        rows: number;
+        snakes: [CobrinhaSnake, CobrinhaSnake];
+        /** Índice da maçã na grade. */
+        food: number;
+        status: CobrinhaStatus;
+        tick: number;
+        winner: CobrinhaWinner;
+        lastAction: string;
+}
+
+export const COBRINHA_COLS = 15;
+export const COBRINHA_ROWS = 15;
+export const COBRINHA_START_LENGTH = 3;
+export const COBRINHA_FOOD_SCORE = 10;
+
+/** Nome da cor de cada assento, usado nas mensagens do banner. */
+export const COBRINHA_SEAT_LABELS: [string, string] = ['Coral', 'Sky'];
+
+const BASE_TICK_MS = 190;
+const MIN_TICK_MS = 95;
+/** Cada maçã comida acelera a partida até o limite. */
+const TICK_STEP_MS = 6;
+
+const VECTORS: Record<CobrinhaDirection, { col: number; row: number }> = {
+        up: { col: 0, row: -1 },
+        down: { col: 0, row: 1 },
+        left: { col: -1, row: 0 },
+        right: { col: 1, row: 0 },
+};
+
+const OPPOSITE: Record<CobrinhaDirection, CobrinhaDirection> = {
+        up: 'down',
+        down: 'up',
+        left: 'right',
+        right: 'left',
+};
+
+const DIRECTIONS: CobrinhaDirection[] = ['up', 'down', 'left', 'right'];
+
+function cellIndex(cols: number, col: number, row: number): number {
+        return row * cols + col;
+}
+
+function cellCoords(cols: number, index: number): { col: number; row: number } {
+        return { col: index % cols, row: Math.floor(index / cols) };
+}
+
+function neighbour(cols: number, rows: number, index: number, direction: CobrinhaDirection): number | null {
+        const { col, row } = cellCoords(cols, index);
+        const vector = VECTORS[direction];
+        const nextCol = col + vector.col;
+        const nextRow = row + vector.row;
+        if (nextCol < 0 || nextCol >= cols || nextRow < 0 || nextRow >= rows) return null;
+        return cellIndex(cols, nextCol, nextRow);
+}
+
+/** Todas as células com corpo agora. É o que a maçã não pode ocupar. */
+function occupiedCells(state: CobrinhaState): Set<number> {
+        const occupied = new Set<number>();
+        for (const snake of state.snakes) {
+                for (const cell of snake.cells) occupied.add(cell);
+        }
+        return occupied;
+}
+
+/**
+ * Células que bloqueiam o próximo passo. A cauda que vai sair do lugar deixa
+ * de bloquear, menos nas cobras que comem neste tique (aí ela fica e cresce).
+ */
+function blockedCells(state: CobrinhaState, willEat: [boolean, boolean] = [false, false]): Set<number> {
+        const blocked = occupiedCells(state);
+        state.snakes.forEach((snake, seat) => {
+                if (!snake.alive || willEat[seat]) return;
+                const tail = snake.cells[snake.cells.length - 1];
+                if (tail !== undefined) blocked.delete(tail);
+        });
+        return blocked;
+}
+
+function spawnFood(state: CobrinhaState, random: () => number): number | null {
+        const blocked = occupiedCells(state);
+        const free: number[] = [];
+        for (let index = 0; index < state.cols * state.rows; index += 1) {
+                if (!blocked.has(index)) free.push(index);
+        }
+        if (free.length === 0) return null;
+        return free[Math.min(free.length - 1, Math.floor(random() * free.length))];
+}
+
+function createSnake(cells: number[], direction: CobrinhaDirection): CobrinhaSnake {
+        return { cells, direction, pending: direction, alive: true, score: 0 };
+}
+
+export function createCobrinhaState(
+        random: () => number = Math.random,
+        cols: number = COBRINHA_COLS,
+        rows: number = COBRINHA_ROWS
+): CobrinhaState {
+        const middle = Math.floor(rows / 2);
+        const startCol = Math.max(1, Math.floor(cols * 0.2));
+        const endCol = Math.min(cols - 2, Math.ceil(cols * 0.8));
+
+        const first: number[] = [];
+        for (let offset = 0; offset < COBRINHA_START_LENGTH; offset += 1) {
+                first.push(cellIndex(cols, Math.max(0, startCol - offset), middle));
+        }
+
+        const second: number[] = [];
+        for (let offset = 0; offset < COBRINHA_START_LENGTH; offset += 1) {
+                second.push(cellIndex(cols, Math.min(cols - 1, endCol + offset), middle));
+        }
+
+        const state: CobrinhaState = {
+                cols,
+                rows,
+                snakes: [createSnake(first, 'right'), createSnake(second, 'left')],
+                food: 0,
+                status: 'idle',
+                tick: 0,
+                winner: null,
+                lastAction: 'Toque em Jogar e vire com as setas.',
+        };
+
+        state.food = spawnFood(state, random) ?? 0;
+        return state;
+}
+
+function withSnake(state: CobrinhaState, seat: CobrinhaSeat, snake: CobrinhaSnake): [CobrinhaSnake, CobrinhaSnake] {
+        return seat === 0 ? [snake, state.snakes[1]] : [state.snakes[0], snake];
+}
+
+/** Vira a cobra. O retorno de 180° é recusado, senão ela morde o próprio pescoço. */
+export function turnCobrinha(state: CobrinhaState, seat: CobrinhaSeat, direction: CobrinhaDirection): CobrinhaState {
+        const snake = state.snakes[seat];
+        if (!snake.alive || state.status === 'over') return state;
+        if (direction === snake.pending) return state;
+        if (snake.cells.length > 1 && OPPOSITE[snake.direction] === direction) return state;
+        return { ...state, snakes: withSnake(state, seat, { ...snake, pending: direction }) };
+}
+
+export function startCobrinha(state: CobrinhaState): CobrinhaState {
+        if (state.status === 'over') return state;
+        return { ...state, status: 'running' };
+}
+
+export function pauseCobrinha(state: CobrinhaState): CobrinhaState {
+        if (state.status === 'running') return { ...state, status: 'paused' };
+        if (state.status === 'paused') return { ...state, status: 'running' };
+        return state;
+}
+
+/** Intervalo entre tiques: começa lento e acelera conforme as maçãs somem. */
+export function cobrinhaTickMs(state: CobrinhaState): number {
+        const apples = (state.snakes[0].score + state.snakes[1].score) / COBRINHA_FOOD_SCORE;
+        return Math.max(MIN_TICK_MS, Math.round(BASE_TICK_MS - apples * TICK_STEP_MS));
+}
+
+function deathMessage(seat: CobrinhaSeat, reason: 'wall' | 'self' | 'other' | 'head-on'): string {
+        const label = COBRINHA_SEAT_LABELS[seat];
+        const other = COBRINHA_SEAT_LABELS[seat === 0 ? 1 : 0];
+        if (reason === 'wall') return `${label} bateu na parede.`;
+        if (reason === 'self') return `${label} mordeu o próprio corpo.`;
+        if (reason === 'other') return `${label} bateu em ${other}.`;
+        return `${label} e ${other} bateram de frente.`;
+}
+
+function finish(state: CobrinhaState, winner: CobrinhaWinner, lastAction: string): CobrinhaState {
+        return { ...state, status: 'over', winner, lastAction };
+}
+
+function byScore(state: CobrinhaState): CobrinhaWinner {
+        const [first, second] = state.snakes;
+        if (first.score === second.score) return 'DRAW';
+        return first.score > second.score ? 0 : 1;
+}
+
+/** Um tique: as duas cobras andam juntas e as colisões são resolvidas no fim. */
+export function stepCobrinha(state: CobrinhaState, random: () => number = Math.random): CobrinhaState {
+        if (state.status !== 'running') return state;
+
+        const moved: [CobrinhaSnake, CobrinhaSnake] = [
+                { ...state.snakes[0], direction: state.snakes[0].pending },
+                { ...state.snakes[1], direction: state.snakes[1].pending },
+        ];
+        const heads = moved.map((snake) =>
+                snake.alive ? neighbour(state.cols, state.rows, snake.cells[0], snake.direction) : null
+        ) as [number | null, number | null];
+        const willEat = heads.map((head) => head !== null && head === state.food) as [boolean, boolean];
+        const blocked = blockedCells({ ...state, snakes: moved }, willEat);
+
+        const reasons: ('wall' | 'self' | 'other')[] = ['wall', 'wall'];
+        const dead: [boolean, boolean] = [false, false];
+
+        moved.forEach((snake, seat) => {
+                if (!snake.alive) return;
+                const head = heads[seat];
+                if (head === null) {
+                        dead[seat] = true;
+                        reasons[seat] = 'wall';
+                        return;
+                }
+                if (!blocked.has(head)) return;
+                dead[seat] = true;
+                reasons[seat] = snake.cells.slice(0, -1).includes(head) ? 'self' : 'other';
+        });
+
+        const headOn = heads[0] !== null && heads[0] === heads[1];
+        if (headOn) {
+                dead[0] = true;
+                dead[1] = true;
+        }
+
+        if (dead[0] || dead[1]) {
+                const snakes: [CobrinhaSnake, CobrinhaSnake] = [
+                        { ...moved[0], alive: !dead[0] },
+                        { ...moved[1], alive: !dead[1] },
+                ];
+                const over: CobrinhaState = { ...state, snakes, tick: state.tick + 1 };
+
+                if (dead[0] && dead[1]) {
+                        const message = headOn
+                                ? deathMessage(0, 'head-on')
+                                : `${deathMessage(0, reasons[0])} ${deathMessage(1, reasons[1])}`;
+                        return finish(over, byScore(over), message);
+                }
+
+                const loser: CobrinhaSeat = dead[0] ? 0 : 1;
+                return finish(over, loser === 0 ? 1 : 0, deathMessage(loser, reasons[loser]));
+        }
+
+        let ate: CobrinhaSeat | null = null;
+        const advanced = moved.map((snake, seat) => {
+                const head = heads[seat] as number;
+                const cells = [head, ...snake.cells];
+                if (willEat[seat]) {
+                        ate = seat as CobrinhaSeat;
+                        return { ...snake, cells, score: snake.score + COBRINHA_FOOD_SCORE };
+                }
+                cells.pop();
+                return { ...snake, cells };
+        }) as [CobrinhaSnake, CobrinhaSnake];
+
+        const next: CobrinhaState = { ...state, snakes: advanced, tick: state.tick + 1 };
+
+        if (ate === null) return next;
+
+        const spawned = spawnFood(next, random);
+        if (spawned === null) return finish(next, byScore(next), 'O tabuleiro encheu: o placar decide.');
+
+        return {
+                ...next,
+                food: spawned,
+                lastAction: `${COBRINHA_SEAT_LABELS[ate]} comeu a maçã!`,
+        };
+}
+
+/** BFS até a maçã: -1 quando não há caminho livre. */
+function distanceToFood(state: CobrinhaState, start: number, blocked: Set<number>): number {
+        if (start === state.food) return 0;
+        const seen = new Set<number>([start]);
+        let frontier = [start];
+        let depth = 0;
+
+        while (frontier.length > 0) {
+                depth += 1;
+                const next: number[] = [];
+                for (const cell of frontier) {
+                        for (const direction of DIRECTIONS) {
+                                const candidate = neighbour(state.cols, state.rows, cell, direction);
+                                if (candidate === null || seen.has(candidate) || blocked.has(candidate)) continue;
+                                if (candidate === state.food) return depth;
+                                seen.add(candidate);
+                                next.push(candidate);
+                        }
+                }
+                frontier = next;
+        }
+
+        return -1;
+}
+
+/** Área alcançável a partir de uma célula: desempate para não se encurralar. */
+function freeSpace(state: CobrinhaState, start: number, blocked: Set<number>): number {
+        const seen = new Set<number>([start]);
+        const queue = [start];
+        let count = 0;
+
+        while (queue.length > 0) {
+                const cell = queue.shift() as number;
+                count += 1;
+                for (const direction of DIRECTIONS) {
+                        const candidate = neighbour(state.cols, state.rows, cell, direction);
+                        if (candidate === null || seen.has(candidate) || blocked.has(candidate)) continue;
+                        seen.add(candidate);
+                        queue.push(candidate);
+                }
+        }
+
+        return count;
+}
+
+interface BotChoice {
+        direction: CobrinhaDirection;
+        distance: number;
+        space: number;
+        risky: boolean;
+}
+
+/**
+ * Direção do bot: caminho mais curto até a maçã, evitando as células coladas na
+ * cabeça adversária (briga de frente quase sempre acaba em morte dupla). Sem
+ * caminho até a maçã, ele foge para o lado com mais espaço livre.
+ */
+export function chooseBotDirection(
+        state: CobrinhaState,
+        seat: CobrinhaSeat,
+        random: () => number = Math.random
+): CobrinhaDirection {
+        const snake = state.snakes[seat];
+        if (!snake.alive || state.status !== 'running') return snake.pending;
+
+        const opponent = state.snakes[seat === 0 ? 1 : 0];
+        const opponentHead = opponent.alive ? opponent.cells[0] : null;
+        const blocked = blockedCells(state);
+        const choices: BotChoice[] = [];
+
+        for (const direction of DIRECTIONS) {
+                if (OPPOSITE[snake.direction] === direction) continue;
+                const head = neighbour(state.cols, state.rows, snake.cells[0], direction);
+                if (head === null || blocked.has(head)) continue;
+
+                const risky =
+                        opponentHead !== null &&
+                        Math.abs(cellCoords(state.cols, head).col - cellCoords(state.cols, opponentHead).col) +
+                                Math.abs(cellCoords(state.cols, head).row - cellCoords(state.cols, opponentHead).row) <=
+                                1;
+
+                choices.push({
+                        direction,
+                        distance: distanceToFood(state, head, blocked),
+                        space: freeSpace(state, head, blocked),
+                        risky,
+                });
+        }
+
+        if (choices.length === 0) return snake.direction;
+
+        const safe = choices.filter((choice) => choice.distance >= 0);
+        const pool = safe.length > 0 ? safe : choices;
+        pool.sort((a, b) => {
+                const distanceA = a.distance < 0 ? Number.MAX_SAFE_INTEGER : a.distance;
+                const distanceB = b.distance < 0 ? Number.MAX_SAFE_INTEGER : b.distance;
+                if (distanceA !== distanceB) return distanceA - distanceB;
+                if (a.risky !== b.risky) return a.risky ? 1 : -1;
+                if (a.space !== b.space) return b.space - a.space;
+                return random() < 0.5 ? -1 : 1;
+        });
+
+        return pool[0].direction;
+}

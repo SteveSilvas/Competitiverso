@@ -32,3 +32,9 @@
 - [ ] **Teste em dois (ou mais) Androids.** Nada de rádio foi validado até aqui: a lógica pura da sala foi simulada no Node (`roomTypes`), o TCP foi simulado com o `net` do Node (handshake e troca de mensagens), e o build web foi conferido; anunciar/descobrir/conectar só se prova em aparelho.
 - [ ] **Teste do Wi-Fi em dois aparelhos.** Confirmar que o IP mostrado é alcançável, que o Android não bloqueia a porta 45455 e que o modo funciona com a tela apagada/reconexão. O iOS precisa do `NSLocalNetworkUsageDescription` (o plugin do Nearby já declara).
 - [ ] **iOS.** Quando o Bluetooth entrar no iOS: incluir a plataforma em `bluetoothAvailable()` e corrigir `supported` em `src/net/nearby.native.ts`, que hoje diz `true` para qualquer nativo (o iOS não tem advertising no Nearby Connections, então a sala precisaria de outro desenho). A rede local já está liberada no iOS em `lanAvailable()`.
+
+## Catálogo: novos jogos
+
+### Concluído
+
+- **Cobrinha (`/cobrinha`).** Décimo terceiro jogo do catálogo: duas cobras na mesma grade de 15x15 disputando a mesma maçã, contra o bot ou com dois jogadores na mesma tela. O motor é puro (`src/engines/cobrinha/cobrinhaEngine.ts`): `stepCobrinha` move as duas cobras no mesmo tique e resolve parede, corpo, cobra adversária e cabeçada; quem sobra vence. O bot usa BFS até a maçã e foge para o espaço livre quando não há caminho. A tela (`src/app/cobrinha/index.tsx`) tem um conjunto de setas por jogador, pausa e aceleração a cada maçã; a arte do card sai de `scripts/generate-cobrinha-art.py`. É o primeiro jogo só de tela única: `GAMES_CATALOG[].online` virou opcional, o `RoomGate` ignora jogo sem sala e o modal de modos explica que o jogo ainda não tem aquele modo em vez de culpar a plataforma.

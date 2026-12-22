@@ -170,7 +170,7 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
 
         if (room.gate === 'too-many') {
                 const fitting = GAMES_CATALOG.filter(
-                        (game) => game.available && game.online.min <= total && game.online.max >= total,
+                        (game) => game.available && game.online && game.online.min <= total && game.online.max >= total,
                 );
 
                 return (
@@ -191,7 +191,7 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
                                                         >
                                                                 <Text className="text-slate-100 text-xs font-bold">{game.title}</Text>
                                                                 <Text className="text-pastel-mint text-[10px] font-extrabold">
-                                                                        {game.online.min}–{game.online.max} jogadores
+                                                                        {game.online?.min}–{game.online?.max} jogadores
                                                                 </Text>
                                                         </Pressable>
                                                 ))}
@@ -211,7 +211,7 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
 
         if (room.gate === 'invalid-count') {
                 const game = GAMES_CATALOG.find((item) => item.id === gameId);
-                const counts = game?.online.validCounts ?? [];
+                const counts = game?.online?.validCounts ?? [];
                 const countLabel = counts.join(' ou ');
                 return (
                         <GateShell icon="👥" title={`${title} precisa de ${countLabel} participantes`}>

@@ -1,8 +1,8 @@
 import {
         GameMode,
-        MODE_UNAVAILABLE_HINT,
         bluetoothAvailable,
         modeOption,
+        modeUnavailableHint,
         modesFor,
         platformModeOptions,
 } from '@/constants/gameModes';
@@ -138,7 +138,7 @@ export function GameModeModal({ visible, gameId, current, onSelect, onClose }: G
                                                                         accessibilityLabel={`${option.title}${active ? ', em uso' : ''}. ${
                                                                                 enabled
                                                                                         ? option.description
-                                                                                        : MODE_UNAVAILABLE_HINT[option.id]
+                                                                                        : modeUnavailableHint(gameId, option.id)
                                                                         }`}
                                                                         className={`items-center ${enabled ? 'active:opacity-80' : 'opacity-50'}`}
                                                                         style={{ width: hexWidth }}
@@ -179,7 +179,7 @@ export function GameModeModal({ visible, gameId, current, onSelect, onClose }: G
                                                                         <Text className="text-slate-400 text-[10px] leading-[13px] text-center mt-1 px-0.5">
                                                                                 {enabled
                                                                                         ? option.description
-                                                                                        : MODE_UNAVAILABLE_HINT[option.id]}
+                                                                                        : modeUnavailableHint(gameId, option.id)}
                                                                         </Text>
                                                                 </Pressable>
                                                         );

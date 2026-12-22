@@ -9,9 +9,8 @@ export interface GameItem {
 	emoji: string;
 	route: string;
 	available: boolean;
-	/** Quantos participantes a sala precisa ter para jogar no modo Bluetooth. */
-	/** min/max de jogadores no modo sala. */
-	online: { min: number; max: number; validCounts?: number[] };
+	/** min/max de jogadores no modo sala. Jogo sem sala online não tem esta chave. */
+	online?: { min: number; max: number; validCounts?: number[] };
 	/** Arte do card na home; sem ela o card usa o emoji sobre o fundo do accentColor. */
 	image?: ImageSource;
 }
@@ -148,6 +147,17 @@ export const GAMES_CATALOG: GameItem[] = [
 		available: true,
 		online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/vinte-um.png'),
+	},
+	{
+		id: 'cobrinha',
+		title: 'Cobrinha',
+		subtitle: 'Coma a maçã e não bata em ninguém',
+		players: '1 ou 2 jogadores',
+		accentColor: '#34D399',
+		emoji: '🐍',
+		route: '/cobrinha',
+		available: true,
+		image: require('../../assets/images/games/cobrinha.png'),
 	},
 	{
 		id: 'memoria',

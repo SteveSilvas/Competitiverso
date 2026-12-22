@@ -83,6 +83,7 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
         'cartas-e-cores': ['bot', 'versus', 'bluetooth', 'lan'],
         'vinte-um': ['bot', 'bluetooth', 'lan'],
         memoria: ['bot', 'versus', 'bluetooth', 'lan'],
+        cobrinha: ['bot', 'versus'],
 };
 
 const ALL_MODES: GameMode[] = ['bot', 'versus', 'bluetooth', 'lan'];
@@ -123,6 +124,13 @@ export function supportsMode(gameId: string | undefined, mode: GameMode): boolea
 
 export function modeOption(mode: GameMode): GameModeOption {
         return GAME_MODE_OPTIONS.find((option) => option.id === mode) ?? GAME_MODE_OPTIONS[0];
+}
+
+/** Motivo do modo aparecer desligado: primeiro o que o jogo tem, depois a plataforma. */
+export function modeUnavailableHint(gameId: string | undefined, mode: GameMode): string {
+        const declared = gameId ? MODE_SUPPORT[gameId] : undefined;
+        if (declared && !declared.includes(mode)) return 'Este jogo ainda não tem esse modo.';
+        return MODE_UNAVAILABLE_HINT[mode];
 }
 
 /** Por que o modo aparece desligado no modal. */

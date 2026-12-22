@@ -177,6 +177,22 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			{ label: 'Jogos de cartas — Wikilivros', url: 'https://pt.wikibooks.org/wiki/Jogos_de_cartas' },
 		],
 	},
+	cobrinha: {
+		about:
+			'Duas cobrinhas correm na mesma grade atrás da mesma maçã. Cada maçã comida vale 10 pontos e faz a cobra crescer; bater na parede, no próprio corpo ou na outra cobra tira a cobra da partida.',
+		rules: [
+			'Use as setas para virar: a cobra não volta de frente para o próprio corpo.',
+			'Coma a maçã para crescer e somar 10 pontos.',
+			'Bater na parede, no próprio corpo ou na outra cobra encerra a partida.',
+			'Quem continua viva vence; se as duas baterem juntas, ganha quem tiver mais pontos.',
+			'A cada maçã a partida acelera, então o espaço começa a faltar.',
+			'Contra o bot ele caça a maçã pelo caminho mais curto e foge quando não há saída.',
+			'No modo versus cada jogador tem o seu conjunto de setas na mesma tela.',
+		],
+		links: [
+			{ label: 'Jogo da cobrinha — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Jogo_da_cobrinha' },
+		],
+	},
 	memoria: {
 		about:
 			'As cartas ficam viradas para baixo e cada jogador abre duas por vez. Achou um par igual, ganha o ponto e joga de novo; errou, as cartas voltam a fechar e a vez passa. Vence quem terminar com mais pares.',
