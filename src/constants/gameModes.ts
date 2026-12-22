@@ -84,6 +84,7 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
         'vinte-um': ['bot', 'bluetooth', 'lan'],
         memoria: ['bot', 'versus', 'bluetooth', 'lan'],
         cobrinha: ['bot', 'versus'],
+        ovni: ['bot'],
 };
 
 const ALL_MODES: GameMode[] = ['bot', 'versus', 'bluetooth', 'lan'];

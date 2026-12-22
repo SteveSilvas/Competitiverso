@@ -193,6 +193,25 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			{ label: 'Jogo da cobrinha — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Jogo_da_cobrinha' },
 		],
 	},
+	ovni: {
+		about:
+			'Um disco voador alienígena atravessa a superfície da Lua. Segure a tela para ligar o motor e subir; solte para cair devagar, como manda a gravidade lunar. As crateras chegam pela direita com uma abertura no meio, e o disco desvia subindo ou descendo.',
+		rules: [
+			'Segure a tela com o dedo: o disco sobe enquanto o motor está ligado.',
+			'Solte o dedo: o disco cai devagar e continua descendo até você segurar de novo.',
+			'Empuxo e gravidade respondem com atraso, então comece o desvio antes de chegar na cratera.',
+			'Passe pela abertura da cratera: bater na pedra ou no solo lunar encerra a partida.',
+			'Cada cratera ultrapassada vale 10 pontos e a abertura fecha um pouco até o fim da fase.',
+			'Fase 1 tem 12 crateras na Lua. O teto é livre: encostar nele não quebra o disco.',
+		],
+		links: [
+			{ label: 'Lua — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Lua' },
+			{
+				label: 'Disco voador — Wikipédia',
+				url: 'https://pt.wikipedia.org/wiki/Objeto_voador_n%C3%A3o_identificado',
+			},
+		],
+	},
 	memoria: {
 		about:
 			'As cartas ficam viradas para baixo e cada jogador abre duas por vez. Achou um par igual, ganha o ponto e joga de novo; errou, as cartas voltam a fechar e a vez passa. Vence quem terminar com mais pares.',

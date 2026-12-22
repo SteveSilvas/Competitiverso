@@ -19,6 +19,8 @@ type Props = {
 	accentColor?: string;
 	primaryLabel?: string;
 	kicker?: string;
+	/** Texto do botão que só fecha o resultado e deixa a mesa à vista. */
+	dismissLabel?: string;
 	onPrimary: () => void;
 };
 
@@ -43,6 +45,7 @@ export function VictoryModal({
 	accentColor,
 	primaryLabel = 'Jogar Novamente',
 	kicker,
+	dismissLabel = 'Ver tabuleiro',
 	onPrimary,
 }: Props) {
 	const [dismissed, setDismissed] = useState(false);
@@ -150,7 +153,7 @@ export function VictoryModal({
 							className="w-full mt-2 py-2.5 items-center active:opacity-70"
 							accessibilityRole="button"
 						>
-							<Text className="text-slate-400 font-bold text-xs">Ver tabuleiro</Text>
+							<Text className="text-slate-400 font-bold text-xs">{dismissLabel}</Text>
 						</Pressable>
 					</View>
 				</Animated.View>

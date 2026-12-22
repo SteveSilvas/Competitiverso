@@ -160,6 +160,17 @@ export const GAMES_CATALOG: GameItem[] = [
 		image: require('../../assets/images/games/cobrinha.png'),
 	},
 	{
+		id: 'ovni',
+		title: 'Disco Voador',
+		subtitle: 'Desvie das crateras com gravidade lunar',
+		players: '1 jogador',
+		accentColor: '#818CF8',
+		emoji: '🛸',
+		route: '/ovni',
+		available: true,
+		image: require('../../assets/images/games/ovni.png'),
+	},
+	{
 		id: 'memoria',
 		title: 'Jogo da Memória',
 		subtitle: 'Ache os pares antes do adversário',
