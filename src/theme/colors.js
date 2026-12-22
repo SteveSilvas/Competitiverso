@@ -36,13 +36,14 @@ const colors = {
         win: '#5EE39B', // vitória contra o bot
         loss: '#F87171', // derrota contra o bot
 
-        // 2e. Cartas de Uno (precisam se distinguir entre si, então fogem do pastel)
-        unoRed: '#EF4E5A',
-        unoYellow: '#F2C14E',
-        unoGreen: '#57B87C',
-        unoBlue: '#4A8FE0',
-        unoWild: '#1B1F2A', // fundo das cartas coringa
-        unoCardFace: '#F8FAFC', // elipse central das cartas
+        // 2e. Cartas e Cores (quatro naipes funcionais, com paleta própria)
+        cartaCoral: '#F97066',
+        cartaTurquesa: '#2DD4BF',
+        cartaAmbar: '#FBBF24',
+        cartaIndigo: '#818CF8',
+        cartaBase: '#0F172A', // fundo escuro das cartas
+        cartaCoringa: '#1E293B', // fundo das cartas coringa
+        cartaTexto: '#F8FAFC', // símbolos e números
 
         // 3. Tipografia
         textPrimary: '#F8FAFC', // texto principal

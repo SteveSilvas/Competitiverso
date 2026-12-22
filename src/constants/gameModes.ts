@@ -70,7 +70,7 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
         pife: ['bot', 'bluetooth'],
         tranca: ['bot', 'versus', 'bluetooth'],
         truco: ['bot', 'bluetooth'],
-        uno: ['bot', 'bluetooth'],
+        'cartas-e-cores': ['bot', 'versus', 'bluetooth'],
         'vinte-um': ['bot', 'bluetooth'],
 };
 

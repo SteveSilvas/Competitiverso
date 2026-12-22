@@ -2,12 +2,12 @@ import { BluetoothHeader } from '@/components/BluetoothHeader';
 import { RoomGate } from '@/components/RoomGate';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
-import { UnoColorPicker, UnoHand, UnoMesa } from '@/components/UnoTable';
+import { CartasCoresColorPicker, CartasCoresHand, CartasCoresMesa } from '@/components/CartasCoresTable';
 import { VictoryModal } from '@/components/VictoryModal';
-import { UnoColor, UnoState } from '@/engines/uno/unoEngine';
+import { CartaCor, CartasCoresState } from '@/engines/cartas-e-cores/cartasCoresEngine';
 import {
 	PROTOCOL_VERSION,
-	UnoView,
+	CartasCoresView,
 	applyRemoteColor,
 	applyRemoteDraw,
 	applyRemoteNextHand,
@@ -17,22 +17,22 @@ import {
 	createMatch,
 	decodeMessage,
 	encodeMessage,
-} from '@/net/unoProtocol';
+} from '@/net/cartasCoresProtocol';
 import { personalize } from '@/net/seatText';
 import { useRoomGame } from '@/net/room/useRoomGame';
 import { colors } from '@/theme/colors';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-export default function UnoOnlineScreen() {
+export default function CartasECoresOnlineScreen() {
 	// O host guarda as duas mãos; o convidado recebe só a mão dele.
-	const [game, setGame] = useState<UnoState>(createMatch);
-	const [remoteView, setRemoteView] = useState<UnoView>(() => buildView(createMatch(), 'GUEST'));
+	const [game, setGame] = useState<CartasCoresState>(createMatch);
+	const [remoteView, setRemoteView] = useState<CartasCoresView>(() => buildView(createMatch(), 'GUEST'));
 	const [notice, setNotice] = useState<string | null>(null);
 
 	const gameRef = useRef(game);
 
-	const room = useRoomGame('uno', {
+	const room = useRoomGame('cartas-e-cores', {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
@@ -55,7 +55,7 @@ export default function UnoOnlineScreen() {
 
 	const action = personalize(view.lastAction, room.seat, opponentName);
 
-	function publish(next: UnoState) {
+	function publish(next: CartasCoresState) {
 		gameRef.current = next;
 		setGame(next);
 		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'VIEW', view: buildView(next, 'GUEST') }));
@@ -115,7 +115,7 @@ export default function UnoOnlineScreen() {
 		room.send(encodeMessage({ v: PROTOCOL_VERSION, t: 'PLAY', cardId }));
 	}
 
-	function pickColor(color: UnoColor) {
+	function pickColor(color: CartaCor) {
 		if (!choosingColor) return;
 		if (isHost) {
 			const next = applyRemoteColor(gameRef.current, 'HOST', color);
@@ -177,11 +177,11 @@ export default function UnoOnlineScreen() {
 				<BluetoothHeader connected={room.phase === 'CONNECTED'} onLeave={room.leave} />
 
 				{room.phase !== 'CONNECTED' || Boolean(room.abandoned) ? (
-					<RoomGate room={room} gameId="uno" notice={notice} />
+					<RoomGate room={room} gameId="cartas-e-cores" notice={notice} />
 				) : (
 					<ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
 						<View className="items-center mt-3">
-							<Text className="text-slate-100 text-2xl font-extrabold mb-1">Uno</Text>
+							<Text className="text-slate-100 text-2xl font-extrabold mb-1">Cartas e Cores</Text>
 							<Text className="text-slate-500 text-[11px] font-semibold mb-3">
 								Combine a cor ou o símbolo e bata primeiro
 							</Text>
@@ -235,7 +235,7 @@ export default function UnoOnlineScreen() {
 						/>
 
 						<View className="mt-3">
-							<UnoMesa
+							<CartasCoresMesa
 								opponentName={opponentName}
 								opponentCards={view.theirHandCount}
 								deckCount={view.deckCount}
@@ -258,7 +258,7 @@ export default function UnoOnlineScreen() {
 								)}
 							</View>
 
-							<UnoHand hand={view.myHand} playableIds={playableIds} onPlayCard={playAsMe} />
+							<CartasCoresHand hand={view.myHand} playableIds={playableIds} onPlayCard={playAsMe} />
 						</View>
 					</ScrollView>
 				)}
@@ -331,7 +331,7 @@ export default function UnoOnlineScreen() {
 					</View>
 				)}
 
-				<UnoColorPicker visible={choosingColor} onPick={pickColor} />
+				<CartasCoresColorPicker visible={choosingColor} onPick={pickColor} />
 
 				<VictoryModal
 					visible={handOver}

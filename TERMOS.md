@@ -9,7 +9,7 @@ Estes termos valem para o aplicativo Competitiverso para Android (APK distribuí
 
 ## 1. O que o Competitiverso é
 
-Um aplicativo gratuito de jogos de tabuleiro e de cartas: ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, tranca, truco, uno e 21. Cada jogo roda no próprio aparelho, contra um bot ou com duas pessoas no mesmo celular, e pode ser jogado em até quatro aparelhos próximos por Bluetooth.
+Um aplicativo gratuito de jogos de tabuleiro e de cartas: ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, tranca, truco, cartas e cores, e 21. Cada jogo roda no próprio aparelho, contra um bot ou com duas pessoas no mesmo celular, e pode ser jogado em até quatro aparelhos próximos por Bluetooth.
 
 O app não tem cadastro, login, assinatura, compra dentro do app, anúncio ou rastreamento.
 
@@ -48,7 +48,7 @@ O estado das partidas (tabuleiro, lances, placar) fica na memória do aplicativo
 
 ## 6. Regras dos jogos
 
-As regras implementadas seguem as versões tradicionais e populares de cada jogo, com adaptações para dois jogadores, para a sala de até quatro e para o bot. Onde há mais de uma variante (truco, pife, uno), vale a que está descrita na tela **Ver detalhes** do jogo dentro do app. Os nomes dos jogos são de domínio público ou marcas de terceiros usadas apenas para identificar o jogo; o projeto não tem vínculo com seus titulares.
+As regras implementadas seguem as versões tradicionais e populares de cada jogo, com adaptações para dois jogadores, para a sala de até quatro e para o bot. Onde há mais de uma variante (truco, pife, cartas e cores), vale a que está descrita na tela **Ver detalhes** do jogo dentro do app. Os nomes dos jogos são de domínio público, genéricos ou marcas de terceiros usadas apenas para identificar o jogo; o projeto não tem vínculo com seus titulares. Cartas e Cores é um nome e um visual originais do projeto.
 
 ## 7. Disponibilidade e garantias
 

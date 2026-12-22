@@ -1,29 +1,48 @@
 import {
 	botTurn,
 	canPlayCard,
-	createUnoState,
-	playerChooseColor,
-	playerDraw,
-	playerPass,
-	playerPlayCard,
+	chooseColorAs,
+	createCartasCoresState,
+	drawAs,
+	passAs,
+	playCardAs,
 	playableCards,
 	startNextHand,
 	topCard,
-	UNO_MATCH_HANDS,
-	UnoState,
-} from '@/engines/uno/unoEngine';
+	CARTAS_CORES_MATCH_HANDS,
+	CartasCoresState,
+	Jogador,
+} from '@/engines/cartas-e-cores/cartasCoresEngine';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameModeSelector } from '@/components/GameModePicker';
+import { GameMode } from '@/constants/gameModes';
+import { resolveLocalMode, setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { TurnBanner } from '@/components/TurnBanner';
-import { UnoColorPicker, UnoHand, UnoMesa } from '@/components/UnoTable';
+import { CartasCoresColorPicker, CartasCoresHand, CartasCoresMesa } from '@/components/CartasCoresTable';
 import { VictoryModal } from '@/components/VictoryModal';
 import { colors } from '@/theme/colors';
 
-export default function UnoScreen() {
-	const [game, setGame] = useState<UnoState>(createUnoState);
+
+/** O motor escreve "Você"/"Bot"; no versus local os dois lados são pessoas. */
+function versusActionText(text: string): string {
+	return text
+		.replace(/^Você/, 'Jogador 1')
+		.replace(/^[Oo] [Bb]ot/, 'Jogador 2')
+		.replace(/^[Bb]ot/, 'Jogador 2')
+		.replace(/[Vv]ocê/g, 'Jogador 1')
+		.replace(/\b[Oo] [Bb]ot\b/g, 'Jogador 2')
+		.replace(/\b[Bb]ot\b/g, 'Jogador 2');
+}
+
+export default function CartasECoresScreen() {
+	const [game, setGame] = useState<CartasCoresState>(createCartasCoresState);
+	const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
+	const mode = resolveLocalMode('cartas-e-cores', modeParam, useGameModePreference());
+	const vsBot = mode !== 'versus';
 	const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
 	useEffect(() => {
@@ -31,31 +50,44 @@ export default function UnoScreen() {
 	}, [game.drawnCardId]);
 
 	useEffect(() => {
-		if (game.phase !== 'TURN' || game.turn !== 'BOT') return;
+		if (!vsBot || game.phase !== 'TURN' || game.turn !== 'BOT') return;
 
 		const timer = setTimeout(() => setGame((prev) => botTurn(prev)), 800);
 		return () => clearTimeout(timer);
-	}, [game]);
+	}, [game, vsBot]);
 
-	const playerTurn = game.phase === 'TURN' && game.turn === 'PLAYER';
-	const playable = playerTurn ? playableCards(game) : [];
+	const activeSeat: Jogador = vsBot ? 'PLAYER' : game.turn;
+	const opponentSeat: Jogador = activeSeat === 'PLAYER' ? 'BOT' : 'PLAYER';
+	const activeHand = game.hands[activeSeat];
+	const humanTurn = game.phase === 'TURN' && (vsBot ? game.turn === 'PLAYER' : true);
+	const playable = humanTurn ? playableCards(game) : [];
 	const mesa = topCard(game);
 	const handOver = game.phase === 'HAND_END' || game.phase === 'MATCH_END';
 	const matchOver = Boolean(game.matchWinner);
 
-	const canDraw = playerTurn && !game.drawnCardId;
-	const mustPass = playerTurn && Boolean(game.drawnCardId);
+	const canDraw = humanTurn && !game.drawnCardId;
+	const mustPass = humanTurn && Boolean(game.drawnCardId);
 
-	const restart = () => setGame(createUnoState());
+	const restart = () => setGame(createCartasCoresState());
 	const nextHand = () => setGame((prev) => startNextHand(prev));
 
+	const handleModeChange = (next: GameMode) => {
+		setPreferredMode(next);
+		router.setParams({ mode: next });
+		setGame(createCartasCoresState());
+	};
+
+	const opponentName = vsBot ? 'Bot' : opponentSeat === 'PLAYER' ? 'Jogador 1' : 'Jogador 2';
+	const activeName = vsBot ? 'Você' : activeSeat === 'PLAYER' ? 'Jogador 1' : 'Jogador 2';
+	const actionText = vsBot ? game.lastAction : versusActionText(game.lastAction);
+
 	const getStatus = () => {
-		if (matchOver || handOver) return game.lastAction;
+		if (matchOver || handOver) return actionText;
 		if (game.phase === 'CHOOSING_COLOR') return 'Escolha a cor do coringa.';
-		if (game.turn === 'BOT') return game.lastAction || 'Bot jogando...';
-		if (game.drawnCardId) return game.lastAction;
+		if (vsBot && game.turn === 'BOT') return actionText || 'Bot jogando...';
+		if (game.drawnCardId) return actionText;
 		if (playable.length === 0) return 'Nenhuma carta combina: compre do monte.';
-		return game.lastAction;
+		return actionText;
 	};
 
 	return (
@@ -66,7 +98,7 @@ export default function UnoScreen() {
 						<BackButton />
 
 						<View className="flex-row gap-2">
-							<GameModeSelector gameId="uno" mode="bot" />
+							<GameModeSelector gameId="cartas-e-cores" mode={mode} onChange={handleModeChange} />
 
 							<Pressable
 								onPress={restart}
@@ -78,21 +110,21 @@ export default function UnoScreen() {
 					</View>
 
 					<View className="items-center mt-3">
-						<Text className="text-slate-100 text-2xl font-extrabold mb-1">Uno</Text>
+						<Text className="text-slate-100 text-2xl font-extrabold mb-1">Cartas e Cores</Text>
 						<Text className="text-slate-500 text-[11px] font-semibold mb-3">
 							Combine a cor ou o símbolo e bata primeiro
 						</Text>
 
 						<View className="flex-row w-full gap-3">
 							<View className="flex-1 bg-space-surface border border-pastel-peach/40 rounded-2xl p-3 items-center">
-								<Text className="text-pastel-peach font-extrabold text-xs">VOCÊ</Text>
+								<Text className="text-pastel-peach font-extrabold text-xs">{vsBot ? 'VOCÊ' : 'JOGADOR 1'}</Text>
 								<Text className="text-slate-100 text-xl font-black mt-1">
 									{game.handsWon.PLAYER}
 								</Text>
 							</View>
 
 							<View className="flex-1 bg-space-surface border border-pastel-mint/40 rounded-2xl p-3 items-center">
-								<Text className="text-pastel-mint font-extrabold text-xs">BOT</Text>
+								<Text className="text-pastel-mint font-extrabold text-xs">{vsBot ? 'BOT' : 'JOGADOR 2'}</Text>
 								<Text className="text-slate-100 text-xl font-black mt-1">
 									{game.handsWon.BOT}
 								</Text>
@@ -109,32 +141,36 @@ export default function UnoScreen() {
 
 					<TurnBanner
 						className="mt-3"
-						color={game.turn === 'PLAYER' && !handOver ? colors.pastelPeach : colors.pastelMint}
-						icon={game.turn === 'PLAYER' && !handOver ? '🃏' : '🤖'}
+						color={game.turn === 'PLAYER' ? colors.pastelPeach : colors.pastelMint}
+						icon={handOver ? '🏁' : vsBot && game.turn === 'BOT' ? '🤖' : '🃏'}
 						label={
 							matchOver
 								? 'Fim de jogo'
 								: handOver
 									? 'Mão encerrada'
-									: game.turn === 'PLAYER'
-										? 'Sua vez'
-										: 'Bot jogando'
+									: vsBot
+										? game.turn === 'PLAYER'
+											? 'Sua vez'
+											: 'Bot jogando'
+										: game.turn === 'PLAYER'
+											? 'Vez do Jogador 1'
+											: 'Vez do Jogador 2'
 						}
 						hint={getStatus()}
 						kicker={matchOver ? 'FIM DE JOGO' : handOver ? 'MÃO ENCERRADA' : undefined}
-						muted={game.turn === 'BOT' || handOver}
+						muted={handOver || (vsBot && game.turn === 'BOT')}
 					/>
 
 					{/* Mesa */}
 					<View className="mt-3">
-						<UnoMesa
-							opponentName="Bot"
-							opponentCards={game.hands.BOT.length}
+						<CartasCoresMesa
+							opponentName={opponentName}
+							opponentCards={game.hands[opponentSeat].length}
 							deckCount={game.deck.length}
 							top={mesa}
 							activeColor={game.activeColor}
 							canDraw={canDraw}
-							onDraw={() => setGame((prev) => playerDraw(prev))}
+							onDraw={() => setGame((prev) => drawAs(prev, prev.turn))}
 						/>
 
 						<View className="h-px bg-space-border my-3" />
@@ -142,20 +178,20 @@ export default function UnoScreen() {
 						<View>
 							<View className="flex-row items-center justify-between mb-2">
 								<Text className="text-slate-300 font-bold text-sm">
-									Suas Cartas ({game.hands.PLAYER.length})
+									{vsBot ? 'Suas Cartas' : `Cartas do ${activeName}`} ({activeHand.length})
 								</Text>
-								{playerTurn && (
+								{humanTurn && (
 									<Text className="text-slate-500 text-[9px] font-bold tracking-widest">
 										TOQUE PARA JOGAR
 									</Text>
 								)}
 							</View>
 
-							<UnoHand
-								hand={game.hands.PLAYER}
+							<CartasCoresHand
+								hand={activeHand}
 								playableIds={
-									playerTurn
-										? game.hands.PLAYER.filter(
+									humanTurn
+										? activeHand.filter(
 												(card) =>
 													canPlayCard(game, card) &&
 													(!game.drawnCardId || game.drawnCardId === card.id)
@@ -163,22 +199,22 @@ export default function UnoScreen() {
 											.map((card) => card.id)
 										: []
 								}
-								onPlayCard={(cardId) => setGame((prev) => playerPlayCard(prev, cardId))}
+								onPlayCard={(cardId) => setGame((prev) => playCardAs(prev, prev.turn, cardId))}
 							/>
 						</View>
 
 						<Text className="text-slate-500 text-[10px] font-semibold text-center mt-3">
-							Melhor de {UNO_MATCH_HANDS} mãos · +4 só com a mão sem a cor da mesa
+							Melhor de {CARTAS_CORES_MATCH_HANDS} mãos · +4 só com a mão sem a cor da mesa
 						</Text>
 					</View>
 
 				</ScrollView>
 
 				<View className="pt-3">
-					{playerTurn && (
+					{humanTurn && (
 						<View className="flex-row gap-3">
 							<Pressable
-								onPress={() => setGame((prev) => playerDraw(prev))}
+								onPress={() => setGame((prev) => drawAs(prev, prev.turn))}
 								disabled={!canDraw}
 								className={`flex-1 py-3 rounded-2xl items-center ${
 									canDraw
@@ -197,7 +233,7 @@ export default function UnoScreen() {
 
 							{mustPass && (
 								<Pressable
-									onPress={() => setGame((prev) => playerPass(prev))}
+									onPress={() => setGame((prev) => passAs(prev, prev.turn))}
 									className="flex-1 bg-space-surface border border-pastel-coral py-3 rounded-2xl items-center active:opacity-80"
 								>
 									<Text className="text-pastel-coral font-extrabold text-sm">
@@ -208,7 +244,7 @@ export default function UnoScreen() {
 						</View>
 					)}
 
-					{game.turn === 'BOT' && !handOver && (
+					{vsBot && game.turn === 'BOT' && !handOver && (
 						<View className="bg-space-surface border border-space-border py-3 rounded-2xl items-center">
 							<Text className="text-slate-400 font-bold text-sm">Bot jogando...</Text>
 						</View>
@@ -233,21 +269,30 @@ export default function UnoScreen() {
 					)}
 				</View>
 
-				<UnoColorPicker
+				<CartasCoresColorPicker
 					visible={game.phase === 'CHOOSING_COLOR'}
-					onPick={(color) => setGame((prev) => playerChooseColor(prev, color))}
+					onPick={(color) => setGame((prev) => chooseColorAs(prev, prev.choosingPlayer ?? prev.turn, color))}
 				/>
 
 				<VictoryModal
 					visible={handOver}
-					outcome={game.winner === 'PLAYER' ? 'win' : 'loss'}
-					title={game.winner === 'PLAYER' ? 'Você bateu!' : 'O bot bateu'}
+					outcome={vsBot ? (game.winner === 'PLAYER' ? 'win' : 'loss') : 'win'}
+					accentColor={vsBot ? undefined : game.winner === 'PLAYER' ? colors.pastelPeach : colors.pastelMint}
+					title={
+						vsBot
+							? game.winner === 'PLAYER'
+								? 'Você bateu!'
+								: 'O bot bateu'
+							: game.winner === 'PLAYER'
+								? 'Jogador 1 bateu!'
+								: 'Jogador 2 bateu!'
+					}
 					subtitle={
 						matchOver
 							? `Partida ${game.handsWon.PLAYER} × ${game.handsWon.BOT}`
 							: `Placar ${game.handsWon.PLAYER} × ${game.handsWon.BOT} na mão ${game.handNumber}`
 					}
-					detail={game.lastAction}
+					detail={actionText}
 					kicker={matchOver ? 'FIM DE JOGO' : 'MÃO ENCERRADA'}
 					primaryLabel={matchOver ? 'Nova Partida' : 'Próxima Mão'}
 					onPrimary={matchOver ? restart : nextHand}

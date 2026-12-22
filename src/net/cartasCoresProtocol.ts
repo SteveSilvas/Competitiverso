@@ -1,42 +1,42 @@
 import {
-	UnoCard,
-	UnoColor,
-	UnoKind,
-	UnoPhase,
-	UnoState,
+	Carta,
+	CartaCor,
+	CartaTipo,
+	CartasCoresPhase,
+	CartasCoresState,
 	canPlayCard,
 	chooseColorAs,
-	createUnoState,
+	createCartasCoresState,
 	drawAs,
 	passAs,
 	playCardAs,
 	startNextHand,
 	topCard,
-} from '@/engines/uno/unoEngine';
+} from '@/engines/cartas-e-cores/cartasCoresEngine';
 import { Seat, slotForSeat } from './seatText';
 
 export const PROTOCOL_VERSION = 1;
 /** Nome do serviço anunciado/descoberto: os dois celulares precisam usar o mesmo. */
-export const ROOM_SERVICE = 'competitiverso-uno';
+export const ROOM_SERVICE = 'competitiverso-cartas-e-cores';
 
-export type UnoMessage =
+export type CartasCoresMessage =
 	| { v: 1; t: 'PLAY'; cardId: string }
-	| { v: 1; t: 'COLOR'; color: UnoColor }
+	| { v: 1; t: 'COLOR'; color: CartaCor }
 	| { v: 1; t: 'DRAW' }
 	| { v: 1; t: 'PASS' }
 	| { v: 1; t: 'NEXT_HAND' }
-	| { v: 1; t: 'VIEW'; view: UnoView }
+	| { v: 1; t: 'VIEW'; view: CartasCoresView }
 	| { v: 1; t: 'RESTART' };
 
 /** O que cada celular recebe: a própria mão e o que está na mesa. */
-export interface UnoView {
-	myHand: UnoCard[];
+export interface CartasCoresView {
+	myHand: Carta[];
 	theirHandCount: number;
 	deckCount: number;
-	top: UnoCard;
-	activeColor: UnoColor;
+	top: Carta;
+	activeColor: CartaCor;
 	turn: Seat;
-	phase: UnoPhase;
+	phase: CartasCoresPhase;
 	/** Quem está escolhendo a cor do coringa, se alguém está. */
 	choosing: Seat | null;
 	drawnCardId: string | null;
@@ -50,18 +50,18 @@ export interface UnoView {
 	lastAction: string;
 }
 
-const COLORS: UnoColor[] = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
-const KINDS: UnoKind[] = ['NUMBER', 'SKIP', 'REVERSE', 'DRAW_TWO', 'WILD', 'WILD_DRAW_FOUR'];
+const COLORS: CartaCor[] = ['CORAL', 'TURQUESA', 'AMBAR', 'INDIGO'];
+const KINDS: CartaTipo[] = ['NUMERO', 'PULAR', 'ESPELHAR', 'COMPRAR_DOIS', 'CORINGA', 'CORINGA_MAIS_QUATRO'];
 
-export function isUnoCard(value: unknown): value is UnoCard {
+export function isCarta(value: unknown): value is Carta {
 	if (!value || typeof value !== 'object') return false;
-	const card = value as UnoCard;
+	const card = value as Carta;
 	const colorOk = card.color === null || COLORS.includes(card.color);
 	const valueOk = card.value === undefined || (Number.isInteger(card.value) && card.value >= 0 && card.value <= 9);
 	return typeof card.id === 'string' && colorOk && KINDS.includes(card.kind) && valueOk;
 }
 
-export function buildView(state: UnoState, seat: Seat): UnoView {
+export function buildView(state: CartasCoresState, seat: Seat): CartasCoresView {
 	const slot = slotForSeat(seat);
 	const other: Seat = seat === 'HOST' ? 'GUEST' : 'HOST';
 	const theirs: Seat = other;
@@ -93,18 +93,18 @@ export function buildView(state: UnoState, seat: Seat): UnoView {
 	};
 }
 
-export function isUnoView(value: unknown): value is UnoView {
+export function isCartasCoresView(value: unknown): value is CartasCoresView {
 	if (!value || typeof value !== 'object') return false;
-	const view = value as UnoView;
-	const phases: UnoPhase[] = ['TURN', 'CHOOSING_COLOR', 'HAND_END', 'MATCH_END'];
+	const view = value as CartasCoresView;
+	const phases: CartasCoresPhase[] = ['TURN', 'CHOOSING_COLOR', 'HAND_END', 'MATCH_END'];
 	const seatOk = (candidate: unknown) => candidate === null || candidate === 'HOST' || candidate === 'GUEST';
 
 	return (
 		Array.isArray(view.myHand) &&
-		view.myHand.every(isUnoCard) &&
+		view.myHand.every(isCarta) &&
 		Number.isInteger(view.theirHandCount) &&
 		Number.isInteger(view.deckCount) &&
-		isUnoCard(view.top) &&
+		isCarta(view.top) &&
 		COLORS.includes(view.activeColor) &&
 		(view.turn === 'HOST' || view.turn === 'GUEST') &&
 		phases.includes(view.phase) &&
@@ -119,12 +119,12 @@ export function isUnoView(value: unknown): value is UnoView {
 	);
 }
 
-export function encodeMessage(message: UnoMessage): string {
+export function encodeMessage(message: CartasCoresMessage): string {
 	return JSON.stringify(message);
 }
 
 /** Retorna `null` para qualquer payload inválido (versão errada, lixo, visão corrompida). */
-export function decodeMessage(raw: string): UnoMessage | null {
+export function decodeMessage(raw: string): CartasCoresMessage | null {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(raw);
@@ -144,7 +144,7 @@ export function decodeMessage(raw: string): UnoMessage | null {
 		}
 		case 'COLOR': {
 			const { color } = parsed as { color?: unknown };
-			return COLORS.includes(color as UnoColor) ? { v: 1, t: 'COLOR', color: color as UnoColor } : null;
+			return COLORS.includes(color as CartaCor) ? { v: 1, t: 'COLOR', color: color as CartaCor } : null;
 		}
 		case 'DRAW':
 			return { v: 1, t: 'DRAW' };
@@ -154,7 +154,7 @@ export function decodeMessage(raw: string): UnoMessage | null {
 			return { v: 1, t: 'NEXT_HAND' };
 		case 'VIEW': {
 			const { view } = parsed as { view?: unknown };
-			return isUnoView(view) ? { v: 1, t: 'VIEW', view } : null;
+			return isCartasCoresView(view) ? { v: 1, t: 'VIEW', view } : null;
 		}
 		case 'RESTART':
 			return { v: 1, t: 'RESTART' };
@@ -163,33 +163,33 @@ export function decodeMessage(raw: string): UnoMessage | null {
 	}
 }
 
-export function createMatch(): UnoState {
-	return createUnoState();
+export function createMatch(): CartasCoresState {
+	return createCartasCoresState();
 }
 
 /** Carta só entra se for da mão de quem pediu, se for a vez dele e se combinar com a mesa. */
-export function applyRemotePlay(state: UnoState, seat: Seat, cardId: string): UnoState | null {
+export function applyRemotePlay(state: CartasCoresState, seat: Seat, cardId: string): CartasCoresState | null {
 	const next = playCardAs(state, slotForSeat(seat), cardId);
 	return next === state ? null : next;
 }
 
-export function applyRemoteColor(state: UnoState, seat: Seat, color: UnoColor): UnoState | null {
+export function applyRemoteColor(state: CartasCoresState, seat: Seat, color: CartaCor): CartasCoresState | null {
 	const next = chooseColorAs(state, slotForSeat(seat), color);
 	return next === state ? null : next;
 }
 
-export function applyRemoteDraw(state: UnoState, seat: Seat): UnoState | null {
+export function applyRemoteDraw(state: CartasCoresState, seat: Seat): CartasCoresState | null {
 	const next = drawAs(state, slotForSeat(seat));
 	return next === state ? null : next;
 }
 
-export function applyRemotePass(state: UnoState, seat: Seat): UnoState | null {
+export function applyRemotePass(state: CartasCoresState, seat: Seat): CartasCoresState | null {
 	const next = passAs(state, slotForSeat(seat));
 	return next === state ? null : next;
 }
 
 /** Abre a mão seguinte; só vale depois que a mão atual acabou. */
-export function applyRemoteNextHand(state: UnoState): UnoState | null {
+export function applyRemoteNextHand(state: CartasCoresState): CartasCoresState | null {
 	if (state.phase !== 'HAND_END') return null;
 	const next = startNextHand(state);
 	return next === state ? null : next;
