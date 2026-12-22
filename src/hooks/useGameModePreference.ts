@@ -9,8 +9,8 @@ import { useEffect, useSyncExternalStore } from 'react';
  * há histórico) e sobrevive à sessão via `sessionStorage`/cache do app.
  */
 
-const MODES: GameMode[] = ['bot', 'versus', 'bluetooth'];
-/** Bluetooth não é lembrado: sem sala aberta a home abriria pedindo uma. */
+const MODES: GameMode[] = ['bot', 'versus', 'bluetooth', 'lan'];
+/** Modos de rede não são lembrados: sem sala aberta a home abriria pedindo uma. */
 const PERSISTED: GameMode[] = ['bot', 'versus'];
 
 let preferred: GameMode = 'bot';

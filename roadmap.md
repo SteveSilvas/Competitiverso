@@ -1,11 +1,13 @@
 # Roadmap
 
-## Sala Bluetooth (pedido em andamento)
+## Sala local: Bluetooth e Wi-Fi (pedido em andamento)
 
 ### Concluído
 
+- **Modo por rede local (Wi-Fi).** O transporte da sala virou selecionável (`src/net/room/roomTransport.ts`): `bluetooth` usa o Nearby Connections de sempre e `lan` usa TCP direto (`src/net/lan.native.ts` + `react-native-tcp-socket`). O anfitrião abre um servidor na porta 45455, descobre o IPv4 com `expo-network` e mostra `IP:porta` no `RoomModal`; o convidado digita esse endereço e o código de 4 dígitos. A sala, os protocolos de jogo e a autoridade do anfitrião não mudaram. No navegador o modo some (`lan.ts` é stub) e no Expo Go ele não roda, porque a lib é nativa. O convidado de LAN não tenta reconectar sozinho (não há anúncio para procurar): o botão *Reconectar* volta pelo mesmo IP, com o assento guardado por 90 s.
+
 - **Modo Bluetooth só no Android.** `bluetoothAvailable()` em `src/constants/gameModes.ts` centraliza a checagem; `modesFor()` e `platformModeOptions()` tiram o modo da home, do seletor das partidas e do modal. No navegador sobram bot e versus. Quando o iOS entrar, basta incluir a plataforma nessa função.
-- **Sala criada na home.** Escolher *Sala Bluetooth* abre o `RoomModal`: um celular cria (código de 4 dígitos) e os outros entram pelo código. A conexão vive no `RoomProvider`, no `_layout.tsx`, então a sala continua de pé enquanto se navega entre os jogos — antes cada tela `/online` abria e fechava a sua.
+- **Sala criada na home.** Escolher *Sala Bluetooth* ou *Rede local* abre o `RoomModal`: um celular cria (código de 4 dígitos; na rede local também mostra o IP) e os outros entram pelo código. A conexão vive no `RoomProvider`, no `_layout.tsx`, então a sala continua de pé enquanto se navega entre os jogos — antes cada tela `/online` abria e fechava a sua.
 - **Entrada em conjunto.** Quem abre um jogo manda `ENTER` para o anfitrião; ele atualiza o snapshot e avisa a sala (`RoomToasts`: "Jogador 2 entrou em Damas"). A tela do jogo fica em `Aguardando a sala` mostrando quem já entrou e só começa quando todos os participantes da sala entraram (`useRoomGame` → `gate === 'ready'`).
 - **Capacidade por jogo.** `GAMES_CATALOG[].online` (`min`/`max`) decide os avisos: faltam participantes (com *Adicionar membro*), sala maior que o jogo (com a lista de jogos que cabem) e jogo já escolhido por outra pessoa (`other-game`, com atalho para o jogo certo).
 - **Apelido na sessão (Etapa 3).** O modal da sala tem o campo *Seu apelido*, que vira o nome do participante e o nome da sala ("Sala do Steve"). O apelido é guardado só no aparelho por `src/storage/session.ts` (web: `sessionStorage`, por aba) e `src/storage/session.native.ts` (Android/iOS: arquivo JSON no `Paths.cache` do app, via `expo-file-system`). `RoomProvider` carrega o apelido ao montar, manda no `HELLO` e o anfitrião usa no snapshot; trocar o apelido no meio da sala atualiza a sala e reenvia o `HELLO`.
@@ -27,5 +29,6 @@
 
 ### Falta para fechar o pedido
 
-- [ ] **Teste em dois (ou mais) Androids.** Nada de rádio foi validado até aqui: a lógica pura da sala foi simulada no Node (`roomTypes`) e o build web foi conferido, mas anunciar/descobrir/conectar só se prova em aparelho.
-- [ ] **iOS.** Quando o modo entrar no iOS: incluir a plataforma em `bluetoothAvailable()` e corrigir `supported` em `src/net/nearby.native.ts`, que hoje diz `true` para qualquer nativo (o iOS não tem advertising no Nearby Connections, então a sala precisaria de outro desenho).
+- [ ] **Teste em dois (ou mais) Androids.** Nada de rádio foi validado até aqui: a lógica pura da sala foi simulada no Node (`roomTypes`), o TCP foi simulado com o `net` do Node (handshake e troca de mensagens), e o build web foi conferido; anunciar/descobrir/conectar só se prova em aparelho.
+- [ ] **Teste do Wi-Fi em dois aparelhos.** Confirmar que o IP mostrado é alcançável, que o Android não bloqueia a porta 45455 e que o modo funciona com a tela apagada/reconexão. O iOS precisa do `NSLocalNetworkUsageDescription` (o plugin do Nearby já declara).
+- [ ] **iOS.** Quando o Bluetooth entrar no iOS: incluir a plataforma em `bluetoothAvailable()` e corrigir `supported` em `src/net/nearby.native.ts`, que hoje diz `true` para qualquer nativo (o iOS não tem advertising no Nearby Connections, então a sala precisaria de outro desenho). A rede local já está liberada no iOS em `lanAvailable()`.

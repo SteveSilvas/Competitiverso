@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
  * de duas pessoas no mesmo aparelho.
  */
 
-export type GameMode = 'bot' | 'versus' | 'bluetooth';
+export type GameMode = 'bot' | 'versus' | 'bluetooth' | 'lan';
 
 export type GameModeIcon = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -57,25 +57,35 @@ export const GAME_MODE_OPTIONS: GameModeOption[] = [
                 borderClass: 'border-pastel-lavender/40',
                 textClass: 'text-pastel-lavender',
         },
+        {
+                id: 'lan',
+                icon: 'wifi',
+                label: 'Rede',
+                title: 'Rede local',
+                description: 'Mesmo Wi-Fi: um cria a sala e os outros entram pelo IP.',
+                color: colors.pastelSky,
+                borderClass: 'border-pastel-sky/40',
+                textClass: 'text-pastel-sky',
+        },
 ];
 
 /** Modos que cada jogo entrega hoje. A chave é o slug da rota (`/damas` -> `damas`). */
 const MODE_SUPPORT: Record<string, GameMode[]> = {
-        ludo: ['bot', 'bluetooth'],
-        domino: ['bot', 'bluetooth'],
-        damas: ['bot', 'versus', 'bluetooth'],
-        velha: ['bot', 'versus', 'bluetooth'],
-        'batalha-naval': ['bot', 'bluetooth'],
-        xadrez: ['bot', 'versus', 'bluetooth'],
-        pife: ['bot', 'bluetooth'],
-        tranca: ['bot', 'versus', 'bluetooth'],
-        truco: ['bot', 'bluetooth'],
-        'cartas-e-cores': ['bot', 'versus', 'bluetooth'],
-        'vinte-um': ['bot', 'bluetooth'],
-        memoria: ['bot', 'versus', 'bluetooth'],
+        ludo: ['bot', 'bluetooth', 'lan'],
+        domino: ['bot', 'bluetooth', 'lan'],
+        damas: ['bot', 'versus', 'bluetooth', 'lan'],
+        velha: ['bot', 'versus', 'bluetooth', 'lan'],
+        'batalha-naval': ['bot', 'bluetooth', 'lan'],
+        xadrez: ['bot', 'versus', 'bluetooth', 'lan'],
+        pife: ['bot', 'bluetooth', 'lan'],
+        tranca: ['bot', 'versus', 'bluetooth', 'lan'],
+        truco: ['bot', 'bluetooth', 'lan'],
+        'cartas-e-cores': ['bot', 'versus', 'bluetooth', 'lan'],
+        'vinte-um': ['bot', 'bluetooth', 'lan'],
+        memoria: ['bot', 'versus', 'bluetooth', 'lan'],
 };
 
-const ALL_MODES: GameMode[] = ['bot', 'versus', 'bluetooth'];
+const ALL_MODES: GameMode[] = ['bot', 'versus', 'bluetooth', 'lan'];
 
 /**
  * O Nearby Connections só existe no Android hoje. Quando o iOS entrar, basta
@@ -86,14 +96,25 @@ export function bluetoothAvailable(): boolean {
         return Platform.OS === 'android';
 }
 
-/** Opções que fazem sentido nesta plataforma: no navegador o cartão Bluetooth nem aparece. */
+/** O TCP local existe nos dois nativos; no navegador não há servidor. */
+export function lanAvailable(): boolean {
+        return Platform.OS === 'android' || Platform.OS === 'ios';
+}
+
+function available(mode: GameMode): boolean {
+        if (mode === 'bluetooth') return bluetoothAvailable();
+        if (mode === 'lan') return lanAvailable();
+        return true;
+}
+
+/** Opções que fazem sentido nesta plataforma: no navegador os cartões de rede nem aparecem. */
 export function platformModeOptions(): GameModeOption[] {
-        return bluetoothAvailable() ? GAME_MODE_OPTIONS : GAME_MODE_OPTIONS.filter((option) => option.id !== 'bluetooth');
+        return GAME_MODE_OPTIONS.filter((option) => available(option.id));
 }
 
 export function modesFor(gameId?: string): GameMode[] {
         const modes = gameId ? MODE_SUPPORT[gameId] ?? ALL_MODES : ALL_MODES;
-        return bluetoothAvailable() ? modes : modes.filter((mode) => mode !== 'bluetooth');
+        return modes.filter(available);
 }
 
 export function supportsMode(gameId: string | undefined, mode: GameMode): boolean {
@@ -109,4 +130,5 @@ export const MODE_UNAVAILABLE_HINT: Record<GameMode, string> = {
         bot: 'Indisponível neste jogo.',
         versus: 'Este jogo ainda não tem duas pessoas no mesmo aparelho.',
         bluetooth: 'Sala Bluetooth só no app Android.',
+        lan: 'Rede local só no app Android ou iOS.',
 };

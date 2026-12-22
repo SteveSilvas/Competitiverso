@@ -61,9 +61,11 @@ export default function HomeScreen() {
 	const room = useRoom();
 	const inRoom = room.phase === 'HOSTING' || room.phase === 'CONNECTED';
 
+	const networkMode = gameMode === 'bluetooth' || gameMode === 'lan';
+
 	const handleModeChange = (next: GameMode) => {
 		setPreferredMode(next);
-		if (next === 'bluetooth') room.openModal();
+		if (next === 'bluetooth' || next === 'lan') room.openModal();
 	};
 
 	const handleSelectGame = (game: GameItem) => {
@@ -72,8 +74,9 @@ export default function HomeScreen() {
 		const gameId = game.route.replace('/', '');
 		const mode: GameMode = supportsMode(gameId, gameMode) ? gameMode : 'bot';
 
-		if (mode === 'bluetooth') {
+		if (mode === 'bluetooth' || mode === 'lan') {
 			// A sala já existe: entrar no jogo avisa os outros participantes.
+			room.selectTransport(mode);
 			room.enterGame(gameId);
 			router.push(`${game.route}/online` as any);
 			return;
@@ -221,18 +224,20 @@ export default function HomeScreen() {
 				{/* Modo de jogo: a escolha vale para qualquer jogo do catálogo */}
 				<View className="mb-5">
 					<Text className="text-slate-500 text-[11px] px-1">
-						{gameMode === 'bluetooth'
+						{networkMode
 							? inRoom
 								? `Sala ${room.code} com ${room.participants.length} participante(s). Toque em um jogo para começar.`
 								: room.canReconnect
 									? 'A conexão caiu. Tentando voltar para a sala.'
-									: 'Crie ou entre numa sala para jogar cada um no seu celular.'
+									: gameMode === 'lan'
+										? 'Crie ou entre numa sala pelo Wi-Fi para jogar cada um no seu celular.'
+										: 'Crie ou entre numa sala para jogar cada um no seu celular.'
 							: gameMode === 'versus'
 								? 'Vale para os jogos com dois jogadores no mesmo aparelho; nos outros abre contra o bot.'
 								: 'Vale para todos os jogos do catálogo.'}
 					</Text>
 
-					{gameMode === 'bluetooth' && inRoom && (
+					{networkMode && inRoom && (
 						<View className="mt-2 flex-row items-center gap-2 bg-space-surface border border-pastel-lavender/40 rounded-xl px-3 py-2.5">
 							<Text className="text-pastel-lavender text-sm">📶</Text>
 							<View className="flex-1">
@@ -250,7 +255,7 @@ export default function HomeScreen() {
 							</Pressable>
 						</View>
 					)}
-					{gameMode === 'bluetooth' && !inRoom && room.canReconnect && (
+					{networkMode && !inRoom && room.canReconnect && (
 						<View className="mt-2 flex-row items-center gap-2 bg-space-surface border border-pastel-coral/40 rounded-xl px-3 py-2.5">
 							<Text className="text-pastel-coral text-sm">📴</Text>
 							<View className="flex-1">

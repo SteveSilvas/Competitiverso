@@ -2,7 +2,7 @@
 
 **Competitiverso** é um app de jogos de tabuleiro e de cartas para celular e navegador. Cada jogo tem as regras em TypeScript puro (as *engines*), separadas da interface, então a mesma partida roda no Android e na web a partir de um único código (o iOS ainda não tem build assinado).
 
-São **doze jogos**, todos com partida contra o bot e com um modo de dois celulares por Bluetooth. Não há cadastro, login, anúncio ou rastreamento: nada sai do aparelho.
+São **doze jogos**, todos com partida contra o bot e com um modo de sala local: Bluetooth (Nearby Connections) ou Wi-Fi (TCP direto). Não há cadastro, login, anúncio ou rastreamento: nada sai do aparelho.
 
 ---
 
@@ -18,15 +18,15 @@ Como instalar:
 
 1. Baixe o APK direto no celular Android.
 2. Autorize a instalação de fontes desconhecidas quando o sistema pedir.
-3. Abra o app. Para jogar em dois celulares, toque em **📶 Online** dentro de qualquer jogo.
+3. Abra o app. Para jogar em dois celulares, escolha **📶 Bluetooth** ou **📶 Rede** no seletor de modo e toque em um jogo.
 
-O APK é assinado com a chave de debug: serve para instalar e testar no aparelho, não para publicar na Play Store. Requer Android 7.0+ com Google Play Services atualizado (o modo Bluetooth usa o Nearby Connections) e não roda no Expo Go.
+O APK é assinado com a chave de debug: serve para instalar e testar no aparelho, não para publicar na Play Store. Requer Android 7.0+ com Google Play Services atualizado (o modo Bluetooth usa o Nearby Connections) e não roda no Expo Go. O modo por rede local usa TCP direto e também precisa de development build/APK.
 
 ---
 
 ## 🎮 Os jogos
 
-| Jogo | No mesmo aparelho | Sala Bluetooth |
+| Jogo | No mesmo aparelho | Sala local |
 | --- | --- | --- |
 | Ludo Clássico | 2 ou 4 jogadores, os assentos vazios são bot | ✅ |
 | Dominó | você contra o bot; 2–4 na sala (duplas no 4) | ✅ |
@@ -43,23 +43,23 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 
 Cada card da home abre a partida e tem um botão **Ver detalhes** com o resumo das regras e um link externo. As partidas têm placar, aviso de turno e modal de vitória com revanche.
 
-O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de hexágonos: **🤖 Contra o bot**, **👥 Versus** (duas pessoas no mesmo aparelho) e **📶 Sala Bluetooth**. Na home o seletor e o perfil ficam em dois hexágonos no canto superior direito; o seletor é o da esquerda (ícone do modo e nome curto embaixo) e o perfil é o da direita (iniciais e apelido truncado). A escolha da home vale para qualquer jogo do catálogo — escolhendo sala Bluetooth, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby Bluetooth, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
+O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de hexágonos: **🤖 Contra o bot**, **👥 Versus** (duas pessoas no mesmo aparelho), **📶 Sala Bluetooth** e **📶 Rede local** (mesmo Wi-Fi, um anfitrião e os convidados entram pelo IP). Na home o seletor e o perfil ficam em dois hexágonos no canto superior direito; o seletor é o da esquerda (ícone do modo e nome curto embaixo) e o perfil é o da direita (iniciais e apelido truncado). A escolha da home vale para qualquer jogo do catálogo — escolhendo sala Bluetooth ou rede local, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby local, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
 
 ---
 
 ## ✨ O que o app faz hoje
 
 * **Doze jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
-* **Seletor de modo de jogo** (`src/components/GameModePicker.tsx` + `src/constants/gameModes.ts`): o mesmo botão com ícone e texto, e o mesmo modal de hexágonos, na home, no topo de cada partida e no lobby Bluetooth. O modo Bluetooth sempre entra pela rota `/<jogo>/online`; os modos locais chegam à tela de partida por `?mode=bot|versus`.
-* **Perfil local** (`src/app/perfil/index.tsx` + `src/components/ProfileButton.tsx`): o apelido da sessão vira as iniciais e o nome curto no topo da home; a tela de perfil edita o mesmo nome usado na sala Bluetooth, sem conta e sem servidor.
-* **Ranking local e histórico** (`src/app/ranking/index.tsx`): cada partida contra o bot ou pela sala Bluetooth entra no histórico com jogo, resultado, modo e data. O ranking mostra aproveitamento, vitórias/derrotas/empates por jogo e as últimas partidas; tudo fica no aparelho e pode ser apagado em *Limpar histórico*. Partidas versus no mesmo aparelho não entram.
-* **Modo sala por Bluetooth** em todos os jogos: um aparelho é anfitrião e os outros convidados (a sala aceita até 4 aparelhos no total, com até quatro jogadores no ludo, no pife, no dominó em dupla e no truco em quartetos), sem pareamento e sem internet. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, tranca, cartas e cores, 21, batalha naval e memória) o convidado recebe só a própria mão ou os próprios navios. Quem sai da tela do jogo, ou não volta nos 90 segundos de reconexão, encerra a partida por W.O.; as outras telas mostram o aviso e voltam para a sala.
+* **Seletor de modo de jogo** (`src/components/GameModePicker.tsx` + `src/constants/gameModes.ts`): o mesmo botão com ícone e texto, e o mesmo modal de hexágonos, na home, no topo de cada partida e no lobby local. Bluetooth e rede local entram pela rota `/<jogo>/online`; os modos locais chegam à tela de partida por `?mode=bot|versus`.
+* **Perfil local** (`src/app/perfil/index.tsx` + `src/components/ProfileButton.tsx`): o apelido da sessão vira as iniciais e o nome curto no topo da home; a tela de perfil edita o mesmo nome usado na sala local, sem conta e sem servidor.
+* **Ranking local e histórico** (`src/app/ranking/index.tsx`): cada partida contra o bot ou pela sala local entra no histórico com jogo, resultado, modo e data. O ranking mostra aproveitamento, vitórias/derrotas/empates por jogo e as últimas partidas; tudo fica no aparelho e pode ser apagado em *Limpar histórico*. Partidas versus no mesmo aparelho não entram.
+* **Modo sala local** em todos os jogos: um aparelho é anfitrião e os outros convidados (a sala aceita até 4 aparelhos no total, com até quatro jogadores no ludo, no pife, no dominó em dupla e no truco em quartetos), sem pareamento, sem internet e sem servidor. No Bluetooth, a descoberta usa o Nearby Connections; na rede local, o anfitrião abre um servidor TCP e mostra o IP, e os convidados entram com IP + código. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, tranca, cartas e cores, 21, batalha naval e memória) o convidado recebe só a própria mão ou os próprios navios. Quem sai da tela do jogo, ou não volta nos 90 segundos de reconexão, encerra a partida por W.O.; as outras telas mostram o aviso e voltam para a sala.
 * **Layout responsivo**: grade de 2 colunas no celular, 3 no tablet e 4 no desktop, com tabuleiros que se ajustam à tela.
 * **Tema escuro** com a paleta em `src/theme/colors.js` e classes NativeWind/Tailwind.
 * **Sem coleta de dados**: o estado das partidas vive na memória e é descartado ao sair da tela; o apelido e o histórico local ficam no aparelho. Detalhes na [Política de Privacidade](src/app/privacidade/index.tsx) e nos [Termos de Uso](TERMOS.md).
-* **Versão web** servida como arquivos estáticos por Docker + Nginx, com as mesmas telas do app. O modo Bluetooth é exclusivo do Android, porque depende do Nearby Connections — no navegador o cartão do modo nem aparece, sobram bot e versus.
+* **Versão web** servida como arquivos estáticos por Docker + Nginx, com as mesmas telas do app. Os modos de sala local são exclusivos dos apps nativos: Bluetooth só no Android (Nearby Connections) e rede local no Android/iOS (TCP) — no navegador os cartões de rede nem aparecem, sobram bot e versus.
 
-Ainda não implementado: o modo online por internet (Socket.io). Ver o [roadmap](#-roadmap).
+O modo de sala local está implementado, mas ainda falta validar o rádio e o TCP em dois aparelhos reais. Ver o [roadmap](#-roadmap).
 
 ---
 
@@ -73,15 +73,17 @@ competitiverso/
 │   │   ├── index.tsx           # Home: grade de jogos + modal de detalhes
 │   │   ├── perfil/             # Perfil local (apelido)
 │   │   ├── ranking/            # Ranking local e histórico de partidas
-│   │   ├── ajuda/              # Ajuda da sala Bluetooth
+│   │   ├── ajuda/              # Ajuda da sala local
 │   │   ├── privacidade/        # Política de privacidade
 │   │   └── <jogo>/
 │   │       ├── index.tsx       # Partida no aparelho (bot e/ou dois jogadores)
-│   │       └── online.tsx      # Partida por Bluetooth (lobby + tabuleiro)
+│   │       └── online.tsx      # Partida por Bluetooth ou rede local (lobby + tabuleiro)
 │   ├── engines/<jogo>/         # Regras puras de cada jogo, sem React
-│   ├── net/                    # Camada Bluetooth
+│   ├── net/                    # Camada de sala local
 │   │   ├── nearby.ts           # Stub do web (sem a lib nativa)
-│   │   ├── nearby.native.ts    # Implementação real (Nearby Connections)
+│   │   ├── nearby.native.ts    # Bluetooth (Nearby Connections)
+│   │   ├── lan.ts              # Stub do web
+│   │   ├── lan.native.ts       # Wi-Fi local (TCP direto)
 │   │   ├── room/               # Sala que sobrevive à navegação (provider + protocolo)
 │   │   │   ├── RoomProvider.tsx
 │   │   │   ├── roomTypes.ts    # Mensagens e transições puras da sala
@@ -99,21 +101,21 @@ competitiverso/
 └── app.json                    # Configuração do Expo (versão, package, plugins)
 ```
 
-Stack: React Native 0.88 + Expo SDK 58 + Expo Router + NativeWind/Tailwind + TypeScript. O Bluetooth usa `expo-nearby-connections` (Google Nearby Connections, topologia `P2P_STAR`). No ludo a sala aceita 2 a 4 participantes: com 3, o quarto assento é de um bot rodado pelo anfitrião.
+Stack: React Native 0.88 + Expo SDK 58 + Expo Router + NativeWind/Tailwind + TypeScript. O Bluetooth usa `expo-nearby-connections` (Google Nearby Connections, topologia `P2P_STAR`); a rede local usa `react-native-tcp-socket` e `expo-network` para descobrir o IP do anfitrião. No ludo a sala aceita 2 a 4 participantes: com 3, o quarto assento é de um bot rodado pelo anfitrião.
 
 ### Como um jogo novo entra no app
 
 1. Motor em `src/engines/<jogo>/<jogo>Engine.ts` com estado serializável e funções puras (`createX`, `applyMove`, `isGameOver`...).
 2. Componentes visuais em `src/components/` (tabuleiro e mão), usados tanto na tela local quanto na online.
-3. Tela local em `src/app/<jogo>/index.tsx` com o botão **📶 Online** apontando para `/<jogo>/online`.
-4. Protocolo em `src/net/<jogo>Protocol.ts` (o anfitrião valida e devolve o estado ou a `VIEW` do assento) e tela `src/app/<jogo>/online.tsx` usando `useRoomGame` + `RoomGate` + `BluetoothHeader`.
+3. Tela local em `src/app/<jogo>/index.tsx` com o `GameModeSelector`; os modos Bluetooth e rede local levam para `/<jogo>/online`.
+4. Protocolo em `src/net/<jogo>Protocol.ts` (o anfitrião valida e devolve o estado ou a `VIEW` do assento) e tela `src/app/<jogo>/online.tsx` usando `useRoomGame` + `RoomGate` + `BluetoothHeader`; o transporte (Bluetooth ou TCP) é escolhido antes e o protocolo não muda.
 5. Entrada em `src/constants/games.ts` e texto em `src/constants/gameDetails.ts`.
 
 ---
 
 ## 🛠️ Desenvolvimento
 
-Requisitos: Node 22+. Para o app nativo é preciso um development build — o Expo Go não tem os módulos nativos do Bluetooth.
+Requisitos: Node 22+. Para o app nativo é preciso um development build — o Expo Go não tem os módulos nativos do Bluetooth nem do TCP.
 
 ```bash
 npm install
@@ -171,9 +173,9 @@ O `Dockerfile` roda `npx expo export -p web` e serve o resultado com Nginx, com 
 
 ---
 
-## 📡 Como funciona o modo Bluetooth
+## 📡 Como funciona a sala local (Bluetooth ou Wi-Fi)
 
-1. Na home, escolher o modo **Sala Bluetooth** abre o modal: um aparelho toca em **Criar sala** e mostra um código de 4 dígitos; os outros digitam o código e entram.
+1. Na home, escolher **Sala Bluetooth** ou **Rede local** abre o modal. No Bluetooth, um aparelho toca em **Criar sala** e mostra um código de 4 dígitos; os outros digitam o código e entram. Na rede local, o anfitrião também mostra o IP do aparelho e os convidados digitam IP + código, todos no mesmo Wi-Fi.
 2. A sala fica aberta enquanto o app estiver aberto, mesmo trocando de tela. O modal mostra quem está dentro e o botão **Adicionar membro**.
 3. O primeiro que abrir um jogo avisa a sala (aparece "Jogador 2 entrou em Damas") e a tela fica em "Aguardando a sala"; o jogo começa quando todos os participantes entrarem nele.
 4. Cada jogada do convidado vira uma mensagem (`MOVE`, `PLAY`, `DRAW`, `ATTACK`, `ROLL`...) com a versão do protocolo. O anfitrião valida contra o motor e responde com o estado — ou com a `VIEW` do assento, quando há informação escondida.
@@ -181,7 +183,7 @@ O `Dockerfile` roda `npx expo export -p web` e serve o resultado com Nginx, com 
 
 Dentro do app, o modal da sala tem o link **Como funciona**, que abre `/ajuda` com este passo a passo; a home repete o link no rodapé.
 
-Se a conexão cair, o app tenta reconectar sozinho até 3 vezes e mostra o estado da tentativa; se não conseguir, resta o botão **Reconectar**.
+Se a conexão cair, no Bluetooth o app tenta reconectar sozinho até 3 vezes; na rede local, o botão **Reconectar** volta pelo mesmo IP. Em ambos, o anfitrião guarda o assento por 90 segundos.
 
 Detalhes de implementação e armadilhas ficam no [AGENTS.md](AGENTS.md).
 
@@ -201,7 +203,7 @@ Para publicar, use **Actions → Release Android APK → Run workflow**, escolha
 
 ## 🗺️ Roadmap
 
-* Modo online por internet (Node.js + Socket.io) para jogar sem estar perto.
+* Validar o modo por rede local em dois aparelhos reais (Android/iOS).
 * Mais jogos no catálogo, seguindo o passo a passo acima.
 * Build iOS assinado e publicação na Play Store.
 

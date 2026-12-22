@@ -1,6 +1,7 @@
 import { BackButton } from '@/components/BackButton';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { setPreferredMode } from '@/hooks/useGameModePreference';
+import { useRoom } from '@/net/room/roomContext';
 import { router, usePathname } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
@@ -13,6 +14,8 @@ interface BluetoothHeaderProps {
 /** Topo das telas online: voltar, modo de jogo (troca para bot/versus) e sair da partida. */
 export function BluetoothHeader({ connected, onLeave }: BluetoothHeaderProps) {
         const gameId = usePathname().split('/').filter(Boolean)[0];
+        const room = useRoom();
+        const lan = room.transport === 'lan';
 
         return (
                 <View className="w-full flex-row items-center justify-between">
@@ -21,16 +24,20 @@ export function BluetoothHeader({ connected, onLeave }: BluetoothHeaderProps) {
                                 {gameId ? (
                                         <GameModeSelector
                                                 gameId={gameId}
-                                                mode="bluetooth"
+                                                mode={room.transport}
                                                 onChange={(next) => {
                                                         // O seletor geral da home passa a valer o modo escolhido aqui.
                                                         setPreferredMode(next);
-                                                        router.replace({ pathname: `/${gameId}`, params: { mode: next } } as any);
+                                                        if (next === 'bot' || next === 'versus') {
+                                                                router.replace({ pathname: `/${gameId}`, params: { mode: next } } as any);
+                                                        }
                                                 }}
                                         />
                                 ) : (
-                                        <View className="bg-space-surface border border-pastel-lavender/40 px-3 py-2 rounded-xl">
-                                                <Text className="text-pastel-lavender font-bold text-xs">📶 Bluetooth</Text>
+                                        <View className={`bg-space-surface border px-3 py-2 rounded-xl ${lan ? 'border-pastel-sky/40' : 'border-pastel-lavender/40'}`}>
+                                                <Text className={`font-bold text-xs ${lan ? 'text-pastel-sky' : 'text-pastel-lavender'}`}>
+                                                        {lan ? '📶 Rede local' : '📶 Bluetooth'}
+                                                </Text>
                                         </View>
                                 )}
                                 {connected && (

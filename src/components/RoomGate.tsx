@@ -75,6 +75,7 @@ function ParticipantList({ room }: { room: RoomGameApi }) {
 /** O que a tela do jogo mostra enquanto a sala não está pronta para começar. */
 export function RoomGate({ room, gameId, notice }: RoomGateProps) {
         const title = GAMES_CATALOG.find((game) => game.id === gameId)?.title ?? 'Jogo';
+        const lan = room.transport === 'lan';
         const total = room.participants.length;
         const enteredCount = room.participants.filter((participant) => room.entered.includes(participant.id)).length;
         const goHome = () => {
@@ -84,7 +85,7 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
 
         if (!room.supported) {
                 return (
-                        <GateShell icon="📶" title="Partida por Bluetooth só no app Android">
+                        <GateShell icon="📶" title={lan ? 'Partida por rede só no app' : 'Partida por Bluetooth só no app Android'}>
                                 <Text className="text-slate-400 text-xs text-center leading-5">
                                         Aqui no navegador o jogo roda normal contra o bot ou em 2 jogadores no mesmo celular. Para
                                         jogar cada um no seu aparelho, abra o app instalado.
@@ -107,7 +108,9 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
                                 )}
                                 {room.reconnectStatus === 'failed' && (
                                         <Text className="text-pastel-coral text-xs font-bold">
-                                                Não foi possível reconectar automaticamente. Toque em Reconectar.
+                                                {lan
+                                                        ? 'A conexão caiu. Toque em Reconectar para voltar pelo mesmo IP.'
+                                                        : 'Não foi possível reconectar automaticamente. Toque em Reconectar.'}
                                         </Text>
                                 )}
                                 <ParticipantList room={room} />
@@ -139,10 +142,11 @@ export function RoomGate({ room, gameId, notice }: RoomGateProps) {
 
         if (room.gate === 'lobby') {
                 return (
-                        <GateShell icon="📶" title="Modo Bluetooth">
+                        <GateShell icon="📶" title={lan ? 'Modo Rede local' : 'Modo Bluetooth'}>
                                 <Text className="text-slate-400 text-xs text-center leading-5">
-                                        Crie uma sala e junte os participantes antes de abrir o jogo. A sala continua aberta quando
-                                        você navega entre os jogos.
+                                        {lan
+                                                ? 'Crie uma sala no Wi-Fi e junte os participantes antes de abrir o jogo. A sala continua aberta quando você navega entre os jogos.'
+                                                : 'Crie uma sala e junte os participantes antes de abrir o jogo. A sala continua aberta quando você navega entre os jogos.'}
                                 </Text>
                                 <PrimaryButton label="Criar ou entrar em sala" onPress={room.openRoom} />
                                 <GhostButton label="Voltar para a home" onPress={() => router.replace('/')} />

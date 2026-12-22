@@ -6,15 +6,17 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 /**
- * Sala Bluetooth: criar, entrar pelo código e acompanhar quem está dentro.
+ * Sala local (Bluetooth ou Wi-Fi): criar, entrar pelo código e acompanhar quem está dentro.
  * A conexão vive no `RoomProvider`, então fechar o modal não derruba a sala.
  */
 export function RoomModal() {
 	const room = useRoom();
 	const [codeInput, setCodeInput] = useState('');
 	const [showHint, setShowHint] = useState(false);
+	const [addressInput, setAddressInput] = useState('');
 
 	const waitingGame = useWaitingGame();
+	const lan = room.transport === 'lan';
 	const inRoom = room.phase === 'HOSTING' || room.phase === 'CONNECTED';
 	const searching = room.phase === 'SEARCHING' || room.phase === 'CONNECTING';
 	const full = room.participants.length >= room.maxParticipants;
@@ -34,7 +36,7 @@ export function RoomModal() {
 					<View className="self-center w-10 h-1 rounded-full bg-space-border mb-4" />
 
 					<Text className="text-slate-100 text-lg font-extrabold">
-						{room.snapshot ? room.title : 'Sala Bluetooth'}
+						{room.snapshot ? room.title : lan ? 'Sala por rede local' : 'Sala Bluetooth'}
 					</Text>
 					<Pressable
 						onPress={() => {
@@ -42,7 +44,7 @@ export function RoomModal() {
 							router.push('/ajuda');
 						}}
 						accessibilityRole="button"
-						accessibilityLabel="Como funciona a sala Bluetooth"
+						accessibilityLabel="Como funciona a sala local"
 						className="self-start mt-1 active:opacity-70"
 					>
 						<Text className="text-pastel-lavender text-[11px] font-bold">Como funciona</Text>
@@ -66,8 +68,9 @@ export function RoomModal() {
 
 					{!room.supported ? (
 						<Text className="text-slate-400 text-xs mt-3 leading-5">
-							A sala por Bluetooth só existe no app Android. No navegador, jogue contra o bot ou em dois
-							jogadores no mesmo aparelho.
+							{lan
+								? 'A sala por rede local só existe no app Android ou iOS. No navegador, jogue contra o bot ou em dois jogadores no mesmo aparelho.'
+								: 'A sala por Bluetooth só existe no app Android. No navegador, jogue contra o bot ou em dois jogadores no mesmo aparelho.'}
 						</Text>
 					) : (
 						<ScrollView className="mt-3" contentContainerStyle={{ paddingBottom: 8 }}>
@@ -111,12 +114,13 @@ export function RoomModal() {
 						{!inRoom && !searching && !reconnecting && (
 								<>
 									<Text className="text-slate-500 text-xs mb-3 leading-4">
-										Um celular cria a sala, os outros entram com o código. Todos precisam estar com o
-										app aberto e o Bluetooth ligado.
+										{lan
+											? 'Um celular cria a sala e mostra o IP. Os outros entram com esse IP e o código, todos no mesmo Wi-Fi.'
+											: 'Um celular cria a sala, os outros entram com o código. Todos precisam estar com o app aberto e o Bluetooth ligado.'}
 									</Text>
 
 									<Pressable
-										onPress={() => room.createRoom()}
+										onPress={() => room.createRoom(undefined, room.transport)}
 										accessibilityRole="button"
 										className="bg-pastel-lavender py-3 rounded-xl active:opacity-85"
 									>
@@ -131,6 +135,20 @@ export function RoomModal() {
 										<View className="flex-1 h-px bg-space-border" />
 									</View>
 
+									{lan && (
+										<TextInput
+											value={addressInput}
+											onChangeText={setAddressInput}
+											placeholder="IP do anfitrião (ex.: 192.168.0.10:45455)"
+											placeholderTextColor="#64748B"
+											keyboardType="numbers-and-punctuation"
+											autoCapitalize="none"
+											autoCorrect={false}
+											accessibilityLabel="IP do anfitrião"
+											className="bg-space-bg border border-space-border rounded-xl px-4 py-3 text-slate-100 text-sm font-bold mb-2"
+										/>
+									)}
+
 									<View className="flex-row gap-2">
 										<TextInput
 											value={codeInput}
@@ -143,21 +161,27 @@ export function RoomModal() {
 											className="flex-1 bg-space-bg border border-space-border rounded-xl px-4 py-3 text-slate-100 text-base font-extrabold tracking-[6px]"
 										/>
 										<Pressable
-											onPress={() => codeInput.length === 4 && room.joinRoom(codeInput)}
-											disabled={codeInput.length !== 4}
+											onPress={() =>
+												codeInput.length === 4 &&
+												(!lan || addressInput.trim().length > 0) &&
+												room.joinRoom(codeInput, lan ? addressInput : undefined)
+											}
+											disabled={codeInput.length !== 4 || (lan && addressInput.trim().length === 0)}
 											accessibilityRole="button"
 											className={`px-5 rounded-xl items-center justify-center ${
-												codeInput.length === 4
+												codeInput.length === 4 && (!lan || addressInput.trim().length > 0)
 													? 'bg-pastel-mint active:opacity-85'
 													: 'bg-space-bg border border-space-border opacity-50'
 											}`}
 										>
 											<Text
 												className={`font-extrabold text-xs ${
-													codeInput.length === 4 ? 'text-space-deep' : 'text-slate-400'
+													codeInput.length === 4 && (!lan || addressInput.trim().length > 0)
+														? 'text-space-deep'
+														: 'text-slate-400'
 												}`}
 											>
-												Procurar
+												{lan ? 'Conectar' : 'Procurar'}
 											</Text>
 										</Pressable>
 									</View>
@@ -168,7 +192,9 @@ export function RoomModal() {
 								<>
 									<Text className="text-slate-400 text-xs mb-3">
 										{room.phase === 'CONNECTING'
-											? 'Conectando…'
+											? lan
+												? `Conectando a ${addressInput || room.lanAddress || 'sala'}…`
+												: 'Conectando…'
 											: `Procurando salas com o código ${room.code}…`}
 									</Text>
 
@@ -214,10 +240,30 @@ export function RoomModal() {
 										</Text>
 										<Text className="text-slate-400 text-[11px] mt-2 leading-4">
 											{room.seat === 'HOST'
-												? 'Deixe a sala aberta. No outro celular, toque em Sala Bluetooth e digite este código.'
-												: 'Você entrou na sala do anfitrião. Se a conexão cair, procure o código de novo.'}
+												? lan
+													? 'Deixe a sala aberta. No outro celular, toque em Rede local, digite este IP e o código.'
+													: 'Deixe a sala aberta. No outro celular, toque em Sala Bluetooth e digite este código.'
+												: lan
+													? 'Você entrou pela rede local. Se a conexão cair, reconecte pelo mesmo IP.'
+													: 'Você entrou na sala do anfitrião. Se a conexão cair, procure o código de novo.'}
 										</Text>
 									</View>
+
+									{lan && room.lanAddress && (
+										<View className="bg-space-bg border border-pastel-sky/40 rounded-2xl px-4 py-3 mb-3">
+											<Text className="text-slate-500 text-[10px] font-bold tracking-widest">
+												IP DA SALA
+											</Text>
+											<Text className="text-pastel-sky text-base font-black mt-1">
+												{room.lanAddress}
+											</Text>
+											<Text className="text-slate-400 text-[11px] mt-2 leading-4">
+												{room.seat === 'HOST'
+													? 'Mostre este IP para quem vai entrar. Todos precisam estar no mesmo Wi-Fi.'
+													: 'Guarde este IP para reconectar se a conexão cair.'}
+											</Text>
+										</View>
+									)}
 
 									<Text className="text-slate-500 text-[10px] font-bold tracking-widest mb-2">
 										NA SALA ({room.participants.length}/{room.maxParticipants})
@@ -285,8 +331,12 @@ export function RoomModal() {
 											{full
 												? `A sala aceita no máximo ${room.maxParticipants} aparelhos. Peça para alguém sair para liberar espaço.`
 												: room.seat === 'HOST'
-												  ? 'A sala continua anunciando enquanto este app estiver aberto. No celular novo, abra Sala Bluetooth e procure o código.'
-												  : 'Quem adiciona é o anfitrião: peça para ele manter a sala aberta e para o novo celular procurar o código.'}
+												  ? lan
+													  ? 'A sala continua aberta enquanto este app estiver aberto. No celular novo, abra Rede local e digite o IP e o código.'
+													  : 'A sala continua anunciando enquanto este app estiver aberto. No celular novo, abra Sala Bluetooth e procure o código.'
+												  : lan
+													  ? 'Quem adiciona é o anfitrião: peça o IP e o código da sala e mantenha os dois no mesmo Wi-Fi.'
+													  : 'Quem adiciona é o anfitrião: peça para ele manter a sala aberta e para o novo celular procurar o código.'}
 										</Text>
 									)}
 

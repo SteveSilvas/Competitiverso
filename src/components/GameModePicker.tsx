@@ -11,7 +11,8 @@ import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRoom } from '@/net/room/roomContext';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
 interface GameModeButtonProps {
@@ -94,9 +95,11 @@ interface GameModeModalProps {
 
 export function GameModeModal({ visible, gameId, current, onSelect, onClose }: GameModeModalProps) {
         const available = modesFor(gameId);
+        const options = platformModeOptions();
         const { width: viewportWidth } = useViewportSize();
         const contentWidth = Math.min(Math.max(viewportWidth - 40, 200), 408);
-        const hexWidth = Math.max(60, Math.min(112, (contentWidth - 16) / 3));
+        const columns = options.length > 3 ? 2 : 3;
+        const hexWidth = Math.max(60, Math.min(112, (contentWidth - (columns - 1) * 8) / columns));
 
         return (
                 <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -118,8 +121,8 @@ export function GameModeModal({ visible, gameId, current, onSelect, onClose }: G
                                                         : 'A escolha vale para qualquer jogo do catálogo.'}
                                         </Text>
 
-                                        <View className="flex-row items-start justify-center gap-2 mb-4">
-                                                {platformModeOptions().map((option) => {
+                                        <View className="flex-row flex-wrap items-start justify-center gap-2 mb-4">
+                                                {options.map((option) => {
                                                         const enabled = available.includes(option.id);
                                                         const active = option.id === current;
                                                         const iconSize = Math.max(20, Math.min(32, Math.round(hexWidth * 0.28)));
@@ -205,14 +208,21 @@ interface GameModeSelectorProps {
         compact?: boolean;
 }
 
-/** Botão + modal do modo de jogo. O Bluetooth sempre entra pela rota `/online` do jogo. */
+/** Botão + modal do modo de jogo. Os modos de rede entram pela rota `/online` do jogo. */
 export function GameModeSelector({ mode, gameId, onChange, variant = 'pill', compact }: GameModeSelectorProps) {
         const [open, setOpen] = useState(false);
+        const { selectTransport } = useRoom();
+
+        useEffect(() => {
+                if (mode === 'bluetooth' || mode === 'lan') selectTransport(mode);
+        }, [mode, selectTransport]);
 
         const handleSelect = (next: GameMode) => {
                 setOpen(false);
                 if (next !== mode) onChange?.(next);
+                if (next === 'bluetooth' || next === 'lan') selectTransport(next);
                 if (next === 'bluetooth' && gameId && bluetoothAvailable()) router.push(`/${gameId}/online` as any);
+                if (next === 'lan' && gameId) router.push(`/${gameId}/online` as any);
         };
 
         return (

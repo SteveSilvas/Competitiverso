@@ -3,6 +3,7 @@ import type { NearbyPeer } from '@/net/nearbyTypes';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useRoom, type ReconnectStatus, type RoomSeat } from './roomContext';
+import type { RoomTransportKind } from './roomTransport';
 import type { RoomAbandonment, RoomParticipant } from './roomTypes';
 
 /** O que a tela do jogo precisa saber antes de começar a partida. */
@@ -31,6 +32,7 @@ export interface RoomGameApi {
         peer: NearbyPeer | null;
         error: string | null;
         supported: boolean;
+        transport: RoomTransportKind;
         gate: GameGate;
         /** "Sala do Steve" quando o anfitrião tem apelido. */
         title: string;
@@ -167,6 +169,7 @@ export function useRoomGame(gameId: string, handlers: RoomGameHandlers): RoomGam
                 peer,
                 error: room.error,
                 supported: room.supported,
+                transport: room.transport,
                 gate,
                 title: room.title,
                 selfId: room.selfId,

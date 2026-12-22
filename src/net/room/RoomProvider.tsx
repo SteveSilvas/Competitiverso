@@ -1,11 +1,13 @@
 import { RoomModal } from '@/components/RoomModal';
 import { RoomToasts } from '@/components/RoomToasts';
 import { GAMES_CATALOG } from '@/constants/games';
+import { lan } from '@/net/lan';
 import { nearby } from '@/net/nearby';
 import type { NearbyPeer } from '@/net/nearbyTypes';
 import { readSession, writeSession } from '@/storage/session';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { roomTransport, setRoomTransport, type RoomTransportKind } from './roomTransport';
 import {
         RoomContext,
         type ReconnectStatus,
@@ -51,6 +53,8 @@ const GRACE_SECONDS = Math.round(RECONNECT_GRACE_MS / 1000);
 
 export function RoomProvider({ children }: { children: ReactNode }) {
         const [phase, setPhase] = useState<RoomPhase>('IDLE');
+        const [transport, setTransport] = useState<RoomTransportKind>('bluetooth');
+        const [lanAddress, setLanAddress] = useState<string | null>(null);
         const [seat, setSeat] = useState<RoomSeat | null>(null);
         const [code, setCode] = useState('');
         const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
@@ -67,6 +71,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         const [reconnectAttempt, setReconnectAttempt] = useState(0);
 
         const seatRef = useRef<RoomSeat | null>(null);
+        const transportRef = useRef<RoomTransportKind>('bluetooth');
+        const lanAddressRef = useRef<string | null>(null);
         /** Ignora o `onDisconnected` de quem saiu de propósito. */
         const leavingRef = useRef(false);
         const snapshotRef = useRef<RoomSnapshot | null>(null);
@@ -106,6 +112,17 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 snapshotRef.current = next;
                 setSnapshot(next);
         }, []);
+        const selectTransport = useCallback((kind: RoomTransportKind) => {
+                const previous = transportRef.current;
+                setRoomTransport(kind);
+                if (previous === kind) return;
+                if (previous === 'lan') lan.stop().catch(() => {});
+                else nearby.stop().catch(() => {});
+                transportRef.current = kind;
+                setTransport(kind);
+                setLanAddress(null);
+                lanAddressRef.current = null;
+        }, []);
 
         const clearReconnectTimers = useCallback(() => {
                 if (reconnectDelayTimerRef.current) {
@@ -138,7 +155,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         }, []);
 
         const sendTo = useCallback((peerId: string, envelope: RoomEnvelope) => {
-                nearby.send(peerId, encodeEnvelope(envelope)).catch(() => {});
+                roomTransport.send(peerId, encodeEnvelope(envelope)).catch(() => {});
         }, []);
 
         /**
@@ -152,7 +169,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         const broadcast = useCallback((envelope: RoomEnvelope, exceptId?: string) => {
                 const text = encodeEnvelope(envelope);
                 peerIdsRef.current.forEach((peerId, id) => {
-                        if (id !== exceptId) nearby.send(peerId, text).catch(() => {});
+                        if (id !== exceptId) roomTransport.send(peerId, text).catch(() => {});
                 });
         }, []);
 
@@ -171,7 +188,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 if (!payloads?.length) return;
 
                 const text = (data: string) => encodeEnvelope({ t: 'GAME', gameId, data });
-                payloads.forEach((data) => nearby.send(peerId, text(data)).catch(() => {}));
+                payloads.forEach((data) => roomTransport.send(peerId, text(data)).catch(() => {}));
         }, []);
 
         const replayTargetedTo = useCallback((peerId: string, participantId: string) => {
@@ -182,7 +199,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 if (!payloads?.length) return;
 
                 const text = (data: string) => encodeEnvelope({ t: 'GAME', gameId, data });
-                payloads.forEach((data) => nearby.send(peerId, text(data)).catch(() => {}));
+                payloads.forEach((data) => roomTransport.send(peerId, text(data)).catch(() => {}));
         }, []);
 
         const clearGrace = useCallback((id: string) => {
@@ -283,8 +300,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                         seatRef.current = null;
                                         hostPeerIdRef.current = null;
                                         codeRef.current = '';
-                                        nearby.stop().catch(() => {});
-                                        nearby.disconnect().catch(() => {});
+                                        lanAddressRef.current = null;
+                                        setLanAddress(null);
+                                        roomTransport.stop().catch(() => {});
+                                        roomTransport.disconnect().catch(() => {});
                                         setSeat(null);
                                         setPhase('IDLE');
                                         setCode('');
@@ -307,17 +326,31 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         );
 
         const prepare = useCallback(async () => {
+                const kind = transportRef.current;
+                setRoomTransport(kind);
                 setError(null);
-                if (!nearby.supported) {
-                        setError('Jogar por Bluetooth só funciona no app Android.');
+                if (!(kind === 'lan' ? lan.supported : nearby.supported)) {
+                        setError(
+                                kind === 'lan'
+                                        ? 'Jogar por rede local só funciona no app Android ou iOS.'
+                                        : 'Jogar por Bluetooth só funciona no app Android.',
+                        );
                         return false;
                 }
-                if (!(await nearby.requestPermissions())) {
-                        setError('Permissões de Bluetooth e localização são necessárias.');
+                if (!(await roomTransport.requestPermissions())) {
+                        setError(
+                                kind === 'lan'
+                                        ? 'Permissão de rede local é necessária para jogar no mesmo Wi-Fi.'
+                                        : 'Permissões de Bluetooth e localização são necessárias.',
+                        );
                         return false;
                 }
-                if (!(await nearby.isAvailable())) {
-                        setError('Google Play Services não está disponível neste aparelho.');
+                if (!(await roomTransport.isAvailable())) {
+                        setError(
+                                kind === 'lan'
+                                        ? 'Conecte os dois aparelhos no mesmo Wi-Fi para jogar.'
+                                        : 'Google Play Services não está disponível neste aparelho.',
+                        );
                         return false;
                 }
                 return true;
@@ -329,6 +362,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
          */
         const scheduleAutoReconnect = useCallback(
                 (attempt: number) => {
+                        if (transportRef.current === 'lan') return;
                         if (leavingRef.current || seatRef.current !== 'GUEST' || !codeRef.current) return;
 
                         if (attempt > AUTO_RECONNECT_ATTEMPTS) {
@@ -370,14 +404,14 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                         reconnectScanTimerRef.current = null;
                                         if (leavingRef.current || seatRef.current !== 'GUEST') return;
                                         autoConnectRef.current = false;
-                                        nearby.stop().catch(() => {});
+                                        roomTransport.stop().catch(() => {});
                                         setPhase('IDLE');
                                         scheduleAutoReconnectRef.current(attempt + 1);
                                 }, AUTO_RECONNECT_SCAN_MS);
 
                                 try {
-                                        await nearby.stop().catch(() => {});
-                                        await nearby.discover(serviceName(codeRef.current));
+                                        await roomTransport.stop().catch(() => {});
+                                        await roomTransport.discover(serviceName(codeRef.current));
                                 } catch {
                                         if (reconnectScanTimerRef.current) {
                                                 clearTimeout(reconnectScanTimerRef.current);
@@ -423,7 +457,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         }, []);
 
         useEffect(() => {
-                const unsubscribe = nearby.subscribe({
+                const unsubscribe = roomTransport.subscribe({
                         onPeerFound: (found) => {
                                 if (!matchesRoom(found)) return;
                                 if (autoConnectRef.current) {
@@ -433,7 +467,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                                 reconnectScanTimerRef.current = null;
                                         }
                                         setPhase('CONNECTING');
-                                        nearby.connect(found.peerId).catch(() => {
+                                        roomTransport.connect(found.peerId).catch(() => {
                                                 setPhase('IDLE');
                                                 if (autoReconnectRef.current) {
                                                         setError('A reconexão falhou. Tentando de novo…');
@@ -449,17 +483,20 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         onPeerLost: (peerId) => setPeers((prev) => prev.filter((item) => item.peerId !== peerId)),
                         onInvitation: (invitation) => {
                                 if (!matchesRoom(invitation)) return;
-                                nearby.accept(invitation.peerId).catch(() => setError('Não foi possível aceitar a conexão.'));
+                                roomTransport.accept(invitation.peerId).catch(() => setError('Não foi possível aceitar a conexão.'));
                         },
                         onConnected: (peer) => {
                                 if (!matchesRoom(peer)) {
-                                        nearby.disconnect(peer.peerId).catch(() => {});
+                                        roomTransport.disconnect(peer.peerId).catch(() => {});
                                         return;
                                 }
                                 setPhase('CONNECTED');
                                 setPeers([]);
                                 if (seatRef.current === 'GUEST') {
                                         resetReconnectState();
+                                        canReconnectRef.current = false;
+                                        setCanReconnect(false);
+                                        setError(null);
                                         hostPeerIdRef.current = peer.peerId;
                                         sendTo(peer.peerId, {
                                                 t: 'HELLO',
@@ -509,6 +546,15 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 canReconnectRef.current = true;
                                 setCanReconnect(true);
                                 setPhase('IDLE');
+
+                                if (transportRef.current === 'lan') {
+                                        setReconnectStatus('failed');
+                                        setError('A conexão caiu. Toque em Reconectar para voltar pelo mesmo IP.');
+                                        pushToast('Conexão caiu — toque em Reconectar.');
+                                        gameDisconnectedRef.current.forEach((handler) => handler());
+                                        return;
+                                }
+
                                 setReconnectStatus('trying');
                                 setError('A conexão caiu. Tentando reconectar…');
                                 pushToast('Conexão caiu — tentando reconectar…');
@@ -525,8 +571,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
                 return () => {
                         unsubscribe();
-                        nearby.stop();
-                        nearby.disconnect();
+                        roomTransport.stop();
+                        roomTransport.disconnect();
                 };
         }, [applySnapshot, broadcastState, matchesRoom, participantForPeer, pushToast, resetReconnectState, sendTo]);
 
@@ -584,7 +630,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         }, [setNickname]);
 
         const createRoom = useCallback(
-                async (customCode?: string) => {
+                async (customCode?: string, kind: RoomTransportKind = transportRef.current) => {
+                        selectTransport(kind);
                         if (!(await prepare())) {
                                 setPhase('ERROR');
                                 return;
@@ -612,18 +659,38 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                         name: cleanName(nicknameRef.current) ?? DEFAULT_HOST_NAME,
                                 }),
                         );
+                        if (kind === 'lan') {
+                                lanAddressRef.current = null;
+                                setLanAddress(null);
+                        }
                         try {
-                                await nearby.advertise(serviceName(roomCode));
+                                const address = await roomTransport.advertise(serviceName(roomCode));
+                                if (kind === 'lan') {
+                                        lanAddressRef.current = address;
+                                        setLanAddress(address);
+                                }
                         } catch {
-                                setError('Não foi possível abrir a sala. Verifique o Bluetooth.');
+                                setError(
+                                        kind === 'lan'
+                                                ? 'Não foi possível abrir a sala. Confira o Wi-Fi e tente de novo.'
+                                                : 'Não foi possível abrir a sala. Verifique o Bluetooth.',
+                                );
                                 setPhase('ERROR');
                         }
                 },
-                [applySnapshot, prepare, resetReconnectState],
+                [applySnapshot, prepare, resetReconnectState, selectTransport],
         );
 
         const joinRoom = useCallback(
-                async (roomCode: string) => {
+                async (roomCode: string, address?: string) => {
+                        const kind = transportRef.current;
+                        selectTransport(kind);
+                        const target = address?.trim() ?? '';
+                        if (kind === 'lan' && !target) {
+                                setError('Informe o IP que aparece no aparelho que criou a sala.');
+                                setPhase('IDLE');
+                                return;
+                        }
                         if (!(await prepare())) {
                                 setPhase('ERROR');
                                 return;
@@ -643,23 +710,33 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         setSeat('GUEST');
                         setCode(trimmed);
                         setPeers([]);
-                        setPhase('SEARCHING');
+                        lanAddressRef.current = kind === 'lan' ? target : null;
+                        setLanAddress(kind === 'lan' ? target : null);
+                        setPhase(kind === 'lan' ? 'CONNECTING' : 'SEARCHING');
                         applySnapshot(null);
                         try {
-                                await nearby.discover(serviceName(trimmed));
+                                await roomTransport.discover(serviceName(trimmed));
+                                if (kind === 'lan') {
+                                        await lan.stop().catch(() => {});
+                                        await roomTransport.connect(target);
+                                }
                         } catch {
-                                setError('Não foi possível procurar salas. Verifique o Bluetooth.');
+                                setError(
+                                        kind === 'lan'
+                                                ? 'Não foi possível conectar. Confira o IP e se os dois estão no mesmo Wi-Fi.'
+                                                : 'Não foi possível procurar salas. Verifique o Bluetooth.',
+                                );
                                 setPhase('ERROR');
                         }
                 },
-                [applySnapshot, prepare, resetReconnectState],
+                [applySnapshot, prepare, resetReconnectState, selectTransport],
         );
 
         const connectTo = useCallback(async (peer: NearbyPeer) => {
                 setError(null);
                 setPhase('CONNECTING');
                 try {
-                        await nearby.connect(peer.peerId);
+                        await roomTransport.connect(peer.peerId);
                 } catch {
                         setError('A conexão falhou. Tente novamente.');
                         setPhase('SEARCHING');
@@ -669,10 +746,33 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         /** Reinicia a sequência automática; o assento guardado continua o mesmo. */
         const reconnect = useCallback(async () => {
                 if (seatRef.current !== 'GUEST' || !codeRef.current) return;
+                leavingRef.current = false;
+                setRoomTransport(transportRef.current);
 
                 resetReconnectState();
                 canReconnectRef.current = true;
                 setCanReconnect(true);
+
+                if (transportRef.current === 'lan') {
+                        const address = lanAddressRef.current;
+                        if (!address) {
+                                setError('Endereço da sala perdido. Entre de novo com o IP e o código.');
+                                setPhase('IDLE');
+                                return;
+                        }
+                        setPhase('CONNECTING');
+                        setReconnectStatus('trying');
+                        try {
+                                await roomTransport.discover(serviceName(codeRef.current));
+                                await roomTransport.connect(address);
+                        } catch {
+                                setReconnectStatus('failed');
+                                setError('Não foi possível reconectar. Confira o Wi-Fi e o IP da sala.');
+                                setPhase('IDLE');
+                        }
+                        return;
+                }
+
                 setPhase('IDLE');
                 scheduleAutoReconnectRef.current(1);
         }, [resetReconnectState]);
@@ -682,8 +782,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 autoConnectRef.current = false;
                 canReconnectRef.current = false;
                 try {
-                        await nearby.disconnect();
-                        await nearby.stop();
+                        await roomTransport.disconnect();
+                        await roomTransport.stop();
                 } finally {
                         graceTimersRef.current.forEach((timer) => clearTimeout(timer));
                         graceTimersRef.current.clear();
@@ -693,6 +793,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         hostPeerIdRef.current = null;
                         peerIdsRef.current.clear();
                         codeRef.current = '';
+                        lanAddressRef.current = null;
+                        setLanAddress(null);
                         setSeat(null);
                         setPhase('IDLE');
                         setCode('');
@@ -751,12 +853,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         // Guarda os últimos pacotes para reenviar a quem reconectar.
                         const history = lastPayloadsRef.current.get(gameId) ?? [];
                         lastPayloadsRef.current.set(gameId, [...history.slice(-3), data]);
-                        peerIdsRef.current.forEach((peerId) => nearby.send(peerId, envelope).catch(() => {}));
+                        peerIdsRef.current.forEach((peerId) => roomTransport.send(peerId, envelope).catch(() => {}));
                         return;
                 }
 
                 const host = hostPeerIdRef.current;
-                if (host) nearby.send(host, envelope).catch(() => {});
+                if (host) roomTransport.send(host, envelope).catch(() => {});
         }, []);
 
         /** Visão privada (mão de cada jogador) vai só para o peer daquele participante. */
@@ -770,7 +872,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
                 const peerId = peerIdsRef.current.get(participantId);
                 if (!peerId) return;
-                nearby.send(peerId, encodeEnvelope({ t: 'GAME', gameId, data })).catch(() => {});
+                roomTransport.send(peerId, encodeEnvelope({ t: 'GAME', gameId, data })).catch(() => {});
         }, []);
 
         const onGameMessage = useCallback((gameId: string, handler: (data: string, fromId: string | null) => void) => {
@@ -786,6 +888,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         gameDisconnectedRef.current.delete(handler);
                 };
         }, []);
+
+        const supported = transport === 'lan' ? lan.supported : nearby.supported;
 
         const value = useMemo<RoomContextValue>(
                 () => ({
@@ -811,7 +915,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         reconnectAttempt,
                         toasts,
                         modalOpen,
-                        supported: nearby.supported,
+                        supported,
+                        transport,
+                        lanAddress,
+                        selectTransport,
                         openModal: () => setModalOpen(true),
                         closeModal: () => setModalOpen(false),
                         dismissToast: (id) => setToasts((prev) => prev.filter((item) => item.id !== id)),
@@ -846,6 +953,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         reconnectAttempt,
                         toasts,
                         modalOpen,
+                        supported,
+                        transport,
+                        lanAddress,
+                        selectTransport,
                         setNickname,
                         clearNickname,
                         skipNicknamePrompt,

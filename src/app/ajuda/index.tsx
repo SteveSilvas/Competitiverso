@@ -1,6 +1,6 @@
 import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { bluetoothAvailable } from '@/constants/gameModes';
+import { bluetoothAvailable, lanAvailable } from '@/constants/gameModes';
 import { useRoom } from '@/net/room/roomContext';
 import { ROOM_MAX_PARTICIPANTS } from '@/net/room/roomTypes';
 import { router } from 'expo-router';
@@ -8,16 +8,16 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 const STEPS = [
         {
-                title: 'Ligue o Bluetooth',
-                body: 'Mantenha o app aberto nos celulares. A sala usa Bluetooth direto, então não precisa de internet nem de pareamento.',
+                title: 'Escolha o tipo de sala',
+                body: 'No seletor de modo, escolha Sala Bluetooth (aparelhos por perto) ou Rede local (mesmo Wi-Fi). Nenhuma das duas usa internet nem servidor.',
         },
         {
                 title: 'Crie a sala',
-                body: 'Na home, escolha Sala Bluetooth e toque em Criar sala. Um código de 4 dígitos aparece e identifica a sala.',
+                body: 'Toque em Criar sala. No Bluetooth aparece um código de 4 dígitos; na rede local aparecem o código e o IP do aparelho anfitrião.',
         },
         {
                 title: 'Entre pelo código',
-                body: 'No outro celular, abra Sala Bluetooth, digite o código e toque em Procurar. Toque na sala encontrada para entrar.',
+                body: 'No Bluetooth, digite o código e toque em Procurar. Na rede local, digite o IP e o código e toque em Conectar. Todos precisam estar no mesmo Wi-Fi.',
         },
         {
                 title: 'Adicione mais gente',
@@ -36,11 +36,11 @@ const STEPS = [
 const TROUBLES = [
         {
                 title: 'A sala não aparece',
-                body: 'Confirme o código de 4 dígitos, o Bluetooth ligado e o app aberto nos celulares. Na primeira vez, o Android pede permissão de dispositivos próximos e localização; sem elas a busca não funciona.',
+                body: 'No Bluetooth, confirme o código, o Bluetooth ligado e as permissões de dispositivos próximos e localização. Na rede local, confirme o IP, o código e se os dois aparelhos estão no mesmo Wi-Fi.',
         },
         {
                 title: 'O modo não aparece',
-                body: 'A sala Bluetooth existe só no app Android. No navegador e no iOS ela não está disponível, e o Expo Go não tem os módulos nativos: use o APK ou um development build.',
+                body: 'A sala Bluetooth existe só no app Android. A rede local existe no app Android e iOS, mas não no navegador. O Expo Go não tem os módulos nativos: use o APK ou um development build.',
         },
         {
                 title: 'O jogo não começa',
@@ -56,13 +56,13 @@ const TROUBLES = [
         },
         {
                 title: 'A conexão caiu',
-                body: 'O app tenta reconectar sozinho até 3 vezes enquanto o anfitrião guarda seu assento por 90 segundos. Se não conseguir, toque em Reconectar no modal ou na tela do jogo; se o prazo passar, entre de novo com o código.',
+                body: 'No Bluetooth, o app tenta reconectar sozinho até 3 vezes. Na rede local, toque em Reconectar pelo mesmo IP. O anfitrião guarda seu assento por 90 segundos; se o prazo passar, entre de novo com o código.',
         },
 ];
 
 export default function AjudaScreen() {
         const room = useRoom();
-        const canBluetooth = bluetoothAvailable();
+        const canNetwork = bluetoothAvailable() || lanAvailable();
 
         const openRoom = () => {
                 room.openModal();
@@ -80,15 +80,15 @@ export default function AjudaScreen() {
                                         Como jogar com vários celulares
                                 </Text>
                                 <Text className="text-slate-400 text-xs text-center mt-1">
-                                        Sala Bluetooth, sem internet e sem pareamento.
+                                        Bluetooth ou Wi-Fi local, sem internet e sem servidor.
                                 </Text>
 
-                                {!canBluetooth && (
+                                {!canNetwork && (
                                         <View className="mt-4 bg-space-surface border border-pastel-coral/40 rounded-2xl px-4 py-3">
-                                                <Text className="text-pastel-coral text-xs font-extrabold">SÓ NO APP ANDROID</Text>
+                                                <Text className="text-pastel-coral text-xs font-extrabold">SÓ NO APP</Text>
                                                 <Text className="text-slate-300 text-xs leading-5 mt-1">
-                                                        No navegador e no iOS a sala Bluetooth não está disponível. Você pode ler o passo a
-                                                        passo, mas para jogar use o app Android.
+                                                        No navegador as salas Bluetooth e de rede local não estão disponíveis. Você pode ler o
+                                                        passo a passo, mas para jogar use o app Android ou iOS.
                                                 </Text>
                                         </View>
                                 )}
@@ -130,11 +130,11 @@ export default function AjudaScreen() {
                                                 </Text>
                                         </View>
 
-                                        {canBluetooth ? (
+                                        {canNetwork ? (
                                                 <Pressable
                                                         onPress={openRoom}
                                                         accessibilityRole="button"
-                                                        accessibilityLabel="Criar ou entrar numa sala Bluetooth"
+                                                        accessibilityLabel="Criar ou entrar numa sala local"
                                                         className="bg-pastel-lavender py-3 rounded-xl active:opacity-85"
                                                 >
                                                         <Text className="text-center text-space-deep font-extrabold text-sm">
@@ -143,7 +143,7 @@ export default function AjudaScreen() {
                                                 </Pressable>
                                         ) : (
                                                 <Text className="text-slate-500 text-[11px] text-center leading-4 mb-2">
-                                                        Abra o app Android para criar ou entrar numa sala Bluetooth.
+                                                        Abra o app Android ou iOS para criar ou entrar numa sala local.
                                                 </Text>
                                         )}
 

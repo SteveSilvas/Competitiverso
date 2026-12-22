@@ -1,6 +1,7 @@
 import type { NearbyPeer } from '@/net/nearbyTypes';
 import { createContext, useContext } from 'react';
 import type { RoomAbandonment, RoomParticipant, RoomSnapshot } from './roomTypes';
+import type { RoomTransportKind } from './roomTransport';
 
 export type RoomPhase = 'IDLE' | 'HOSTING' | 'SEARCHING' | 'CONNECTING' | 'CONNECTED' | 'ERROR';
 export type RoomSeat = 'HOST' | 'GUEST';
@@ -50,6 +51,11 @@ export interface RoomContextValue {
         toasts: RoomToast[];
         modalOpen: boolean;
         supported: boolean;
+        /** Bluetooth (Nearby) ou Wi-Fi local (TCP). */
+        transport: RoomTransportKind;
+        /** IP:porta que o anfitrião precisa mostrar no modo por rede. */
+        lanAddress: string | null;
+        selectTransport(kind: RoomTransportKind): void;
         openModal(): void;
         closeModal(): void;
         dismissToast(id: number): void;
@@ -58,8 +64,8 @@ export interface RoomContextValue {
         clearNickname(): void;
         /** Marca que o pedido de apelido foi dispensado nesta sessão. */
         skipNicknamePrompt(): void;
-        createRoom(code?: string): Promise<void>;
-        joinRoom(code: string): Promise<void>;
+        createRoom(code?: string, transport?: RoomTransportKind): Promise<void>;
+        joinRoom(code: string, address?: string): Promise<void>;
         connectTo(peer: NearbyPeer): Promise<void>;
         reconnect(): Promise<void>;
         leaveRoom(): Promise<void>;

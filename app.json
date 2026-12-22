@@ -9,7 +9,10 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.competitiverso.app"
+      "bundleIdentifier": "com.competitiverso.app",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "O Competitiverso usa a rede local para conectar os aparelhos na mesma sala."
+      }
     },
     "android": {
       "package": "com.competitiverso.app",
@@ -23,6 +26,9 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "permissions": [
+        "android.permission.ACCESS_NETWORK_STATE"
       ]
     },
     "web": {

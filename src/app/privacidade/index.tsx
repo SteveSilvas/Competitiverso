@@ -8,7 +8,7 @@ const CONTACT_EMAIL = 'contato@competitiverso.app';
 const SECTIONS = [
 	{
 		title: 'Resumo',
-		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado sai do seu aparelho para servidores nossos ou de terceiros. Os únicos dados que ficam guardados são o apelido que você escolhe, salvo localmente para o seu perfil e para facilitar a entrada na sala, e o histórico local de partidas (jogo, resultado, modo e data). O modo de sala Bluetooth usa conexão direta entre os aparelhos, sem servidor.',
+		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado sai do seu aparelho para servidores nossos ou de terceiros. Os únicos dados que ficam guardados são o apelido que você escolhe, salvo localmente para o seu perfil e para facilitar a entrada na sala, e o histórico local de partidas (jogo, resultado, modo e data). O modo de sala local usa conexão direta entre os aparelhos, por Bluetooth ou pela rede Wi-Fi, sem servidor.',
 	},
 	{
 		title: 'Quais dados coletamos',
@@ -16,15 +16,15 @@ const SECTIONS = [
 	},
 	{
 		title: 'O que fica guardado',
-		body: 'O apelido digitado no perfil ou na Sala Bluetooth fica salvo só no seu aparelho: no navegador, no sessionStorage daquela aba, que é apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. Ele serve para identificar você no perfil e na sala, dar nome à sala ("Sala do Steve") e viaja por Bluetooth para os aparelhos da mesma sala. O histórico guarda só o jogo, o resultado (vitória, derrota ou empate), o modo (bot ou Bluetooth) e a data: no navegador fica no localStorage e no Android/iOS num arquivo do diretório de documentos do app. Ele pode ser apagado em Ranking local → Limpar histórico. O estado completo das partidas (tabuleiro, lances, placar) existe apenas na memória do aplicativo e é descartado quando você sai da tela ou fecha o app.',
+		body: 'O apelido digitado no perfil ou na sala local fica salvo só no seu aparelho: no navegador, no sessionStorage daquela aba, que é apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. Ele serve para identificar você no perfil e na sala, dar nome à sala ("Sala do Steve") e viaja por Bluetooth ou pela rede local para os aparelhos da mesma sala. O histórico guarda só o jogo, o resultado (vitória, derrota ou empate), o modo (bot ou sala local) e a data: no navegador fica no localStorage e no Android/iOS num arquivo do diretório de documentos do app. Ele pode ser apagado em Ranking local → Limpar histórico. O estado completo das partidas (tabuleiro, lances, placar) existe apenas na memória do aplicativo e é descartado quando você sai da tela ou fecha o app.',
 	},
 	{
-		title: 'Modo sala Bluetooth (até 4 celulares)',
-		body: 'No modo online, os aparelhos se conectam diretamente pelo Google Nearby Connections. O que trafega é só a sala: o apelido de cada participante, o código da sala, as jogadas, o estado do tabuleiro, sua mão de cartas e o placar. Nada é enviado para servidores, nem para nós, nem para terceiros. A conexão termina quando você sai da tela ou fecha o app.',
+		title: 'Sala local: Bluetooth ou Wi-Fi (até 4 celulares)',
+		body: 'No modo de sala local, os aparelhos se conectam diretamente: por Bluetooth (Google Nearby Connections) ou por TCP na mesma rede Wi-Fi, em que o anfitrião abre um servidor e mostra o IP. O que trafega é só a sala: o apelido de cada participante, o código da sala, as jogadas, o estado do tabuleiro, sua mão de cartas e o placar. Nada é enviado para servidores, nem para nós, nem para terceiros. A conexão termina quando você sai da tela ou fecha o app.',
 	},
 	{
 		title: 'Permissões',
-		body: 'O aplicativo não acessa câmera, microfone, contatos, fotos nem os seus arquivos pessoais. O apelido é gravado no espaço privado do próprio app. Ao abrir uma partida online, o Android pede permissão de Bluetooth (procurar, conectar e anunciar), de dispositivos próximos por Wi-Fi no Android 13 ou superior e de localização aproximada — esta última é exigida pelo próprio Android para descobrir aparelhos por perto. Nenhuma dessas permissões é usada para saber onde você está, e elas não são pedidas nas partidas contra o bot.',
+		body: 'O aplicativo não acessa câmera, microfone, contatos, fotos nem os seus arquivos pessoais. O apelido é gravado no espaço privado do próprio app. No modo Bluetooth, o Android pede permissão de Bluetooth (procurar, conectar e anunciar), de dispositivos próximos por Wi-Fi no Android 13 ou superior e de localização aproximada — esta última é exigida pelo próprio Android para descobrir aparelhos por perto. No modo por rede local, o app consulta o estado da rede e o IP do aparelho e abre uma porta TCP; não é preciso permissão de localização. Nenhuma dessas permissões é usada para saber onde você está, e elas não são pedidas nas partidas contra o bot.',
 	},
 	{
 		title: 'Crianças',
@@ -36,7 +36,7 @@ const SECTIONS = [
 	},
 	{
 		title: 'Seus direitos (LGPD)',
-		body: 'Como não há conta nem dados em servidor, não há dados para acessar, corrigir, portar ou excluir do nosso lado. Para apagar o apelido guardado no aparelho, limpe o campo no perfil ou na Sala Bluetooth. Para apagar o histórico, use Ranking local → Limpar histórico; no navegador, fechar a aba também apaga o apelido (o histórico fica no localStorage até ser limpo). Se tiver qualquer dúvida, fale com a gente pelo e-mail abaixo.',
+		body: 'Como não há conta nem dados em servidor, não há dados para acessar, corrigir, portar ou excluir do nosso lado. Para apagar o apelido guardado no aparelho, limpe o campo no perfil ou na sala local. Para apagar o histórico, use Ranking local → Limpar histórico; no navegador, fechar a aba também apaga o apelido (o histórico fica no localStorage até ser limpo). Se tiver qualquer dúvida, fale com a gente pelo e-mail abaixo.',
 	},
 	{
 		title: 'Mudanças nesta política',
