@@ -13,10 +13,12 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BackButton } from '@/components/BackButton';
 import { COLOR_HEX, LudoBoard } from '@/components/LudoBoard';
+import { LudoDice } from '@/components/LudoDice';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
+import { colors } from '@/theme/colors';
 
 export default function LudoScreen() {
 	const { width, height } = useViewportSize();
@@ -106,7 +108,7 @@ export default function LudoScreen() {
 								: game.lastAction
 					}
 					kicker={game.winner ? 'FIM DE JOGO' : undefined}
-					meta={game.hasRolled && game.diceValue ? `Dado ${game.diceValue}` : undefined}
+					meta={game.hasRolled && game.diceValue ? `🎲 ${game.diceValue}` : undefined}
 					muted={!isHumanTurn && !game.winner}
 				/>
 
@@ -119,15 +121,21 @@ export default function LudoScreen() {
 					onSelectPawn={handleSelectPawn}
 				/>
 
-				{/* Painel Inferior: Jogadores e Dado */}
+				{/* Painel Inferior: resultado do dado e botão de rolar */}
 				<View className="w-full bg-space-surface border border-space-border rounded-2xl p-3 flex-row items-center justify-between">
-					{/* Rolagem da vez */}
 					<View className="flex-1 pr-3">
 						<Text className="text-slate-400 text-[11px] font-bold uppercase tracking-wider mb-1">
-							Rolagem
+							Dado
 						</Text>
-						<Text className="text-slate-100 font-extrabold text-sm">
-							{game.hasRolled && game.diceValue ? `Dado ${game.diceValue}` : 'Role o dado'}
+						<Text
+							className="font-extrabold text-sm"
+							style={{
+								color: game.hasRolled && game.diceValue ? COLOR_HEX[currentColor] : colors.textSecondary,
+							}}
+						>
+							{game.hasRolled && game.diceValue
+								? `${COLOR_LABELS[currentColor]} tirou ${game.diceValue}`
+								: 'Role o dado para jogar'}
 						</Text>
 						<Text className="text-slate-400 text-[11px] font-semibold mt-1">
 							{game.hasRolled
@@ -138,35 +146,22 @@ export default function LudoScreen() {
 						</Text>
 					</View>
 
-					{/* Botão do Dado / Nova Partida */}
 					{game.winner ? (
 						<Pressable
 							onPress={handleReset}
 							className="bg-pastel-lavender px-5 py-3.5 rounded-xl active:opacity-85"
 						>
-							<Text className="text-space-deep font-extrabold text-xs">
-								Nova Partida
-							</Text>
+							<Text className="text-space-deep font-extrabold text-xs">Nova Partida</Text>
 						</Pressable>
 					) : (
-						<Pressable
-							onPress={() => setGame((prev) => rollDice(prev))}
-							disabled={!isHumanTurn || game.hasRolled}
-							className={`px-5 py-3 rounded-xl flex-row items-center gap-2.5 ${isHumanTurn && !game.hasRolled
-									? 'bg-pastel-coral active:scale-95'
-									: 'bg-space-bg border border-space-border opacity-60'
-								}`}
-						>
-							<Text className="text-xl">🎲</Text>
-							<View>
-								<Text
-									className={`font-black text-base ${isHumanTurn && !game.hasRolled ? 'text-space-deep' : 'text-slate-200'
-										}`}
-								>
-									{game.diceValue ?? 'Rolar'}
-								</Text>
-							</View>
-						</Pressable>
+						<LudoDice
+							value={game.diceValue}
+							ownerLabel={isHumanTurn ? 'Você' : COLOR_LABELS[currentColor]}
+							accent={COLOR_HEX[currentColor]}
+							hasRolled={game.hasRolled && game.diceValue !== null}
+							canRoll={isHumanTurn && !game.hasRolled}
+							onRoll={() => setGame((prev) => rollDice(prev))}
+						/>
 					)}
 				</View>
 

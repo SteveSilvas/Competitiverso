@@ -260,22 +260,22 @@ export function movePawn(state: LudoState, pawnId: number): LudoState {
 	// Joga novamente se tirou 6, capturou um adversário ou colocou peão no centro
 	const getsBonusRoll = dice === 6 || capturedSomeone || reachedGoal;
 	if (getsBonusRoll) {
-		let reason = 'tirou 6';
-		if (capturedSomeone) reason = 'capturou um peão';
-		else if (reachedGoal) reason = 'chegou ao centro';
+		let extra = '';
+		if (capturedSomeone) extra = ', capturou um peão';
+		else if (reachedGoal) extra = ', chegou ao centro';
 
 		return {
 			...state,
 			pawns: nextPawns,
 			diceValue: null,
 			hasRolled: false,
-			lastAction: `${COLOR_LABELS[currentColor]} ${reason} e joga novamente!`,
+			lastAction: `${COLOR_LABELS[currentColor]} tirou ${dice}${extra} e joga novamente!`,
 		};
 	}
 
 	return advanceTurn(
 		{ ...state, pawns: nextPawns },
-		`${COLOR_LABELS[currentColor]} moveu o peão.`
+		`${COLOR_LABELS[currentColor]} tirou ${dice} e moveu o peão.`
 	);
 }
 

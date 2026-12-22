@@ -1,5 +1,7 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
 import { COLOR_HEX, LudoBoard } from '@/components/LudoBoard';
+import { LudoDice } from '@/components/LudoDice';
+import { colors } from '@/theme/colors';
 import { RoomGate } from '@/components/RoomGate';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
@@ -261,7 +263,7 @@ export default function LudoOnlineScreen() {
 										: action
 							}
 							kicker={view.winner ? 'FIM DE JOGO' : undefined}
-							meta={view.hasRolled && view.diceValue ? `Dado ${view.diceValue}` : undefined}
+							meta={view.hasRolled && view.diceValue ? `🎲 ${view.diceValue}` : undefined}
 							muted={!myTurn && !view.winner}
 						/>
 
@@ -273,53 +275,50 @@ export default function LudoOnlineScreen() {
 							onSelectPawn={moveAsMe}
 						/>
 
-						<View className="w-full bg-space-surface border border-space-border rounded-2xl p-3 flex-row items-center justify-between">
-							<View className="flex-1 pr-3">
-								<Text className="text-slate-400 text-[11px] font-bold uppercase tracking-wider mb-1">
-									Rolagem
-								</Text>
-								<Text className="text-slate-100 font-extrabold text-sm">
-									{view.hasRolled && view.diceValue ? `Dado ${view.diceValue}` : 'Role o dado'}
-								</Text>
-								<Text className="text-slate-400 text-[11px] font-semibold mt-1">
-									{view.winner
-										? 'Nova partida quando quiser'
-										: view.hasRolled
-											? 'Escolha um peão destacado para mover'
-											: myTurn
-												? 'Toque no dado para rolar'
-												: `Aguardando ${nameFor(turnColor)} rolar`}
-								</Text>
-							</View>
+								<View className="w-full bg-space-surface border border-space-border rounded-2xl p-3 flex-row items-center justify-between">
+									<View className="flex-1 pr-3">
+										<Text className="text-slate-400 text-[11px] font-bold uppercase tracking-wider mb-1">
+											Dado
+										</Text>
+										<Text
+											className="font-extrabold text-sm"
+											style={{
+												color: view.hasRolled && view.diceValue ? COLOR_HEX[turnColor] : colors.textSecondary,
+											}}
+										>
+											{view.hasRolled && view.diceValue
+												? `${nameFor(turnColor)} tirou ${view.diceValue}`
+												: 'Role o dado para jogar'}
+										</Text>
+										<Text className="text-slate-400 text-[11px] font-semibold mt-1">
+											{view.winner
+												? 'Nova partida quando quiser'
+												: view.hasRolled
+													? 'Escolha um peão destacado para mover'
+													: myTurn
+														? 'Toque no dado para rolar'
+														: `Aguardando ${nameFor(turnColor)} rolar`}
+										</Text>
+									</View>
 
-							{view.winner ? (
-								<Pressable
-									onPress={requestRestart}
-									className="bg-pastel-lavender px-5 py-3.5 rounded-xl active:opacity-85"
-								>
-									<Text className="text-space-deep font-extrabold text-xs">
-										Nova Partida
-									</Text>
-								</Pressable>
-							) : (
-								<Pressable
-									onPress={rollAsMe}
-									disabled={!canRoll}
-									className={`px-5 py-3 rounded-xl flex-row items-center gap-2.5 ${
-										canRoll
-											? 'bg-pastel-coral active:scale-95'
-											: 'bg-space-bg border border-space-border opacity-60'
-									}`}
-								>
-									<Text className="text-xl">🎲</Text>
-									<Text
-										className={`font-black text-base ${canRoll ? 'text-space-deep' : 'text-slate-200'}`}
-									>
-										{view.diceValue ?? 'Rolar'}
-									</Text>
-								</Pressable>
-							)}
-						</View>
+									{view.winner ? (
+										<Pressable
+											onPress={requestRestart}
+											className="bg-pastel-lavender px-5 py-3.5 rounded-xl active:opacity-85"
+										>
+											<Text className="text-space-deep font-extrabold text-xs">Nova Partida</Text>
+										</Pressable>
+									) : (
+										<LudoDice
+											value={view.diceValue}
+											ownerLabel={nameFor(turnColor)}
+											accent={COLOR_HEX[turnColor]}
+											hasRolled={view.hasRolled && view.diceValue !== null}
+											canRoll={canRoll}
+											onRoll={rollAsMe}
+										/>
+									)}
+								</View>
 
 						<Text className="text-slate-400 text-xs text-center mt-2">
 							{seatList}
