@@ -177,4 +177,18 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			{ label: 'Jogos de cartas — Wikilivros', url: 'https://pt.wikibooks.org/wiki/Jogos_de_cartas' },
 		],
 	},
+	memoria: {
+		about:
+			'As cartas ficam viradas para baixo e cada jogador abre duas por vez. Achou um par igual, ganha o ponto e joga de novo; errou, as cartas voltam a fechar e a vez passa. Vence quem terminar com mais pares.',
+		rules: [
+			'Abra duas cartas: se as figuras forem iguais, o par é seu e você continua jogando.',
+			'Errou o par, as duas cartas fecham de novo e a vez passa para o outro.',
+			'Cada carta encontrada fica aberta, então a memória vale mais que a sorte.',
+			'No modo contra o bot ele só usa as cartas que já viu e às vezes esquece uma posição.',
+			'Escolha entre 6, 10 ou 15 pares (12, 20 ou 30 cartas).',
+			'Ganha quem tiver mais pares quando todas as cartas estiverem casadas; empate é possível.',
+			'No app Android, o botão 📶 Online conecta dois celulares por Bluetooth e o anfitrião embaralha para os dois.',
+		],
+		links: [{ label: 'Jogo da memória — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Jogo_de_mem%C3%B3ria' }],
+	},
 };

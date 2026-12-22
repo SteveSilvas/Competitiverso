@@ -149,4 +149,16 @@ export const GAMES_CATALOG: GameItem[] = [
 		online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/vinte-um.png'),
 	},
+	{
+		id: 'memoria',
+		title: 'Jogo da Memória',
+		subtitle: 'Ache os pares antes do adversário',
+		players: '1 ou 2 jogadores',
+		accentColor: '#F472B6',
+		emoji: '🧠',
+		route: '/memoria',
+		available: true,
+		online: { min: 2, max: 2 },
+		image: require('../../assets/images/games/memoria.png'),
+	},
 ];

@@ -9,7 +9,7 @@ Estes termos valem para o aplicativo Competitiverso para Android (APK distribuí
 
 ## 1. O que o Competitiverso é
 
-Um aplicativo gratuito de jogos de tabuleiro e de cartas: ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, tranca, truco, cartas e cores, e 21. Cada jogo roda no próprio aparelho, contra um bot ou com duas pessoas no mesmo celular, e pode ser jogado em até quatro aparelhos próximos por Bluetooth.
+Um aplicativo gratuito de jogos de tabuleiro e de cartas: ludo, dominó, damas, jogo da velha, batalha naval, xadrez, pife, tranca, truco, cartas e cores, 21 e jogo da memória. Cada jogo roda no próprio aparelho, contra um bot ou com duas pessoas no mesmo celular, e pode ser jogado em até quatro aparelhos próximos por Bluetooth.
 
 O app não tem cadastro, login, assinatura, compra dentro do app, anúncio ou rastreamento.
 
