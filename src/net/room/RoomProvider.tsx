@@ -32,6 +32,7 @@ import {
         decodeEnvelope,
         encodeEnvelope,
         enterGame,
+        isPeerForRoom,
         leaveGame,
         markOffline,
         nameOf,
@@ -138,6 +139,14 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
         const sendTo = useCallback((peerId: string, envelope: RoomEnvelope) => {
                 nearby.send(peerId, encodeEnvelope(envelope)).catch(() => {});
+        }, []);
+
+        /**
+         * O Android usa o package name como serviceId, então todos os aparelhos do
+         * app se veem; o código da sala vai no nome anunciado e é filtrado aqui.
+         */
+        const matchesRoom = useCallback((peer: NearbyPeer): boolean => {
+                return !codeRef.current || isPeerForRoom(peer.name, codeRef.current);
         }, []);
 
         const broadcast = useCallback((envelope: RoomEnvelope, exceptId?: string) => {
@@ -416,6 +425,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         useEffect(() => {
                 const unsubscribe = nearby.subscribe({
                         onPeerFound: (found) => {
+                                if (!matchesRoom(found)) return;
                                 if (autoConnectRef.current) {
                                         autoConnectRef.current = false;
                                         if (reconnectScanTimerRef.current) {
@@ -438,9 +448,14 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         },
                         onPeerLost: (peerId) => setPeers((prev) => prev.filter((item) => item.peerId !== peerId)),
                         onInvitation: (invitation) => {
+                                if (!matchesRoom(invitation)) return;
                                 nearby.accept(invitation.peerId).catch(() => setError('Não foi possível aceitar a conexão.'));
                         },
                         onConnected: (peer) => {
+                                if (!matchesRoom(peer)) {
+                                        nearby.disconnect(peer.peerId).catch(() => {});
+                                        return;
+                                }
                                 setPhase('CONNECTED');
                                 setPeers([]);
                                 if (seatRef.current === 'GUEST') {
@@ -513,7 +528,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         nearby.stop();
                         nearby.disconnect();
                 };
-        }, [applySnapshot, broadcastState, participantForPeer, pushToast, resetReconnectState, sendTo]);
+        }, [applySnapshot, broadcastState, matchesRoom, participantForPeer, pushToast, resetReconnectState, sendTo]);
 
         useEffect(
                 () => () => {

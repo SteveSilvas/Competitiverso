@@ -56,6 +56,11 @@ export function serviceName(code: string): string {
         return `${ROOM_SERVICE_PREFIX}${code}`;
 }
 
+/** O nome anunciado é o único filtro de sala que o Nearby expõe no Android. */
+export function isPeerForRoom(peerName: string, code: string): boolean {
+        return peerName === serviceName(code);
+}
+
 export function randomRoomCode(): string {
         return String(Math.floor(1000 + Math.random() * 9000));
 }
