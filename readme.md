@@ -51,13 +51,14 @@ O modo de jogo é escolhido num único botão, com ícone e texto, que abre um m
 * **Onze jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
 * **Seletor de modo de jogo** (`src/components/GameModePicker.tsx` + `src/constants/gameModes.ts`): o mesmo botão com ícone e texto, e o mesmo modal de hexágonos, na home, no topo de cada partida e no lobby Bluetooth. O modo Bluetooth sempre entra pela rota `/<jogo>/online`; os modos locais chegam à tela de partida por `?mode=bot|versus`.
 * **Perfil local** (`src/app/perfil/index.tsx` + `src/components/ProfileButton.tsx`): o apelido da sessão vira as iniciais e o nome curto no topo da home; a tela de perfil edita o mesmo nome usado na sala Bluetooth, sem conta e sem servidor.
+* **Ranking local e histórico** (`src/app/ranking/index.tsx`): cada partida contra o bot ou pela sala Bluetooth entra no histórico com jogo, resultado, modo e data. O ranking mostra aproveitamento, vitórias/derrotas/empates por jogo e as últimas partidas; tudo fica no aparelho e pode ser apagado em *Limpar histórico*. Partidas versus no mesmo aparelho não entram.
 * **Modo sala por Bluetooth** em todos os jogos: um aparelho é anfitrião e os outros convidados (a sala aceita até 4 aparelhos no total, com até quatro jogadores no ludo, no pife, no dominó em dupla e no truco em quartetos), sem pareamento e sem internet. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, tranca, uno, 21 e batalha naval) o convidado recebe só a própria mão ou os próprios navios. Quem sai da tela do jogo, ou não volta nos 90 segundos de reconexão, encerra a partida por W.O.; as outras telas mostram o aviso e voltam para a sala.
 * **Layout responsivo**: grade de 2 colunas no celular, 3 no tablet e 4 no desktop, com tabuleiros que se ajustam à tela.
 * **Tema escuro** com a paleta em `src/theme/colors.js` e classes NativeWind/Tailwind.
-* **Sem coleta de dados**: o estado das partidas vive na memória e é descartado ao sair da tela. Detalhes na [Política de Privacidade](src/app/privacidade/index.tsx) e nos [Termos de Uso](TERMOS.md).
+* **Sem coleta de dados**: o estado das partidas vive na memória e é descartado ao sair da tela; o apelido e o histórico local ficam no aparelho. Detalhes na [Política de Privacidade](src/app/privacidade/index.tsx) e nos [Termos de Uso](TERMOS.md).
 * **Versão web** servida como arquivos estáticos por Docker + Nginx, com as mesmas telas do app. O modo Bluetooth é exclusivo do Android, porque depende do Nearby Connections — no navegador o cartão do modo nem aparece, sobram bot e versus.
 
-Ainda não implementado: tela de **Ranking**, partidas com mais de dois aparelhos e o modo online por internet (Socket.io). Ver o [roadmap](#-roadmap).
+Ainda não implementado: o modo online por internet (Socket.io). Ver o [roadmap](#-roadmap).
 
 ---
 
@@ -70,6 +71,7 @@ competitiverso/
 │   │   ├── _layout.tsx         # Layout raiz (carrega o global.css)
 │   │   ├── index.tsx           # Home: grade de jogos + modal de detalhes
 │   │   ├── perfil/             # Perfil local (apelido)
+│   │   ├── ranking/            # Ranking local e histórico de partidas
 │   │   ├── ajuda/              # Ajuda da sala Bluetooth
 │   │   ├── privacidade/        # Política de privacidade
 │   │   └── <jogo>/
@@ -198,7 +200,6 @@ Para publicar, use **Actions → Release Android APK → Run workflow**, escolha
 
 ## 🗺️ Roadmap
 
-* Tela de Ranking e histórico de partidas.
 * Modo online por internet (Node.js + Socket.io) para jogar sem estar perto.
 * Mais jogos no catálogo, seguindo o passo a passo acima.
 * Build iOS assinado e publicação na Play Store.

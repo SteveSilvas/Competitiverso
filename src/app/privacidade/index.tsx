@@ -8,7 +8,7 @@ const CONTACT_EMAIL = 'contato@competitiverso.app';
 const SECTIONS = [
 	{
 		title: 'Resumo',
-		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado sai do seu aparelho para servidores nossos ou de terceiros. O único dado que pode ficar guardado é o apelido que você escolhe, salvo localmente para o seu perfil e para facilitar a entrada na sala. O modo de sala Bluetooth usa conexão direta entre os aparelhos, sem servidor.',
+		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado sai do seu aparelho para servidores nossos ou de terceiros. Os únicos dados que ficam guardados são o apelido que você escolhe, salvo localmente para o seu perfil e para facilitar a entrada na sala, e o histórico local de partidas (jogo, resultado, modo e data). O modo de sala Bluetooth usa conexão direta entre os aparelhos, sem servidor.',
 	},
 	{
 		title: 'Quais dados coletamos',
@@ -16,7 +16,7 @@ const SECTIONS = [
 	},
 	{
 		title: 'O que fica guardado',
-		body: 'O apelido digitado no perfil ou na Sala Bluetooth fica salvo só no seu aparelho: no navegador, no sessionStorage daquela aba, que é apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. Ele serve para identificar você no perfil e na sala, dar nome à sala ("Sala do Steve") e viaja por Bluetooth para os aparelhos da mesma sala. O estado das partidas (tabuleiro, lances, placar) existe apenas na memória do aplicativo e é descartado quando você sai da tela ou fecha o app.',
+		body: 'O apelido digitado no perfil ou na Sala Bluetooth fica salvo só no seu aparelho: no navegador, no sessionStorage daquela aba, que é apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. Ele serve para identificar você no perfil e na sala, dar nome à sala ("Sala do Steve") e viaja por Bluetooth para os aparelhos da mesma sala. O histórico guarda só o jogo, o resultado (vitória, derrota ou empate), o modo (bot ou Bluetooth) e a data: no navegador fica no localStorage e no Android/iOS num arquivo do diretório de documentos do app. Ele pode ser apagado em Ranking local → Limpar histórico. O estado completo das partidas (tabuleiro, lances, placar) existe apenas na memória do aplicativo e é descartado quando você sai da tela ou fecha o app.',
 	},
 	{
 		title: 'Modo sala Bluetooth (até 4 celulares)',
@@ -32,11 +32,11 @@ const SECTIONS = [
 	},
 	{
 		title: 'Versão web',
-		body: 'A versão web é servida como arquivos estáticos. O servidor que hospeda o site pode registrar dados técnicos de acesso (endereço IP, data e hora) em seus próprios logs, como qualquer servidor web. Esses registros não são usados pelo aplicativo, e o apelido fica no sessionStorage da sua aba, nunca no servidor.',
+		body: 'A versão web é servida como arquivos estáticos. O servidor que hospeda o site pode registrar dados técnicos de acesso (endereço IP, data e hora) em seus próprios logs, como qualquer servidor web. Esses registros não são usados pelo aplicativo, e o apelido fica no sessionStorage da sua aba, nunca no servidor. O histórico local fica no localStorage do navegador e também não é enviado a servidor.',
 	},
 	{
 		title: 'Seus direitos (LGPD)',
-		body: 'Como não há conta nem dados em servidor, não há dados para acessar, corrigir, portar ou excluir do nosso lado. Para apagar o apelido guardado no aparelho, limpe o campo no perfil ou na Sala Bluetooth, feche a aba no navegador ou desinstale o app. Se tiver qualquer dúvida, fale com a gente pelo e-mail abaixo.',
+		body: 'Como não há conta nem dados em servidor, não há dados para acessar, corrigir, portar ou excluir do nosso lado. Para apagar o apelido guardado no aparelho, limpe o campo no perfil ou na Sala Bluetooth. Para apagar o histórico, use Ranking local → Limpar histórico; no navegador, fechar a aba também apaga o apelido (o histórico fica no localStorage até ser limpo). Se tiver qualquer dúvida, fale com a gente pelo e-mail abaixo.',
 	},
 	{
 		title: 'Mudanças nesta política',

@@ -5,6 +5,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { MAX_NAME_LENGTH } from '@/net/room/roomTypes';
 import { useRoom } from '@/net/room/roomContext';
 import { colors } from '@/theme/colors';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -63,6 +64,15 @@ export default function PerfilScreen() {
                                                 <Text className="text-slate-500 text-[11px] mt-1">
                                                         O apelido fica salvo só neste aparelho.
                                                 </Text>
+                                                <Pressable
+                                                        onPress={() => router.push('/ranking')}
+                                                        accessibilityRole="button"
+                                                        className="mt-4 px-4 py-2.5 rounded-xl border border-pastel-lavender/40 bg-pastel-lavender/10 active:opacity-80"
+                                                >
+                                                        <Text className="text-center text-pastel-lavender text-xs font-extrabold">
+                                                                Ver ranking e histórico
+                                                        </Text>
+                                                </Pressable>
                                         </View>
 
                                         <View className="mt-7 bg-space-surface border border-space-border rounded-2xl px-4 py-4">
@@ -134,8 +144,8 @@ export default function PerfilScreen() {
                                         </View>
 
                                         <Text className="text-slate-500 text-[11px] leading-4 mt-4 px-1">
-                                                O nome aparece no botão do perfil, na sala Bluetooth e no nome dela. Não há conta, ranking nem
-                                                envio para servidores.
+                                                O nome aparece no botão do perfil, na sala Bluetooth e no nome dela. Não há conta nem
+                                                envio para servidores; o ranking e o histórico ficam só neste aparelho.
                                         </Text>
                                 </ScrollView>
                         </View>

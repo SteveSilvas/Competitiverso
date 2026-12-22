@@ -42,7 +42,7 @@ O modo online do app conecta os aparelhos da sala diretamente, sem servidor e se
 
 O app não tem cadastro, conta, analytics, publicidade ou integração com redes sociais, e não envia dados para servidores nossos ou de terceiros.
 
-O único dado que pode ficar guardado é o apelido que você escolhe digitar no perfil ou na Sala Bluetooth. Ele é salvo apenas no seu aparelho — no navegador, no `sessionStorage` daquela aba, apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. O apelido serve para identificar você no perfil e na sala e dar nome a ela ("Sala do Steve") e é compartilhado por Bluetooth com os aparelhos da mesma sala. Para apagá-lo, limpe o campo no perfil ou na Sala Bluetooth, feche a aba ou desinstale o app.
+Os dados que podem ficar guardados são o apelido que você escolhe digitar no perfil ou na Sala Bluetooth e o histórico local de partidas (jogo, resultado, modo e data). O apelido é salvo apenas no seu aparelho — no navegador, no `sessionStorage` daquela aba, apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. Ele serve para identificar você no perfil e na sala e dar nome a ela ("Sala do Steve") e é compartilhado por Bluetooth com os aparelhos da mesma sala. O histórico fica no `localStorage` no navegador e num arquivo do diretório de documentos no Android/iOS; ele não é enviado a servidor. Para apagar o apelido, limpe o campo no perfil ou na Sala Bluetooth, feche a aba ou desinstale o app. Para apagar o histórico, use Ranking local → Limpar histórico.
 
 O estado das partidas (tabuleiro, lances, placar) fica na memória do aplicativo e é descartado ao sair da tela ou fechar o app. O detalhamento está na [Política de Privacidade](src/app/privacidade/index.tsx), que faz parte destes termos.
 
@@ -60,11 +60,11 @@ Na medida permitida pela lei, o projeto e seus colaboradores não respondem por 
 
 ## 9. Crianças e adolescentes
 
-O app não é direcionado a menores de 13 anos. Como não há cadastro e o único dado guardado é um apelido opcional no próprio aparelho, nenhum dado de criança ou adolescente é coletado pelo app. A supervisão do uso do aparelho é responsabilidade dos responsáveis legais.
+O app não é direcionado a menores de 13 anos. Como não há cadastro e os dados guardados são um apelido opcional e um histórico local no próprio aparelho, nenhum dado de criança ou adolescente é coletado pelo app. A supervisão do uso do aparelho é responsabilidade dos responsáveis legais.
 
 ## 10. Mudanças nestes termos
 
-Se o app passar a oferecer novos recursos que mudem estas condições — por exemplo, ranking com nome de jogador, conta, anúncios ou partidas por internet —, este arquivo será atualizado antes da mudança e a data no topo será alterada. O histórico de alterações fica no Git do projeto.
+Se o app passar a oferecer novos recursos que mudem estas condições — por exemplo, ranking público com nome de jogador, conta, anúncios ou partidas por internet —, este arquivo será atualizado antes da mudança e a data no topo será alterada. O histórico de alterações fica no Git do projeto.
 
 ## 11. Lei aplicável
 

@@ -297,6 +297,13 @@ export default function HomeScreen() {
 				)}
 				<View className="self-center items-center gap-1 py-2">
 					<Pressable
+						onPress={() => router.push('/ranking')}
+						accessibilityRole="button"
+						className="py-1 active:opacity-60"
+					>
+						<Text className="text-slate-500 text-xs font-semibold">Ranking e histórico</Text>
+					</Pressable>
+					<Pressable
 						onPress={() => router.push('/ajuda')}
 						accessibilityRole="button"
 						className="py-1 active:opacity-60"

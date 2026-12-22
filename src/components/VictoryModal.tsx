@@ -1,5 +1,9 @@
+import { GAMES_CATALOG } from '@/constants/games';
+import { resolveLocalMode, useGameModePreference } from '@/hooks/useGameModePreference';
+import { recordMatch } from '@/storage/history';
 import { colors } from '@/theme/colors';
-import { useEffect, useState } from 'react';
+import { useLocalSearchParams, usePathname } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, Text, View } from 'react-native';
 
 export type VictoryOutcome = 'win' | 'loss' | 'draw';
@@ -43,6 +47,10 @@ export function VictoryModal({
 }: Props) {
 	const [dismissed, setDismissed] = useState(false);
 	const [scale] = useState(() => new Animated.Value(0.94));
+	const recordedRef = useRef(false);
+	const pathname = usePathname();
+	const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
+	const preferredMode = useGameModePreference();
 
 	useEffect(() => {
 		// Ao reiniciar a partida o modal volta a poder aparecer no próximo fim de jogo
@@ -57,6 +65,32 @@ export function VictoryModal({
 		scale.setValue(0.94);
 		Animated.timing(scale, { toValue: 1, duration: 160, useNativeDriver: true }).start();
 	}, [show, scale]);
+
+	useEffect(() => {
+		if (!visible) {
+			recordedRef.current = false;
+			return;
+		}
+		if (recordedRef.current) return;
+		recordedRef.current = true;
+
+		const slug = pathname.split('/').filter(Boolean)[0];
+		const online = pathname.split('/').includes('online');
+		// Partida versus é local e não tem um "você" para o ranking.
+		if (!online && resolveLocalMode(slug, modeParam, preferredMode) === 'versus') return;
+
+		const game = GAMES_CATALOG.find((item) => item.route === `/${slug}`);
+		if (!game) return;
+
+		const mode = online ? 'online' : 'bot';
+		recordMatch({
+			gameId: game.id,
+			gameTitle: game.title,
+			outcome,
+			mode,
+			at: Date.now(),
+		}).catch(() => {});
+	}, [visible, outcome, pathname, modeParam, preferredMode]);
 
 	const accent =
 		accentColor ?? (outcome === 'win' ? colors.win : outcome === 'loss' ? colors.loss : colors.textSecondary);
