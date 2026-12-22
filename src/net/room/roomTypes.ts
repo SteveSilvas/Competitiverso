@@ -5,6 +5,8 @@ export const HOST_ID = 'host';
 export const DEFAULT_HOST_NAME = 'Anfitrião';
 /** Quanto tempo o assento de quem caiu fica guardado esperando reconexão. */
 export const RECONNECT_GRACE_MS = 90_000;
+/** Limite conservador da sala: 1 anfitrião + 3 convidados (o maior jogo tem 4 assentos). */
+export const ROOM_MAX_PARTICIPANTS = 4;
 
 /** Tentativas automáticas antes de pedir o toque em Reconectar. */
 export const AUTO_RECONNECT_ATTEMPTS = 3;
@@ -47,6 +49,7 @@ export type RoomEnvelope =
         | { t: 'TOAST'; text: string }
         | { t: 'ENTER'; gameId: string }
         | { t: 'LEAVE_GAME' }
+        | { t: 'ROOM_FULL'; max: number }
         | { t: 'GAME'; gameId: string; data: string };
 
 export function serviceName(code: string): string {
@@ -171,6 +174,15 @@ export function nameOf(snapshot: RoomSnapshot, id: string): string {
 
 export function participantCount(snapshot: RoomSnapshot | null): number {
         return snapshot?.participants.length ?? 0;
+}
+
+export function isRoomFull(snapshot: RoomSnapshot | null): boolean {
+        return participantCount(snapshot) >= ROOM_MAX_PARTICIPANTS;
+}
+
+/** Quem já tem assento pode voltar mesmo com a sala cheia; só barra gente nova. */
+export function canJoinRoom(snapshot: RoomSnapshot, id: string): boolean {
+        return snapshot.participants.some((item) => item.id === id) || !isRoomFull(snapshot);
 }
 
 /** "Sala do Steve" quando o anfitrião tem apelido; senão, o código. */

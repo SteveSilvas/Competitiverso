@@ -2,6 +2,7 @@ import { BackButton } from '@/components/BackButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { bluetoothAvailable } from '@/constants/gameModes';
 import { useRoom } from '@/net/room/roomContext';
+import { ROOM_MAX_PARTICIPANTS } from '@/net/room/roomTypes';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -20,7 +21,7 @@ const STEPS = [
         },
         {
                 title: 'Adicione mais gente',
-                body: 'O anfitrião mantém a sala aberta e cada novo celular usa o mesmo código. O botão Adicionar membro mostra o passo a passo; ludo, pife e dominó aceitam de 2 a 4 pessoas; truco, 2 ou 4; os outros jogos, 2.',
+                body: `O anfitrião mantém a sala aberta e cada novo celular usa o mesmo código. A sala aceita no máximo ${ROOM_MAX_PARTICIPANTS} aparelhos (o anfitrião + ${ROOM_MAX_PARTICIPANTS - 1} convidados). Ludo, pife e dominó aceitam de 2 a 4 pessoas; truco, 2 ou 4; os outros jogos, 2.`,
         },
         {
                 title: 'Escolham o jogo',
@@ -48,6 +49,10 @@ const TROUBLES = [
         {
                 title: 'Alguém saiu no meio',
                 body: 'A partida é encerrada por W.O. para todos: quem saiu da tela do jogo ou não voltou nos 90 segundos de reconexão não pode continuar. Quem ficou volta à sala e começa outra partida.',
+        },
+        {
+                title: 'A sala está cheia',
+                body: `A sala aceita no máximo ${ROOM_MAX_PARTICIPANTS} aparelhos. Quem tentar entrar depois disso vê o aviso de sala cheia; peça para alguém sair para liberar um lugar.`,
         },
         {
                 title: 'A conexão caiu',

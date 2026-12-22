@@ -22,9 +22,11 @@ import {
         HOST_ID,
         MAX_NAME_LENGTH,
         RECONNECT_GRACE_MS,
+        ROOM_MAX_PARTICIPANTS,
         type RoomEnvelope,
         type RoomSnapshot,
         abandonGame,
+        canJoinRoom,
         cleanName,
         createSnapshot,
         decodeEnvelope,
@@ -189,13 +191,19 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         switch (envelope.t) {
                                 case 'HELLO': {
                                         const returning = current.participants.some((item) => item.id === envelope.id);
-                                        peerIdsRef.current.set(envelope.id, peerId);
-                                        clearGrace(envelope.id);
-
                                         const fallback = `Jogador ${current.participants.length + 1}`;
                                         const name =
                                                 cleanName(envelope.name) ??
                                                 (returning ? nameOf(current, envelope.id) : fallback);
+
+                                        if (!canJoinRoom(current, envelope.id)) {
+                                                sendTo(peerId, { t: 'ROOM_FULL', max: ROOM_MAX_PARTICIPANTS });
+                                                pushToast(`${name} tentou entrar, mas a sala está cheia.`);
+                                                return;
+                                        }
+
+                                        peerIdsRef.current.set(envelope.id, peerId);
+                                        clearGrace(envelope.id);
                                         applySnapshot(withParticipant(current, { id: envelope.id, name }));
                                         broadcastState();
                                         replayGameTo(peerId);
@@ -259,6 +267,26 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                                 case 'TOAST':
                                         pushToast(envelope.text);
                                         break;
+                                case 'ROOM_FULL': {
+                                        leavingRef.current = true;
+                                        autoConnectRef.current = false;
+                                        canReconnectRef.current = false;
+                                        seatRef.current = null;
+                                        hostPeerIdRef.current = null;
+                                        codeRef.current = '';
+                                        nearby.stop().catch(() => {});
+                                        nearby.disconnect().catch(() => {});
+                                        setSeat(null);
+                                        setPhase('IDLE');
+                                        setCode('');
+                                        setPeers([]);
+                                        setCanReconnect(false);
+                                        resetReconnectState();
+                                        applySnapshot(null);
+                                        setError(`A sala está cheia (máximo de ${envelope.max} aparelhos).`);
+                                        pushToast(`Sala cheia: máximo de ${envelope.max} aparelhos.`);
+                                        break;
+                                }
                                 case 'GAME':
                                         deliverGame(envelope.gameId, envelope.data, HOST_ID);
                                         break;
@@ -755,6 +783,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         entered: snapshot?.entered ?? [],
                         offline: snapshot?.offline ?? [],
                         abandoned: snapshot?.abandoned ?? null,
+                        maxParticipants: ROOM_MAX_PARTICIPANTS,
                         selfId,
                         nickname,
                         nicknameReady,

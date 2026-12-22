@@ -29,6 +29,8 @@ export interface RoomContextValue {
         offline: string[];
         /** W.O. da partida atual; a tela deve sair do jogo quando existir. */
         abandoned: RoomAbandonment | null;
+        /** Limite de aparelhos na sala (anfitrião + convidados). */
+        maxParticipants: number;
         selfId: string;
         /** Apelido salvo na sessão do aparelho. */
         nickname: string;

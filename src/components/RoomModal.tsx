@@ -17,6 +17,7 @@ export function RoomModal() {
 	const waitingGame = useWaitingGame();
 	const inRoom = room.phase === 'HOSTING' || room.phase === 'CONNECTED';
 	const searching = room.phase === 'SEARCHING' || room.phase === 'CONNECTING';
+	const full = room.participants.length >= room.maxParticipants;
 	const reconnecting = room.canReconnect && !inRoom;
 
 	return (
@@ -219,7 +220,7 @@ export function RoomModal() {
 									</View>
 
 									<Text className="text-slate-500 text-[10px] font-bold tracking-widest mb-2">
-										NA SALA ({room.participants.length})
+										NA SALA ({room.participants.length}/{room.maxParticipants})
 									</Text>
 
 									{room.participants.map((participant) => (
@@ -258,20 +259,34 @@ export function RoomModal() {
 									)}
 
 									<Pressable
-										onPress={() => setShowHint((prev) => !prev)}
+										onPress={() => !full && setShowHint((prev) => !prev)}
+										disabled={full}
 										accessibilityRole="button"
-										className="mt-3 py-3 rounded-xl border border-pastel-mint/40 bg-pastel-mint/10 active:opacity-80"
+										accessibilityState={{ disabled: full }}
+										className={`mt-3 py-3 rounded-xl border active:opacity-80 ${
+											full
+												? 'border-space-border bg-space-bg opacity-60'
+												: 'border-pastel-mint/40 bg-pastel-mint/10'
+										}`}
 									>
-										<Text className="text-center text-pastel-mint font-extrabold text-xs">
-											Adicionar membro
+										<Text
+											className={`text-center font-extrabold text-xs ${
+												full ? 'text-slate-500' : 'text-pastel-mint'
+											}`}
+										>
+											{full
+												? `Sala cheia (${room.participants.length}/${room.maxParticipants})`
+												: 'Adicionar membro'}
 										</Text>
 									</Pressable>
 
-									{showHint && (
+									{(full || showHint) && (
 										<Text className="text-slate-400 text-[11px] mt-2 leading-4">
-											{room.seat === 'HOST'
-												? 'A sala continua anunciando enquanto este app estiver aberto. No celular novo, abra Sala Bluetooth e procure o código.'
-												: 'Quem adiciona é o anfitrião: peça para ele manter a sala aberta e para o novo celular procurar o código.'}
+											{full
+												? `A sala aceita no máximo ${room.maxParticipants} aparelhos. Peça para alguém sair para liberar espaço.`
+												: room.seat === 'HOST'
+												  ? 'A sala continua anunciando enquanto este app estiver aberto. No celular novo, abra Sala Bluetooth e procure o código.'
+												  : 'Quem adiciona é o anfitrião: peça para ele manter a sala aberta e para o novo celular procurar o código.'}
 										</Text>
 									)}
 
