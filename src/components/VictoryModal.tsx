@@ -79,8 +79,10 @@ export function VictoryModal({
 
 		const slug = pathname.split('/').filter(Boolean)[0];
 		const online = pathname.split('/').includes('online');
-		// Partida versus é local e não tem um "você" para o ranking.
-		if (!online && resolveLocalMode(slug, modeParam, preferredMode) === 'versus') return;
+		// Versus e solo não entram no ranking: um não tem "você" e o outro
+		// termina sempre em derrota, o que falsearia o aproveitamento.
+		const localMode = online ? null : resolveLocalMode(slug, modeParam, preferredMode);
+		if (localMode === 'versus' || localMode === 'solo') return;
 
 		const game = GAMES_CATALOG.find((item) => item.route === `/${slug}`);
 		if (!game) return;

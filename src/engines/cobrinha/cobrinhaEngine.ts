@@ -4,6 +4,9 @@
  * cobra da partida. Sobreviver vale mais que pontuar: quem fica viva vence, e
  * só quando as duas morrem (ou o tabuleiro enche) o placar decide.
  *
+ * No modo solo (`createCobrinhaSoloState`) existe uma cobra só: a partida acaba
+ * quando ela morre e os pontos das maçãs são o resultado.
+ *
  * Tudo aqui é puro: a tela só dispara `turnCobrinha`/`stepCobrinha` e o bot
  * escolhe a direção por `chooseBotDirection`. O `random` é injetável para
  * simular partidas no Node.
@@ -35,6 +38,8 @@ export interface CobrinhaState {
         tick: number;
         winner: CobrinhaWinner;
         lastAction: string;
+        /** Solo: uma cobra só, sem adversário, e a partida acaba quando ela morre. */
+        solo: boolean;
 }
 
 export const COBRINHA_COLS = 15;
@@ -147,11 +152,26 @@ export function createCobrinhaState(
                 status: 'idle',
                 tick: 0,
                 winner: null,
-                lastAction: 'Toque em Jogar e vire com o direcional.'
+                lastAction: 'Toque em Jogar e vire com o direcional.',
+                solo: false,
         };
 
         state.food = spawnFood(state, random) ?? 0;
         return state;
+}
+
+/** Solo: a segunda cobra nasce morta e sem corpo, então só a do jogador anda. */
+export function createCobrinhaSoloState(
+        random: () => number = Math.random,
+        cols: number = COBRINHA_COLS,
+        rows: number = COBRINHA_ROWS
+): CobrinhaState {
+        const state = createCobrinhaState(random, cols, rows);
+        return {
+                ...state,
+                snakes: [state.snakes[0], { ...state.snakes[1], cells: [], alive: false }],
+                solo: true,
+        };
 }
 
 function withSnake(state: CobrinhaState, seat: CobrinhaSeat, snake: CobrinhaSnake): [CobrinhaSnake, CobrinhaSnake] {
@@ -191,6 +211,12 @@ function deathMessage(seat: CobrinhaSeat, reason: 'wall' | 'self' | 'other' | 'h
         if (reason === 'self') return `${label} mordeu o próprio corpo.`;
         if (reason === 'other') return `${label} bateu em ${other}.`;
         return `${label} e ${other} bateram de frente.`;
+}
+
+function soloDeathMessage(reason: 'wall' | 'self' | 'other' | 'head-on'): string {
+        if (reason === 'wall') return 'Você bateu na parede.';
+        if (reason === 'self') return 'Você mordeu o próprio corpo.';
+        return 'Fim de jogo.';
 }
 
 function finish(state: CobrinhaState, winner: CobrinhaWinner, lastAction: string): CobrinhaState {
@@ -241,10 +267,15 @@ export function stepCobrinha(state: CobrinhaState, random: () => number = Math.r
 
         if (dead[0] || dead[1]) {
                 const snakes: [CobrinhaSnake, CobrinhaSnake] = [
-                        { ...moved[0], alive: !dead[0] },
-                        { ...moved[1], alive: !dead[1] },
+                        { ...moved[0], alive: moved[0].alive && !dead[0] },
+                        { ...moved[1], alive: moved[1].alive && !dead[1] },
                 ];
                 const over: CobrinhaState = { ...state, snakes, tick: state.tick + 1 };
+
+                if (state.solo) {
+                        const loser: CobrinhaSeat = dead[0] ? 0 : 1;
+                        return finish(over, null, soloDeathMessage(reasons[loser]));
+                }
 
                 if (dead[0] && dead[1]) {
                         const message = headOn
@@ -259,6 +290,7 @@ export function stepCobrinha(state: CobrinhaState, random: () => number = Math.r
 
         let ate: CobrinhaSeat | null = null;
         const advanced = moved.map((snake, seat) => {
+                if (!snake.alive) return snake;
                 const head = heads[seat] as number;
                 const cells = [head, ...snake.cells];
                 if (willEat[seat]) {
@@ -274,12 +306,16 @@ export function stepCobrinha(state: CobrinhaState, random: () => number = Math.r
         if (ate === null) return next;
 
         const spawned = spawnFood(next, random);
-        if (spawned === null) return finish(next, byScore(next), 'O tabuleiro encheu: o placar decide.');
+        if (spawned === null) {
+                return state.solo
+                        ? finish(next, null, 'O tabuleiro encheu: você fechou o jogo!')
+                        : finish(next, byScore(next), 'O tabuleiro encheu: o placar decide.');
+        }
 
         return {
                 ...next,
                 food: spawned,
-                lastAction: `${COBRINHA_SEAT_LABELS[ate]} comeu a maçã!`,
+                lastAction: `${state.solo ? 'Você' : COBRINHA_SEAT_LABELS[ate]} comeu a maçã!`,
         };
 }
 

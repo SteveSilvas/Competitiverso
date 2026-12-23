@@ -1,6 +1,7 @@
 import { BackButton } from '@/components/BackButton';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { GAMES_CATALOG } from '@/constants/games';
 import {
         clearHistory,
         readHistory,
@@ -8,6 +9,7 @@ import {
         type MatchMode,
         type MatchOutcome,
 } from '@/storage/history';
+import { clearRecords, readRecords, type SoloRecords } from '@/storage/records';
 import { colors } from '@/theme/colors';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -62,14 +64,17 @@ function formatWhen(at: number): string {
 
 export default function RankingScreen() {
         const [history, setHistory] = useState<MatchHistory>({ matches: [] });
+        const [records, setRecords] = useState<SoloRecords>({});
         const [loaded, setLoaded] = useState(false);
         const [confirmClear, setConfirmClear] = useState(false);
 
         useEffect(() => {
                 let alive = true;
-                readHistory()
-                        .then((data) => {
-                                if (alive) setHistory(data);
+                Promise.all([readHistory(), readRecords()])
+                        .then(([data, saved]) => {
+                                if (!alive) return;
+                                setHistory(data);
+                                setRecords(saved);
                         })
                         .finally(() => {
                                 if (alive) setLoaded(true);
@@ -114,12 +119,25 @@ export default function RankingScreen() {
                 return [...byGame.values()].sort((a, b) => b.total - a.total || b.wins - a.wins);
         }, [history]);
 
+        const bests = useMemo(
+                () =>
+                        Object.entries(records)
+                                .map(([gameId, score]) => ({
+                                        gameId,
+                                        score,
+                                        gameTitle: GAMES_CATALOG.find((game) => game.id === gameId)?.title ?? gameId,
+                                }))
+                                .sort((a, b) => b.score - a.score),
+                [records],
+        );
+
         const rate = totals.total ? Math.round((totals.win / totals.total) * 100) : 0;
         const recent = history.matches.slice(0, 15);
 
         const handleClear = async () => {
-                await clearHistory();
+                await Promise.all([clearHistory(), clearRecords()]);
                 setHistory({ matches: [] });
+                setRecords({});
                 setConfirmClear(false);
         };
 
@@ -132,7 +150,7 @@ export default function RankingScreen() {
 
                                 <Text className="text-slate-100 text-2xl font-extrabold text-center mt-4">Ranking local</Text>
                                 <Text className="text-slate-400 text-xs text-center mt-1">
-                                        Partidas contra o bot e pela sala Bluetooth neste aparelho.
+                                        Partidas contra o bot e pela sala Bluetooth neste aparelho, com os recordes do modo solo.
                                 </Text>
 
                                 <ScrollView className="flex-1 mt-4" showsVerticalScrollIndicator={false}>
@@ -140,7 +158,36 @@ export default function RankingScreen() {
                                                 <Text className="text-slate-500 text-xs text-center py-8">Carregando histórico…</Text>
                                         )}
 
-                                        {loaded && history.matches.length === 0 && (
+                                        {loaded && bests.length > 0 && (
+                                                <>
+                                                        <Text className="text-pastel-rose text-[10px] font-bold tracking-widest mt-4 mb-2">
+                                                                RECORDES SOLO
+                                                        </Text>
+                                                        {bests.map((record) => (
+                                                                <View
+                                                                        key={record.gameId}
+                                                                        className="flex-row items-center gap-3 bg-space-surface border border-pastel-rose/30 rounded-2xl px-4 py-3 mb-2"
+                                                                >
+                                                                        <MaterialCommunityIcons
+                                                                                name="trophy-outline"
+                                                                                size={20}
+                                                                                color={colors.pastelRose}
+                                                                        />
+                                                                        <View className="flex-1">
+                                                                                <Text className="text-slate-100 text-xs font-extrabold">
+                                                                                        {record.gameTitle}
+                                                                                </Text>
+                                                                                <Text className="text-slate-500 text-[10px] mt-0.5">Modo solo</Text>
+                                                                        </View>
+                                                                        <Text className="text-pastel-rose text-sm font-black">
+                                                                                {record.score} pts
+                                                                        </Text>
+                                                                </View>
+                                                        ))}
+                                                </>
+                                        )}
+
+                                        {loaded && history.matches.length === 0 && bests.length === 0 && (
                                                 <View className="mt-4 bg-space-surface border border-space-border rounded-3xl px-5 py-8 items-center">
                                                         <MaterialCommunityIcons name="flag-checkered" size={34} color={colors.pastelLavender} />
                                                         <Text className="text-slate-100 text-base font-extrabold mt-3">
@@ -148,7 +195,7 @@ export default function RankingScreen() {
                                                         </Text>
                                                         <Text className="text-slate-400 text-xs text-center leading-5 mt-2">
                                                                 Jogue contra o bot ou pela sala Bluetooth para começar o histórico. Partidas versus no
-                                                                mesmo aparelho não entram no ranking.
+                                                                mesmo aparelho não entram no ranking; no modo solo fica guardado só o recorde.
                                                         </Text>
                                                 </View>
                                         )}
@@ -240,10 +287,15 @@ export default function RankingScreen() {
                                                                 </View>
                                                         ))}
 
+                                                </>
+                                        )}
+
+                                        {loaded && (history.matches.length > 0 || bests.length > 0) && (
+                                                <>
                                                         {confirmClear ? (
                                                                 <View className="mt-3 bg-space-surface border border-pastel-coral/40 rounded-2xl px-4 py-4">
                                                                         <Text className="text-slate-100 text-sm font-extrabold text-center">
-                                                                                Apagar todo o histórico?
+                                                                                Apagar histórico e recordes?
                                                                         </Text>
                                                                         <Text className="text-slate-400 text-[11px] text-center mt-1">
                                                                                 Essa ação não pode ser desfeita.
@@ -272,7 +324,7 @@ export default function RankingScreen() {
                                                                         className="mt-3 py-3 active:opacity-60"
                                                                 >
                                                                         <Text className="text-center text-slate-500 text-[11px] font-bold">
-                                                                                Limpar histórico
+                                                                                Limpar histórico e recordes
                                                                         </Text>
                                                                 </Pressable>
                                                         )}

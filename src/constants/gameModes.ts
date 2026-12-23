@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
  * de duas pessoas no mesmo aparelho.
  */
 
-export type GameMode = 'bot' | 'versus' | 'bluetooth' | 'lan';
+export type GameMode = 'bot' | 'solo' | 'versus' | 'bluetooth' | 'lan';
 
 export type GameModeIcon = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -36,6 +36,16 @@ export const GAME_MODE_OPTIONS: GameModeOption[] = [
                 color: colors.pastelMint,
                 borderClass: 'border-pastel-mint/40',
                 textClass: 'text-pastel-mint',
+        },
+        {
+                id: 'solo',
+                icon: 'snake',
+                label: 'Solo',
+                title: 'Partida solo',
+                description: 'Uma cobra sozinha na pista: coma maçãs e sobreviva o máximo que puder.',
+                color: colors.pastelRose,
+                borderClass: 'border-pastel-rose/40',
+                textClass: 'text-pastel-rose',
         },
         {
                 id: 'versus',
@@ -83,11 +93,11 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
         'cartas-e-cores': ['bot', 'versus', 'bluetooth', 'lan'],
         'vinte-um': ['bot', 'bluetooth', 'lan'],
         memoria: ['bot', 'versus', 'bluetooth', 'lan'],
-        cobrinha: ['bot', 'versus'],
+        cobrinha: ['solo', 'bot', 'versus'],
         ovni: ['bot'],
 };
 
-const ALL_MODES: GameMode[] = ['bot', 'versus', 'bluetooth', 'lan'];
+const ALL_MODES: GameMode[] = ['bot', 'solo', 'versus', 'bluetooth', 'lan'];
 
 /**
  * O Nearby Connections só existe no Android hoje. Quando o iOS entrar, basta
@@ -137,6 +147,7 @@ export function modeUnavailableHint(gameId: string | undefined, mode: GameMode):
 /** Por que o modo aparece desligado no modal. */
 export const MODE_UNAVAILABLE_HINT: Record<GameMode, string> = {
         bot: 'Indisponível neste jogo.',
+        solo: 'Este jogo ainda não tem partida solo.',
         versus: 'Este jogo ainda não tem duas pessoas no mesmo aparelho.',
         bluetooth: 'Sala Bluetooth só no app Android.',
         lan: 'Rede local só no app Android ou iOS.',

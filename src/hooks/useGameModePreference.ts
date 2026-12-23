@@ -9,9 +9,9 @@ import { useEffect, useSyncExternalStore } from 'react';
  * há histórico) e sobrevive à sessão via `sessionStorage`/cache do app.
  */
 
-const MODES: GameMode[] = ['bot', 'versus', 'bluetooth', 'lan'];
+const MODES: GameMode[] = ['bot', 'solo', 'versus', 'bluetooth', 'lan'];
 /** Modos de rede não são lembrados: sem sala aberta a home abriria pedindo uma. */
-const PERSISTED: GameMode[] = ['bot', 'versus'];
+const PERSISTED: GameMode[] = ['bot', 'solo', 'versus'];
 
 let preferred: GameMode = 'bot';
 let hydrated = false;
@@ -44,14 +44,19 @@ export function parseGameMode(value?: string | string[]): GameMode | null {
         return MODES.find((mode) => mode === single) ?? null;
 }
 
-/** Modo de uma tela local (`/damas`, `/velha`, `/xadrez`): só bot ou versus. */
+/**
+ * Modo de uma tela local (`/damas`, `/velha`, `/cobrinha`): bot, versus ou solo,
+ * caindo no bot quando o jogo não tem o modo pedido.
+ */
 export function resolveLocalMode(
         gameId: string,
         param: string | string[] | undefined,
         fallback: GameMode
 ): GameMode {
         const wanted = parseGameMode(param) ?? fallback;
-        return wanted === 'versus' && supportsMode(gameId, 'versus') ? 'versus' : 'bot';
+        if (wanted === 'versus' && supportsMode(gameId, 'versus')) return 'versus';
+        if (wanted === 'solo' && supportsMode(gameId, 'solo')) return 'solo';
+        return 'bot';
 }
 
 export function useGameModePreference(): GameMode {

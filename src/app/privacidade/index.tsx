@@ -8,7 +8,7 @@ const CONTACT_EMAIL = 'contato@competitiverso.app';
 const SECTIONS = [
 	{
 		title: 'Resumo',
-		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado sai do seu aparelho para servidores nossos ou de terceiros. Os únicos dados que ficam guardados são o apelido que você escolhe, salvo localmente para o seu perfil e para facilitar a entrada na sala, e o histórico local de partidas (jogo, resultado, modo e data). O modo de sala local usa conexão direta entre os aparelhos, por Bluetooth ou pela rede Wi-Fi, sem servidor.',
+		body: 'O Competitiverso é um aplicativo de jogos de tabuleiro que funciona inteiramente no seu aparelho. Não existe cadastro, login, anúncio ou rastreamento. Nenhum dado sai do seu aparelho para servidores nossos ou de terceiros. Os únicos dados que ficam guardados são o apelido que você escolhe, salvo localmente para o seu perfil e para facilitar a entrada na sala, o histórico local de partidas (jogo, resultado, modo e data) e o recorde do modo solo. O modo de sala local usa conexão direta entre os aparelhos, por Bluetooth ou pela rede Wi-Fi, sem servidor.',
 	},
 	{
 		title: 'Quais dados coletamos',
@@ -16,7 +16,7 @@ const SECTIONS = [
 	},
 	{
 		title: 'O que fica guardado',
-		body: 'O apelido digitado no perfil ou na sala local fica salvo só no seu aparelho: no navegador, no sessionStorage daquela aba, que é apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. Ele serve para identificar você no perfil e na sala, dar nome à sala ("Sala do Steve") e viaja por Bluetooth ou pela rede local para os aparelhos da mesma sala. O histórico guarda só o jogo, o resultado (vitória, derrota ou empate), o modo (bot ou sala local) e a data: no navegador fica no localStorage e no Android/iOS num arquivo do diretório de documentos do app. Ele pode ser apagado em Ranking local → Limpar histórico. O estado completo das partidas (tabuleiro, lances, placar) existe apenas na memória do aplicativo e é descartado quando você sai da tela ou fecha o app.',
+		body: 'O apelido digitado no perfil ou na sala local fica salvo só no seu aparelho: no navegador, no sessionStorage daquela aba, que é apagado quando a aba fecha; no Android e no iOS, num arquivo do diretório de cache do app, que o sistema pode apagar quando precisar de espaço. Ele serve para identificar você no perfil e na sala, dar nome à sala ("Sala do Steve") e viaja por Bluetooth ou pela rede local para os aparelhos da mesma sala. O histórico guarda só o jogo, o resultado (vitória, derrota ou empate), o modo (bot ou sala local) e a data: no navegador fica no localStorage e no Android/iOS num arquivo do diretório de documentos do app. O recorde do modo solo guarda só a maior pontuação de cada jogo, no mesmo tipo de armazenamento (localStorage no navegador, arquivo de documentos no Android/iOS). Histórico e recordes podem ser apagados em Ranking local → Limpar histórico e recordes. O estado completo das partidas (tabuleiro, lances, placar) existe apenas na memória do aplicativo e é descartado quando você sai da tela ou fecha o app.',
 	},
 	{
 		title: 'Sala local: Bluetooth ou Wi-Fi (até 4 celulares)',
@@ -32,11 +32,11 @@ const SECTIONS = [
 	},
 	{
 		title: 'Versão web',
-		body: 'A versão web é servida como arquivos estáticos. O servidor que hospeda o site pode registrar dados técnicos de acesso (endereço IP, data e hora) em seus próprios logs, como qualquer servidor web. Esses registros não são usados pelo aplicativo, e o apelido fica no sessionStorage da sua aba, nunca no servidor. O histórico local fica no localStorage do navegador e também não é enviado a servidor.',
+		body: 'A versão web é servida como arquivos estáticos. O servidor que hospeda o site pode registrar dados técnicos de acesso (endereço IP, data e hora) em seus próprios logs, como qualquer servidor web. Esses registros não são usados pelo aplicativo, e o apelido fica no sessionStorage da sua aba, nunca no servidor. O histórico local e o recorde do modo solo ficam no localStorage do navegador e também não são enviados a servidor.',
 	},
 	{
 		title: 'Seus direitos (LGPD)',
-		body: 'Como não há conta nem dados em servidor, não há dados para acessar, corrigir, portar ou excluir do nosso lado. Para apagar o apelido guardado no aparelho, limpe o campo no perfil ou na sala local. Para apagar o histórico, use Ranking local → Limpar histórico; no navegador, fechar a aba também apaga o apelido (o histórico fica no localStorage até ser limpo). Se tiver qualquer dúvida, fale com a gente pelo e-mail abaixo.',
+		body: 'Como não há conta nem dados em servidor, não há dados para acessar, corrigir, portar ou excluir do nosso lado. Para apagar o apelido guardado no aparelho, limpe o campo no perfil ou na sala local. Para apagar o histórico e os recordes, use Ranking local → Limpar histórico e recordes; no navegador, fechar a aba também apaga o apelido (o histórico fica no localStorage até ser limpo). Se tiver qualquer dúvida, fale com a gente pelo e-mail abaixo.',
 	},
 	{
 		title: 'Mudanças nesta política',

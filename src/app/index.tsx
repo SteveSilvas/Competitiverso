@@ -234,7 +234,9 @@ export default function HomeScreen() {
 										: 'Crie ou entre numa sala para jogar cada um no seu celular.'
 							: gameMode === 'versus'
 								? 'Vale para os jogos com dois jogadores no mesmo aparelho; nos outros abre contra o bot.'
-								: 'Vale para todos os jogos do catálogo.'}
+								: gameMode === 'solo'
+									? 'Partida solo existe só na Cobrinha; nos outros jogos abre contra o bot.'
+									: 'Vale para todos os jogos do catálogo.'}
 					</Text>
 
 					{networkMode && inRoom && (

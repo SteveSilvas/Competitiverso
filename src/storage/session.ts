@@ -15,7 +15,7 @@ export interface SessionData {
 
 const SESSION_KEY = 'competitiverso:sessao';
 
-const MODES: GameMode[] = ['bot', 'versus', 'bluetooth'];
+const MODES: GameMode[] = ['bot', 'solo', 'versus', 'bluetooth'];
 
 interface StorageLike {
 	getItem(key: string): string | null;

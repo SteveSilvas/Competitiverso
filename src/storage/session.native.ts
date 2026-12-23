@@ -11,7 +11,7 @@ import type { SessionData } from './session';
 
 const SESSION_FILE = 'competitiverso-sessao.json';
 
-const MODES: GameMode[] = ['bot', 'versus', 'bluetooth'];
+const MODES: GameMode[] = ['bot', 'solo', 'versus', 'bluetooth'];
 
 function sessionFile(): File {
 	return new File(Paths.cache, SESSION_FILE);

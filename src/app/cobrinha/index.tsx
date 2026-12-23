@@ -12,6 +12,7 @@ import {
         CobrinhaSeat,
         chooseBotDirection,
         cobrinhaTickMs,
+        createCobrinhaSoloState,
         createCobrinhaState,
         pauseCobrinha,
         startCobrinha,
@@ -19,6 +20,7 @@ import {
         turnCobrinha,
 } from '@/engines/cobrinha/cobrinhaEngine';
 import { resolveLocalMode, setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
+import { readRecords, recordSoloScore } from '@/storage/records';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -29,11 +31,15 @@ export default function CobrinhaScreen() {
         const { width, height } = useViewportSize();
         const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
         const mode = resolveLocalMode('cobrinha', modeParam, useGameModePreference());
-        const vsBot = mode !== 'versus';
+        const solo = mode === 'solo';
+        const vsBot = mode === 'bot';
+        const newGame = () => (solo ? createCobrinhaSoloState() : createCobrinhaState());
 
-        const [game, setGame] = useState(() => createCobrinhaState());
+        const [game, setGame] = useState(newGame);
         // Contagem de largada: sem ela a cobra sai andando antes de o jogador achar o direcional.
         const [countdown, setCountdown] = useState<number | null>(null);
+        const [best, setBest] = useState(0);
+        const [newRecord, setNewRecord] = useState(false);
         const over = game.status === 'over';
         const apples = (game.snakes[0].score + game.snakes[1].score) / COBRINHA_FOOD_SCORE;
         const tickMs = cobrinhaTickMs(game);
@@ -52,6 +58,35 @@ export default function CobrinhaScreen() {
         }, [game.status, tickMs, vsBot]);
 
         useEffect(() => {
+                let alive = true;
+                readRecords()
+                        .then((records) => {
+                                if (alive) setBest(records.cobrinha ?? 0);
+                        })
+                        .catch(() => {});
+                return () => {
+                        alive = false;
+                };
+        }, []);
+
+        // Solo não tem vencedor: o resultado é a pontuação, e ela vira recorde se for a maior.
+        const soloScore = game.snakes[0].score;
+        useEffect(() => {
+                if (!over || !solo) return;
+                let alive = true;
+                recordSoloScore('cobrinha', soloScore)
+                        .then((result) => {
+                                if (!alive) return;
+                                setBest(result.best);
+                                setNewRecord(result.isNew);
+                        })
+                        .catch(() => {});
+                return () => {
+                        alive = false;
+                };
+        }, [over, solo, soloScore]);
+
+        useEffect(() => {
                 if (countdown === null) return;
                 const timer = setTimeout(() => {
                         if (countdown > 0) {
@@ -65,8 +100,9 @@ export default function CobrinhaScreen() {
         }, [countdown]);
 
         function startMatch() {
-                setGame(createCobrinhaState());
+                setGame(newGame());
                 setCountdown(3);
+                setNewRecord(false);
         }
 
         function toggleRun() {
@@ -86,14 +122,17 @@ export default function CobrinhaScreen() {
                 setPreferredMode(next);
                 router.setParams({ mode: next });
                 setCountdown(null);
-                setGame(createCobrinhaState());
+                setGame(next === 'solo' ? createCobrinhaSoloState() : createCobrinhaState());
         }
 
         const playerName = (seat: CobrinhaSeat) =>
-                seat === 0 ? (vsBot ? 'Você' : 'Jogador 1') : vsBot ? 'Bot' : 'Jogador 2';
+                seat === 0 ? (mode === 'versus' ? 'Jogador 1' : 'Você') : vsBot ? 'Bot' : 'Jogador 2';
 
         const banner = (() => {
                 if (over) {
+                        if (solo) {
+                                return { label: 'Fim de jogo', color: COBRINHA_COLORS[0], hint: game.lastAction };
+                        }
                         if (game.winner === 'DRAW') {
                                 return { label: 'Empate', color: colors.textSecondary, hint: game.lastAction };
                         }
@@ -114,7 +153,7 @@ export default function CobrinhaScreen() {
                         };
                 }
                 return {
-                        label: vsBot ? 'Você está jogando' : 'Duas cobras na pista',
+                        label: solo || vsBot ? 'Você está jogando' : 'Duas cobras na pista',
                         color: COBRINHA_COLORS[0],
                         hint: game.lastAction,
                 };
@@ -122,10 +161,20 @@ export default function CobrinhaScreen() {
 
         const boardSize = Math.max(0, Math.min(width - 48, height * 0.42, 400));
         // Direcional de polegar: sozinho pode ser grande, em dois divide a largura.
-        const joystickSize = vsBot
+        const singlePad = solo || vsBot;
+        const joystickSize = singlePad
                 ? Math.max(104, Math.min(132, boardSize * 0.4))
                 : Math.max(88, Math.min(112, boardSize * 0.33));
-        const outcome = game.winner === 'DRAW' ? 'draw' : vsBot ? (game.winner === 0 ? 'win' : 'loss') : 'win';
+        const runningIcon = solo ? '🐍' : vsBot ? '🤖' : undefined;
+        const outcome = solo
+                ? 'loss'
+                : game.winner === 'DRAW'
+                        ? 'draw'
+                        : vsBot
+                                ? game.winner === 0
+                                        ? 'win'
+                                        : 'loss'
+                                : 'win';
         const runLabel = over
                 ? 'Reiniciar'
                 : game.status === 'running'
@@ -149,14 +198,22 @@ export default function CobrinhaScreen() {
                                         <View className="flex-row w-full gap-3">
                                                 <ScoreBox label={playerName(0)} value={game.snakes[0].score} color={COBRINHA_COLORS[0]} />
                                                 <ScoreBox label="Maçãs" value={apples} color={colors.textSecondary} />
-                                                <ScoreBox label={playerName(1)} value={game.snakes[1].score} color={COBRINHA_COLORS[1]} />
+                                                {solo ? (
+                                                        <ScoreBox label="Recorde" value={best} color={colors.pastelPeach} />
+                                                ) : (
+                                                        <ScoreBox
+                                                                label={playerName(1)}
+                                                                value={game.snakes[1].score}
+                                                                color={COBRINHA_COLORS[1]}
+                                                        />
+                                                )}
                                         </View>
                                 </View>
 
                                 <TurnBanner
                                         className="mt-3"
                                         color={banner.color}
-                                        icon={over ? '★' : vsBot && game.status === 'running' ? '🤖' : undefined}
+                                        icon={over ? '★' : game.status === 'running' ? runningIcon : undefined}
                                         label={banner.label}
                                         hint={banner.hint}
                                         kicker={
@@ -191,7 +248,7 @@ export default function CobrinhaScreen() {
                                                 disabled={over}
                                                 onDirection={(direction) => handleTurn(0, direction)}
                                         />
-                                        {!vsBot && (
+                                        {mode === 'versus' && (
                                                 <Joystick
                                                         size={joystickSize}
                                                         testID="joystick-1"
@@ -224,21 +281,39 @@ export default function CobrinhaScreen() {
                                         visible={over}
                                         outcome={outcome}
                                         accentColor={
-                                                game.winner === 'DRAW' || game.winner === null
-                                                        ? undefined
-                                                        : COBRINHA_COLORS[game.winner as CobrinhaSeat]
+                                                solo
+                                                        ? COBRINHA_COLORS[0]
+                                                        : game.winner === 'DRAW' || game.winner === null
+                                                                ? undefined
+                                                                : COBRINHA_COLORS[game.winner as CobrinhaSeat]
                                         }
-                                        kicker={vsBot ? undefined : 'FIM DE PARTIDA'}
-                                        title={
-                                                game.winner === 'DRAW'
-                                                        ? 'Empate'
+                                        kicker={
+                                                solo
+                                                        ? newRecord
+                                                                ? 'NOVO RECORDE'
+                                                                : 'FIM DE JOGO'
                                                         : vsBot
-                                                                ? game.winner === 0
-                                                                        ? 'Você venceu!'
-                                                                        : 'O bot venceu'
-                                                                : `${playerName(game.winner as CobrinhaSeat)} venceu`
+                                                                ? undefined
+                                                                : 'FIM DE PARTIDA'
                                         }
-                                        subtitle={`Placar ${game.snakes[0].score} × ${game.snakes[1].score} em ${apples} maçã${apples === 1 ? '' : 's'}`}
+                                        title={
+                                                solo
+                                                        ? newRecord
+                                                                ? 'Novo recorde!'
+                                                                : `Você fez ${game.snakes[0].score} ponto${game.snakes[0].score === 1 ? '' : 's'}`
+                                                        : game.winner === 'DRAW'
+                                                                ? 'Empate'
+                                                                : vsBot
+                                                                        ? game.winner === 0
+                                                                                ? 'Você venceu!'
+                                                                                : 'O bot venceu'
+                                                                        : `${playerName(game.winner as CobrinhaSeat)} venceu`
+                                        }
+                                        subtitle={
+                                                solo
+                                                        ? `${apples} maçã${apples === 1 ? '' : 's'} no modo solo${newRecord ? '' : ` · recorde ${best}`}`
+                                                        : `Placar ${game.snakes[0].score} × ${game.snakes[1].score} em ${apples} maçã${apples === 1 ? '' : 's'}`
+                                        }
                                         detail={game.lastAction}
                                         onPrimary={startMatch}
                                 />
