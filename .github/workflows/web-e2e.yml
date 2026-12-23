@@ -38,6 +38,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Testes unitários
+        run: npm test
+
       - name: Instalar o Chromium do Playwright
         run: npx playwright install --with-deps chromium
 
