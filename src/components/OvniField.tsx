@@ -32,21 +32,26 @@ export function OvniField({ state, width, height }: Props) {
         const bandHeight = height * 0.7;
         const toY = (value: number) => bandTop + value * bandHeight;
 
-        const saucerWidth = Math.max(52, width * 0.26);
+        const saucerWidth = Math.max(40, width * 0.18);
         const saucerHeight = saucerWidth * (200 / 360);
         const tilt = Math.max(-16, Math.min(16, state.vy * 34));
         const thrusting = state.thrust && state.status === 'running';
 
         return (
                 <View
-                        style={{ width, height }}
+                        testID="ovni-field"
+                        style={{ width, height, userSelect: 'none' }}
                         className="bg-space-deep border border-space-border rounded-3xl overflow-hidden"
                 >
+                        {/* As artes não recebem toque: no navegador o arrasto virava
+                            seleção de imagem e abria o menu dela. */}
                         <Image
                                 source={art}
                                 style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
                                 contentFit="cover"
                                 transition={0}
+                                pointerEvents="none"
+                                draggable={false}
                         />
 
                         {state.obstacles.map((obstacle) => {
@@ -116,6 +121,8 @@ export function OvniField({ state, width, height }: Props) {
                                 }}
                                 contentFit="contain"
                                 transition={0}
+                                pointerEvents="none"
+                                draggable={false}
                         />
 
                         <View className="absolute left-0 right-0 top-0 px-3 py-2 flex-row items-center justify-between">

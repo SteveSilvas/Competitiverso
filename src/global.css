@@ -52,3 +52,22 @@ body {
     width: calc((100% - 42px) / 4);
   }
 }
+
+/*
+ * Campo do Disco Voador: segurar a tela para subir fazia o navegador tratar a
+ * arte como imagem — o toque longo abria o menu de imagem e o arrasto deixava
+ * o texto selecionado. As artes já ignoram o toque (`pointer-events`), e aqui o
+ * gesto fica preso ao campo, sem rolagem nem seleção.
+ */
+[data-testid='ovni-field'] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[data-testid='ovni-field'] img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
