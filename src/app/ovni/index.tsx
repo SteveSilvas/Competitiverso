@@ -14,11 +14,13 @@ import {
 } from '@/engines/ovni/ovniEngine';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 /** Quadro do jogo: 30 por segundo já é liso e gasta menos que o rAF no celular. */
 const FRAME_MS = 33;
+/** Cada toque segura o motor por este tempo, então toques rápidos mantêm o disco subindo. */
+const MIN_THRUST_MS = 240;
 
 export default function OvniScreen() {
         const { width, height } = useViewportSize();
@@ -41,11 +43,36 @@ export default function OvniScreen() {
                 return () => clearInterval(timer);
         }, [game.status]);
 
-        function handlePress(pressed: boolean) {
-                setGame((state) => setOvniThrust(state, pressed));
+        const releaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+        const thrustUntil = useRef(0);
+
+        function clearRelease() {
+                if (releaseTimer.current) {
+                        clearTimeout(releaseTimer.current);
+                        releaseTimer.current = null;
+                }
         }
 
+        function pressStart() {
+                clearRelease();
+                thrustUntil.current = Date.now() + MIN_THRUST_MS;
+                setGame((state) => setOvniThrust(state, true));
+        }
+
+        function pressEnd() {
+                clearRelease();
+                const remaining = Math.max(0, thrustUntil.current - Date.now());
+                releaseTimer.current = setTimeout(() => {
+                        releaseTimer.current = null;
+                        setGame((state) => setOvniThrust(state, false));
+                }, remaining);
+        }
+
+        useEffect(() => clearRelease, []);
+
         function restart() {
+                clearRelease();
+                thrustUntil.current = 0;
                 setGame(createOvniState());
         }
 
@@ -68,7 +95,7 @@ export default function OvniScreen() {
                         return {
                                 label: 'Pronto para decolar',
                                 color: colors.pastelLavender,
-                                hint: 'Segure a tela: o disco sobe. Solte: ele cai devagar, como na Lua.',
+                                hint: 'Segure a tela para o disco subir; toques rápidos também empurram. Solte: ele cai devagar.',
                         };
                 }
                 return {
@@ -136,21 +163,25 @@ export default function OvniScreen() {
                                         muted={over || game.status === 'paused'}
                                 />
 
-                                <Pressable
-                                        onPressIn={() => handlePress(true)}
-                                        onPressOut={() => handlePress(false)}
-                                        // Toque curto (ou clique/teclado no navegador) também solta o motor.
-                                        onPress={() => handlePress(false)}
+                                <View
+                                        onStartShouldSetResponder={() => true}
+                                        onResponderGrant={pressStart}
+                                        onResponderRelease={pressEnd}
+                                        onResponderTerminate={pressEnd}
+                                        // Sem isso o arrasto do dedo tira o toque do campo e o motor
+                                        // desliga no meio da subida.
+                                        onResponderTerminationRequest={() => false}
+                                        accessible
                                         accessibilityRole="button"
                                         accessibilityLabel="Campo de jogo. Segure para subir, solte para cair."
                                         testID="ovni-campo"
                                         className="self-center"
                                 >
                                         <OvniField state={game} width={fieldWidth} height={fieldHeight} />
-                                </Pressable>
+                                </View>
 
                                 <Text className="text-center text-slate-500 text-[11px] font-semibold mt-2">
-                                        Segure a tela para subir · solte para descer
+                                        Segure a tela para subir · toques rápidos também empurram · solte para descer
                                 </Text>
 
                                 <View className="flex-row gap-3 mt-3">

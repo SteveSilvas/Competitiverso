@@ -199,6 +199,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Um disco voador alienígena atravessa a superfície da Lua. Segure a tela para ligar o motor e subir; solte para cair devagar, como manda a gravidade lunar. As crateras chegam pela direita com uma abertura no meio, e o disco desvia subindo ou descendo.',
 		rules: [
 			'Segure a tela com o dedo: o disco sobe enquanto o motor está ligado.',
+			'Toques rápidos também sobem: cada toque segura o motor por um instante, então dá para subir batendo no campo.',
 			'Solte o dedo: o disco cai devagar e continua descendo até você segurar de novo.',
 			'Empuxo e gravidade respondem com atraso, então comece o desvio antes de chegar na cratera.',
 			'Passe pela abertura da cratera: bater na pedra ou no solo lunar encerra a partida.',
