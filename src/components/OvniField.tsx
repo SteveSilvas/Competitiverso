@@ -1,7 +1,7 @@
 import { OVNI_X, OvniState, currentPhase } from '@/engines/ovni/ovniEngine';
 import { colors } from '@/theme/colors';
 import { Image } from 'expo-image';
-import { StyleProp, Text, View, ViewStyle } from 'react-native';
+import { Platform, StyleProp, Text, View, ViewStyle } from 'react-native';
 
 /**
  * Fundo de cada fase. A arte da fase 1 é a Lua vista de perto: crateras no chão
@@ -9,6 +9,12 @@ import { StyleProp, Text, View, ViewStyle } from 'react-native';
  */
 const PHASE_ART = [require('../../assets/images/fases/lua-1.png')];
 const SAUCER_ART = require('../../assets/images/ovni/disco.png');
+
+/**
+ * `userSelect` é do CSS do navegador: o tipo do `ViewStyle` do RN não conhece a
+ * propriedade, então ela entra por cast e só no web.
+ */
+const NO_SELECT = (Platform.OS === 'web' ? { userSelect: 'none' } : {}) as unknown as ViewStyle;
 
 const ROCK = '#46433C';
 const ROCK_EDGE = '#6E6A5D';
@@ -40,7 +46,7 @@ export function OvniField({ state, width, height }: Props) {
         return (
                 <View
                         testID="ovni-field"
-                        style={{ width, height, userSelect: 'none' }}
+                        style={[{ width, height }, NO_SELECT]}
                         className="bg-space-deep border border-space-border rounded-3xl overflow-hidden"
                 >
                         {/* As artes não recebem toque: no navegador o arrasto virava
