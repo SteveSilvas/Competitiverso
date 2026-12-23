@@ -110,6 +110,27 @@ describe('ovniEngine', () => {
                         expect(setOvniThrust(pressed, true)).toBe(pressed);
                 });
 
+                it('corta a queda no primeiro toque', () => {
+                        const falling = { ...flying({ y: 0.3 }), vy: 0.6 };
+                        const pressed = setOvniThrust(falling, true);
+
+                        expect(pressed.vy).toBeLessThan(falling.vy);
+                        expect(pressed.vy).toBeLessThanOrEqual(0.12);
+                });
+
+                it('inverte a queda em poucos quadros com o dedo na tela', () => {
+                        let state = { ...flying({ y: 0.2 }), vy: 0.6 };
+                        state = setOvniThrust(state, true);
+
+                        const start = state.y;
+                        for (let frame = 0; frame < 6; frame += 1) {
+                                state = stepOvni(state, 0.033, CENTER);
+                        }
+
+                        expect(state.vy).toBeLessThan(0);
+                        expect(state.y).toBeLessThan(start);
+                });
+
                 it('não liga o motor com a partida pausada nem encerrada', () => {
                         const paused = toggleOvniPause(flying());
                         const over = { ...flying(), status: 'over' as const };
@@ -215,6 +236,24 @@ describe('ovniEngine', () => {
                         expect(state.result).toBe('clear');
                         expect(state.lastAction).toContain('concluída');
                         expect(state.passed).toBe(phase.goal);
+                });
+
+                it('fecha a fase com um piloto que mira a abertura', () => {
+                        let state = startOvni(createOvniState());
+
+                        for (let frame = 0; frame < 60 * 90 && state.status === 'running'; frame += 1) {
+                                const next = state.obstacles
+                                        .filter((obstacle) => obstacle.x + obstacle.width / 2 > OVNI_X - 0.2)
+                                        .sort((a, b) => a.x - b.x)[0];
+                                const target = next ? next.gapCenter : 0.5;
+                                const pressing = state.y > target || state.vy > 0.05;
+
+                                state = stepOvni(setOvniThrust(state, pressing), 0.033, CENTER);
+                        }
+
+                        expect(state.status).toBe('over');
+                        expect(state.result).toBe('clear');
+                        expect(state.passed).toBe(currentPhase(state).goal);
                 });
 
                 it('descarta a cratera que já saiu da tela', () => {

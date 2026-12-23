@@ -54,11 +54,19 @@ body {
 }
 
 /*
- * Campo do Disco Voador: segurar a tela para subir fazia o navegador tratar a
- * arte como imagem — o toque longo abria o menu de imagem e o arrasto deixava
- * o texto selecionado. As artes já ignoram o toque (`pointer-events`), e aqui o
- * gesto fica preso ao campo, sem rolagem nem seleção.
+ * Disco Voador: a tela inteira é o controle. Sem `touch-action: none` no
+ * contêiner, um dedo que desliza vira rolagem da página e o navegador cancela
+ * o toque (`touchcancel`) — o motor desligava com o dedo ainda na tela e o disco
+ * despencava. `user-select`/`touch-callout` evitam que o toque longo abra o menu
+ * de contexto ou comece a seleção, que também cancelam o gesto.
  */
+[data-testid='ovni-tela'] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 [data-testid='ovni-field'] {
   touch-action: none;
   user-select: none;

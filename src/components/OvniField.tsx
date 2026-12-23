@@ -116,6 +116,7 @@ export function OvniField({ state, width, height }: Props) {
                         ) : null}
 
                         <Image
+                                testID="ovni-disco"
                                 source={SAUCER_ART}
                                 style={{
                                         position: 'absolute',

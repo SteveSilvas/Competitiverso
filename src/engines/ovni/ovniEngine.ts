@@ -1,7 +1,7 @@
 /**
  * Disco Voador: o disco sobe enquanto um dedo está na tela e cai quando todos
- * saem. A gravidade é lunar e o empuxo entra devagar, então o disco derrapa:
- * soltar não derruba na hora e apertar não levanta na hora.
+ * saem. A gravidade é lunar, mas o empuxo é forte o bastante para inverter a
+ * queda em poucos quadros: apertar tem que levantar, não só frear.
  *
  * A fase é uma travessia: as crateras vêm da direita com uma abertura no meio e
  * o disco desvia subindo ou descendo. Passar por todas conclui a fase.
@@ -85,8 +85,14 @@ export const OVNI_POINTS_PER_GATE = 10;
 const START_Y = 0.4;
 /** Gravidade lunar: a queda é lenta e constante, é o que dá o flutuar. */
 const GRAVITY = 0.7;
-/** Empuxo do motor enquanto o dedo está na tela. */
-const THRUST = 1.6;
+/** Empuxo do motor enquanto o dedo está na tela: quatro vezes a gravidade. */
+const THRUST = 2.8;
+/**
+ * Freio do primeiro quadro do toque: o dedo corta a queda na hora em vez de
+ * esperar o arrasto virar a velocidade. Sem isso o disco continua descendo por
+ * meio segundo depois do toque, que é o que parece "não responder".
+ */
+const THRUST_KICK = 0.12;
 /** Arrasto do ar: é o atraso do comando — sem ele o disco responderia na hora. */
 const DRAG = 1.6;
 const MAX_SPEED = 0.62;
@@ -140,6 +146,7 @@ export function setOvniThrust(state: OvniState, pressed: boolean): OvniState {
         return {
                 ...running,
                 thrust: pressed,
+                vy: pressed ? Math.min(running.vy, THRUST_KICK) : running.vy,
                 lastAction: pressed ? 'Subindo com o empuxo.' : 'Caindo devagar.',
         };
 }

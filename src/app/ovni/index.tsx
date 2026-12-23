@@ -15,7 +15,7 @@ import {
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { GestureResponderEvent, Pressable, Text, View } from 'react-native';
 
 /** Quadro do jogo: 30 por segundo já é liso e gasta menos que o rAF no celular. */
 const FRAME_MS = 33;
@@ -45,6 +45,7 @@ export default function OvniScreen() {
 
         const releaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
         const thrustUntil = useRef(0);
+        const pressing = useRef(false);
 
         function clearRelease() {
                 if (releaseTimer.current) {
@@ -53,13 +54,24 @@ export default function OvniScreen() {
                 }
         }
 
+        /**
+         * Qualquer toque na tela sobe — o campo, o placar, a dica, onde for. O
+         * toque e o responder do campo chegam juntos, então `pressing` segura a
+         * repetição e o motor liga uma vez só.
+         */
         function pressStart() {
                 clearRelease();
                 thrustUntil.current = Date.now() + MIN_THRUST_MS;
+                if (pressing.current) return;
+                pressing.current = true;
                 setGame((state) => setOvniThrust(state, true));
         }
 
-        function pressEnd() {
+        /** Só desliga quando o último dedo sai: soltar um dedo não derruba o disco. */
+        function pressEnd(event?: GestureResponderEvent) {
+                if ((event?.nativeEvent.touches?.length ?? 0) > 0) return;
+                if (!pressing.current) return;
+                pressing.current = false;
                 clearRelease();
                 const remaining = Math.max(0, thrustUntil.current - Date.now());
                 releaseTimer.current = setTimeout(() => {
@@ -72,6 +84,7 @@ export default function OvniScreen() {
 
         function restart() {
                 clearRelease();
+                pressing.current = false;
                 thrustUntil.current = 0;
                 setGame(createOvniState());
         }
@@ -95,7 +108,7 @@ export default function OvniScreen() {
                         return {
                                 label: 'Pronto para decolar',
                                 color: colors.pastelLavender,
-                                hint: 'Segure a tela para o disco subir; toques rápidos também empurram. Solte: ele cai devagar.',
+                                hint: 'Toque em qualquer lugar da tela para subir. Segure o dedo e o disco continua subindo.',
                         };
                 }
                 return {
@@ -117,7 +130,21 @@ export default function OvniScreen() {
 
         return (
                 <ScreenContainer className="flex-1 bg-space-bg items-center">
-                        <View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-6 justify-between">
+                        {/* A tela inteira é o controle: toque em qualquer ponto liga o motor.
+                            Os eventos de toque cobrem o dedo e o responder cobre o mouse do
+                            navegador; os botões continuam donos dos próprios cliques. */}
+                        <View
+                                testID="ovni-tela"
+                                onTouchStart={pressStart}
+                                onTouchEnd={pressEnd}
+                                onTouchCancel={pressEnd}
+                                onStartShouldSetResponder={() => true}
+                                onResponderGrant={pressStart}
+                                onResponderRelease={pressEnd}
+                                onResponderTerminate={pressEnd}
+                                onResponderTerminationRequest={() => false}
+                                className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-6 justify-between"
+                        >
                                 <View className="flex-row items-center justify-between">
                                         <BackButton />
                                         <View className="flex-row items-center gap-2">
@@ -164,16 +191,9 @@ export default function OvniScreen() {
                                 />
 
                                 <View
-                                        onStartShouldSetResponder={() => true}
-                                        onResponderGrant={pressStart}
-                                        onResponderRelease={pressEnd}
-                                        onResponderTerminate={pressEnd}
-                                        // Sem isso o arrasto do dedo tira o toque do campo e o motor
-                                        // desliga no meio da subida.
-                                        onResponderTerminationRequest={() => false}
                                         accessible
                                         accessibilityRole="button"
-                                        accessibilityLabel="Campo de jogo. Segure para subir, solte para cair."
+                                        accessibilityLabel="Campo de jogo. Toque em qualquer lugar para subir, solte para cair."
                                         testID="ovni-campo"
                                         className="self-center"
                                 >
@@ -181,7 +201,7 @@ export default function OvniScreen() {
                                 </View>
 
                                 <Text className="text-center text-slate-500 text-[11px] font-semibold mt-2">
-                                        Segure a tela para subir · toques rápidos também empurram · solte para descer
+                                        Qualquer toque sobe · segure para continuar subindo · solte para descer
                                 </Text>
 
                                 <View className="flex-row gap-3 mt-3">

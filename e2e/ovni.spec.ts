@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { centerOf } from './helpers';
 
+/** Distância do disco até o topo do campo, em pixels. */
+async function saucerTop(page: import('@playwright/test').Page) {
+        const box = await page.getByTestId('ovni-disco').boundingBox();
+        if (!box) throw new Error('disco sem caixa na tela');
+        return box.y;
+}
+
 test.describe('Disco Voador', () => {
         test('o disco cai sozinho quando ninguém segura', async ({ page }) => {
                 await page.goto('/ovni');
@@ -24,7 +31,7 @@ test.describe('Disco Voador', () => {
                 await expect(page.getByText('FIM DE PARTIDA')).toBeVisible();
         });
 
-        test('segurar o campo liga o motor e soltar desliga', async ({ page }) => {
+        test('segurar a tela sobe o disco e soltar o derruba', async ({ page }) => {
                 await page.goto('/ovni');
                 await page.getByRole('button', { name: 'Decolar' }).click();
                 await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
@@ -34,6 +41,30 @@ test.describe('Disco Voador', () => {
                 await page.mouse.down();
                 await expect(page.getByText(/^Motor ligado$/)).toBeVisible();
 
+                // O disco tem que subir de verdade enquanto o dedo está na tela.
+                const before = await saucerTop(page);
+                await page.waitForTimeout(600);
+                const held = await saucerTop(page);
+                expect(held).toBeLessThan(before - 20);
+
+                await page.mouse.up();
+                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+
+                await page.waitForTimeout(900);
+                expect(await saucerTop(page)).toBeGreaterThan(held);
+        });
+
+        test('toque fora do campo também liga o motor', async ({ page }) => {
+                await page.goto('/ovni');
+                await page.getByRole('button', { name: 'Decolar' }).click();
+                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+
+                // A dica fica embaixo do campo: é o "qualquer lugar da tela".
+                const box = await page.getByText(/^Qualquer toque sobe/).boundingBox();
+                if (!box) throw new Error('dica sem caixa na tela');
+                await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+                await page.mouse.down();
+                await expect(page.getByText(/^Motor ligado$/)).toBeVisible();
                 await page.mouse.up();
                 await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
         });

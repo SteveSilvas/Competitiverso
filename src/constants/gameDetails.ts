@@ -196,12 +196,13 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 	},
 	ovni: {
 		about:
-			'Um disco voador alienígena atravessa a superfície da Lua. Segure a tela para ligar o motor e subir; solte para cair devagar, como manda a gravidade lunar. As crateras chegam pela direita com uma abertura no meio, e o disco desvia subindo ou descendo.',
+			'Um disco voador alienígena atravessa a superfície da Lua. Qualquer toque na tela liga o motor: o disco sobe enquanto o dedo está apoiado e cai devagar quando sai, como manda a gravidade lunar. As crateras chegam pela direita com uma abertura no meio, e o disco desvia subindo ou descendo.',
 		rules: [
-			'Segure a tela com o dedo: o disco sobe enquanto o motor está ligado.',
-			'Toques rápidos também sobem: cada toque segura o motor por um instante, então dá para subir batendo no campo.',
+			'Toque em qualquer lugar da tela — o placar, o campo, a dica: tudo liga o motor e sobe o disco.',
+			'Segure o dedo sem soltar e o disco continua subindo até o teto.',
+			'Toques rápidos também sobem: cada toque segura o motor por um instante, então dá para subir batendo na tela.',
 			'Solte o dedo: o disco cai devagar e continua descendo até você segurar de novo.',
-			'Empuxo e gravidade respondem com atraso, então comece o desvio antes de chegar na cratera.',
+			'O motor responde na hora, mas a gravidade lunar puxa de volta assim que o dedo sai: comece o desvio antes de chegar na cratera.',
 			'Passe pela abertura da cratera: bater na pedra ou no solo lunar encerra a partida.',
 			'Cada cratera ultrapassada vale 10 pontos e a abertura fecha um pouco até o fim da fase.',
 			'Fase 1 tem 12 crateras na Lua. O teto é livre: encostar nele não quebra o disco.',
