@@ -191,6 +191,8 @@ Memória (`/memoria`): `src/engines/memoria/memoriaEngine.ts` é puro e a tela s
 - `app.json` → `android.blockedPermissions` remove do manifesto o que só vinha de template (`SYSTEM_ALERT_WINDOW` do `@expo/config-plugins`) ou de biblioteca sem uso (`READ`/`WRITE_EXTERNAL_STORAGE` do `expo-file-system`, já que o apelido nativo vai para o cache do app). O `edgeToEdgeEnabled` saiu: no SDK 58 o plugin avisa que o edge-to-edge é obrigatório e a opção não existe mais — quem cuida dos insets é o `ScreenContainer` (`useSafeAreaInsets`), com `SafeAreaProvider` no `_layout.tsx`. `aapt2 dump permissions` no APK é a conferência final.
 - Assets da Play Store ficam em `assets/store/` (não vão para o bundle). Screenshots são geradas do build web via CDP (`Emulation.setDeviceMetricsOverride` com 390x693, DPR 3 → 1170x2079, reduzido para 1080x1920, dentro do limite 2:1 do Play). Não use `--window-size` + `--force-device-scale-factor` direto: o Chrome força largura mínima de 500px e a captura sai cortada.
 
+- Capas da lista de jogos (`assets/images/games/<id>.png`, 600x400) são prints do próprio jogo, não ilustração: `src/app/index.tsx` mostra em `aspectRatio: 1.55` com `contentFit="cover"`. Para refazer uma capa, suba o build web (`npm run build:web`), abra a rota do jogo no Playwright com viewport 430x932 e DPR 3, dispare o início da partida e recorte uma janela 3:2 do campo (900x600 px de device → 600x400). O disco fica em `x = 24%` do campo e o chão nos 17% de baixo: ancorar o recorte pelo chão mantém nave, rocha e solo no quadro — recorte centralizado em campo retrato só mostra céu.
+
 ## Web: rolagem e larguras
 
 Duas armadilhas do build web (`expo export -p web`), já tratadas no `src/global.css`:
