@@ -8,9 +8,9 @@ São **dezesseis jogos** — doze deles também com sala local: Bluetooth (Nearb
 
 ## 📲 Baixar o app (Android)
 
-[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso-1.4.0.apk)
+[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso-1.5.0.apk)
 
-**Download direto:** [competitiverso-1.4.0.apk](https://github.com/SteveSilvas/Competitiverso/releases/download/android-v1.4.0/competitiverso-1.4.0.apk) (~110 MB, APK universal)
+**Download direto:** [competitiverso-1.5.0.apk](https://github.com/SteveSilvas/Competitiverso/releases/download/android-v1.5.0/competitiverso-1.5.0.apk) (~110 MB, APK universal)
 
 Todas as versões ficam na página de [Releases](https://github.com/SteveSilvas/Competitiverso/releases).
 
