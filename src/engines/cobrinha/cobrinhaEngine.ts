@@ -147,7 +147,7 @@ export function createCobrinhaState(
                 status: 'idle',
                 tick: 0,
                 winner: null,
-                lastAction: 'Toque em Jogar e vire com as setas.',
+                lastAction: 'Toque em Jogar e vire com o direcional.'
         };
 
         state.food = spawnFood(state, random) ?? 0;

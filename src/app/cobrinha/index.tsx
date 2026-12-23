@@ -1,6 +1,7 @@
 import { BackButton } from '@/components/BackButton';
 import { COBRINHA_COLORS, CobrinhaBoard } from '@/components/CobrinhaBoard';
 import { GameModeSelector } from '@/components/GameModePicker';
+import { Joystick } from '@/components/Joystick';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -20,7 +21,6 @@ import {
 import { resolveLocalMode, setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -32,7 +32,7 @@ export default function CobrinhaScreen() {
         const vsBot = mode !== 'versus';
 
         const [game, setGame] = useState(() => createCobrinhaState());
-        // Contagem de largada: sem ela a cobra sai andando antes de o jogador achar as setas.
+        // Contagem de largada: sem ela a cobra sai andando antes de o jogador achar o direcional.
         const [countdown, setCountdown] = useState<number | null>(null);
         const over = game.status === 'over';
         const apples = (game.snakes[0].score + game.snakes[1].score) / COBRINHA_FOOD_SCORE;
@@ -110,7 +110,7 @@ export default function CobrinhaScreen() {
                         return {
                                 label: 'Pronto para começar',
                                 color: COBRINHA_COLORS[0],
-                                hint: 'Toque em Jogar ou já vire a cobra com as setas.',
+                                hint: 'Toque em Jogar ou já arraste o direcional para virar.',
                         };
                 }
                 return {
@@ -121,6 +121,10 @@ export default function CobrinhaScreen() {
         })();
 
         const boardSize = Math.max(0, Math.min(width - 48, height * 0.42, 400));
+        // Direcional de polegar: sozinho pode ser grande, em dois divide a largura.
+        const joystickSize = vsBot
+                ? Math.max(104, Math.min(132, boardSize * 0.4))
+                : Math.max(88, Math.min(112, boardSize * 0.33));
         const outcome = game.winner === 'DRAW' ? 'draw' : vsBot ? (game.winner === 0 ? 'win' : 'loss') : 'win';
         const runLabel = over
                 ? 'Reiniciar'
@@ -178,19 +182,23 @@ export default function CobrinhaScreen() {
                                         )}
                                 </View>
 
-                                <View className="flex-row items-end justify-center gap-6 mt-2">
-                                        <ControlPad
+                                <View className="flex-row items-end justify-center gap-5 mt-2">
+                                        <Joystick
+                                                size={joystickSize}
+                                                testID="joystick-0"
                                                 label={playerName(0)}
                                                 color={COBRINHA_COLORS[0]}
                                                 disabled={over}
-                                                onTurn={(direction) => handleTurn(0, direction)}
+                                                onDirection={(direction) => handleTurn(0, direction)}
                                         />
                                         {!vsBot && (
-                                                <ControlPad
+                                                <Joystick
+                                                        size={joystickSize}
+                                                        testID="joystick-1"
                                                         label={playerName(1)}
                                                         color={COBRINHA_COLORS[1]}
                                                         disabled={over}
-                                                        onTurn={(direction) => handleTurn(1, direction)}
+                                                        onDirection={(direction) => handleTurn(1, direction)}
                                                 />
                                         )}
                                 </View>
@@ -247,48 +255,6 @@ function ScoreBox({ label, value, color }: { label: string; value: number; color
                         </Text>
                         <Text className="text-xl font-black mt-1" style={{ color }}>
                                 {value}
-                        </Text>
-                </View>
-        );
-}
-
-interface ControlPadProps {
-        label: string;
-        color: string;
-        disabled?: boolean;
-        onTurn: (direction: CobrinhaDirection) => void;
-}
-
-/** Setas do jogador: grandes e separadas, porque a partida é jogada no tato. */
-function ControlPad({ label, color, disabled = false, onTurn }: ControlPadProps) {
-        const arrow = (
-                direction: CobrinhaDirection,
-                icon: 'chevron-up' | 'chevron-down' | 'chevron-left' | 'chevron-right'
-        ) => (
-                <Pressable
-                        onPress={() => onTurn(direction)}
-                        disabled={disabled}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${label}: virar para ${direction}`}
-                        className={`w-11 h-11 rounded-xl bg-space-surface border items-center justify-center active:opacity-70 ${
-                                disabled ? 'opacity-40' : ''
-                        }`}
-                        style={{ borderColor: `${color}66` }}
-                >
-                        <MaterialCommunityIcons name={icon} size={22} color={color} />
-                </Pressable>
-        );
-
-        return (
-                <View className="items-center">
-                        <View className="flex-row">{arrow('up', 'chevron-up')}</View>
-                        <View className="flex-row gap-1 mt-1">
-                                {arrow('left', 'chevron-left')}
-                                {arrow('down', 'chevron-down')}
-                                {arrow('right', 'chevron-right')}
-                        </View>
-                        <Text className="text-[10px] font-extrabold mt-1" style={{ color }}>
-                                {label.toUpperCase()}
                         </Text>
                 </View>
         );
