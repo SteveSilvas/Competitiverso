@@ -1,0 +1,54 @@
+import { expect, test } from '@playwright/test';
+import { openHome } from './helpers';
+
+test.describe('Home', () => {
+        test('primeiro acesso pede o apelido e deixa dispensar', async ({ page }) => {
+                await page.goto('/');
+
+                await expect(page.getByText('Como te chamamos?')).toBeVisible();
+
+                await page.getByRole('button', { name: 'Depois' }).click();
+
+                await expect(page.getByText('Como te chamamos?')).toBeHidden();
+                await expect(page.getByText('Competitiverso').first()).toBeVisible();
+        });
+
+        test('lista o catálogo com os cards jogáveis', async ({ page }) => {
+                await openHome(page);
+
+                // O rótulo acessível do botão é `Detalhes de <jogo>`.
+                const details = page.getByRole('button', { name: /^Detalhes de / });
+                await expect(details.first()).toBeVisible();
+                // O catálogo cresce a cada jogo novo: o teste cobra o mínimo, não o número exato.
+                expect(await details.count()).toBeGreaterThanOrEqual(14);
+
+                await expect(page.getByText('Disco Voador')).toBeVisible();
+                await expect(page.getByText('Cobrinha')).toBeVisible();
+        });
+
+        test('o global.css entra no build (grade de cards)', async ({ page }) => {
+                await openHome(page);
+
+                const card = page.locator('.game-card').first();
+                await expect(card).toBeVisible();
+
+                // Sem a regra do global.css o card ocuparia a largura toda; com ela
+                // são quatro colunas no desktop e duas no celular.
+                const box = await card.boundingBox();
+                const viewport = page.viewportSize();
+                if (!box || !viewport) throw new Error('sem caixa do card ou do viewport');
+                expect(box.width).toBeLessThan(viewport.width * 0.6);
+        });
+
+        test('abre os detalhes de um jogo e fecha', async ({ page }) => {
+                await openHome(page);
+
+                await page.getByRole('button', { name: 'Detalhes de Disco Voador' }).click();
+
+                await expect(page.getByText('Regras principais')).toBeVisible();
+                await expect(page.getByText('Links úteis')).toBeVisible();
+
+                await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+                await expect(page.getByText('Regras principais')).toBeHidden();
+        });
+});

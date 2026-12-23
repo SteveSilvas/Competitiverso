@@ -19,9 +19,18 @@ npx expo lint               # lint
 npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
+npm run test:e2e            # build web + testes Playwright (ver "Testes de ponta a ponta")
 ```
 
 Run lint and typecheck before declaring any task done.
+
+## Testes de ponta a ponta (web)
+
+`playwright.config.ts` roda a suíte de `e2e/` contra o build web (`npm run build:web`), servido pelo `e2e/static-server.mjs` — e não contra o dev server: o `dist/` é exatamente o que sai do `expo export`, e o teste não fica esperando bundle a cada página. O servidor estático não tem dependência nova, resolve `dist/<rota>/index.html` e escuta em `127.0.0.1:8099` (`E2E_PORT` troca). O `test:e2e` já encadeia build + Playwright; quem chama `npx playwright test` direto reaproveita o `dist/` que estiver lá.
+
+Os dois projetos do config rodam o mesmo roteiro em viewport de desktop e de celular (Pixel 7), porque o app é mobile-first. Arrasto é `page.mouse` (`dragFrom`/`centerOf` em `e2e/helpers.ts`), não `touchscreen`: o Playwright só expõe toque simples, e as props de responder do RN respondem igual a mouse no web.
+
+O que evita flakiness: clique pelo rótulo acessível real (`Detalhes de <jogo>`, `Ver a Lua`) ou pelo `testID` (`joystick-0`, `ovni-campo`), nunca por texto visível que muda com o layout; `getByText` é case-insensitive, então `Pausado` casa também com o kicker `PAUSADO` — ancore com `/^Pausado$/`. A home abre o pedido de apelido no primeiro acesso e o pano de fundo dele engole os cliques: use `openHome`, que espera o modal e clica em *Depois*. Tela nova com controle próprio ganha `testID` (o RN o publica como `data-testid`).
 
 ## Navigation & Routing
 

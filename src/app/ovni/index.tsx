@@ -143,6 +143,7 @@ export default function OvniScreen() {
                                         onPress={() => handlePress(false)}
                                         accessibilityRole="button"
                                         accessibilityLabel="Campo de jogo. Segure para subir, solte para cair."
+                                        testID="ovni-campo"
                                         className="self-center"
                                 >
                                         <OvniField state={game} width={fieldWidth} height={fieldHeight} />

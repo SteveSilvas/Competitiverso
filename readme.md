@@ -127,6 +127,7 @@ npm run android        # build e execução local no Android
 npm run lint           # ESLint (expo lint)
 npx tsc --noEmit       # checagem de tipos
 npx expo-doctor        # diagnóstico de dependências e config
+npm run test:e2e       # build web + testes de ponta a ponta (Playwright)
 ```
 
 ---
