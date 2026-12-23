@@ -43,6 +43,16 @@ O que evita flakiness: clique pelo rótulo acessível real (`Detalhes de <jogo>`
 
 O CSS do NativeWind é importado por caminho relativo no layout raiz (`import '../global.css'` em `src/app/_layout.tsx`): o arquivo é `src/global.css` e o `metro.config.js` aponta para ele em `withNativeWind(config, { input: "./src/global.css" })` — se um dos dois mudar de lugar, o bundle web sai sem estilo.
 
+## Deploy web (Coolify)
+
+O `Dockerfile` da raiz é o que o Coolify builda (`npx expo export -p web` + Nginx com `nginx.conf`, fallback para `index.html` nas rotas). A automação não depende do webhook do GitHub no painel: `.github/workflows/deploy-coolify.yml` dispara por `workflow_run` do workflow "Testes e2e (web)" e só roda com `conclusion == success` na `main` — ou seja, push só chega em produção depois de typecheck, lint, Jest e Playwright verdes. `workflow_dispatch` (input `force`) refaz o build sem cache pelo painel do GitHub.
+
+Quem faz o trabalho é `scripts/deploy-coolify.mjs` (`npm run deploy:coolify`): `POST /api/v1/deploy?uuid=<app>&force=<bool>&cancel_previous=queued` enfileira o deploy e `GET /api/v1/deployments/<deployment_uuid>` é consultado a cada 5 s (`COOLIFY_POLL_MS`) até `finished`/`failed`/`cancelled`, com timeout de 20 min (`COOLIFY_TIMEOUT_MS`). Falha imprime as últimas 40 linhas do log do build, marca `::error::` e sai com 1. `cancel_previous=queued` evita dois builds na fila em pushes seguidos; o `concurrency` do workflow já serializa execuções.
+
+Secrets (Settings → Secrets and variables → Actions): `COOLIFY_URL` (painel, sem barra no fim), `COOLIFY_APP_UUID` (UUID da aplicação — está na URL dela e no *Deploy Webhook*) e `COOLIFY_TOKEN` (*Keys & Tokens → API tokens*). Opcional `COOLIFY_APP_URL`: depois do deploy o script confere se o app responde 200 e, se não responder em 30 s, só avisa (o container pode subir alguns segundos depois de o deploy fechar). Sem os três secrets obrigatórios o job termina verde com `::warning::` — o deploy é opcional para quem clona o repositório.
+
+Se a aplicação no Coolify estiver com *Auto Deploy* (GitHub App/webhook) ligado, desligue: os dois caminhos juntos buildam duas vezes por push. Para deployar em todo push, sem esperar os testes, troque o `on:` do workflow por `push: branches: [main]`.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.

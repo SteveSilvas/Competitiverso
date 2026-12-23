@@ -174,6 +174,22 @@ docker run --rm -p 8080:80 competitiverso
 
 O `Dockerfile` roda `npx expo export -p web` e serve o resultado com Nginx, com fallback para `index.html` nas rotas do Expo Router.
 
+### Deploy no Coolify
+
+O deploy da versão web é automático: quando os testes e2e da `main` passam, o workflow **Deploy no Coolify** chama a API do Coolify, que builda este `Dockerfile` e troca o container. Push vermelho no CI não chega em produção.
+
+Para ligar no seu painel, cadastre três secrets do repositório (Settings → Secrets and variables → Actions):
+
+| Secret | O que é |
+| --- | --- |
+| `COOLIFY_URL` | endereço do painel, sem barra no fim (`https://coolify.exemplo.com`) |
+| `COOLIFY_APP_UUID` | UUID da aplicação — aparece na URL dela e no *Deploy Webhook* |
+| `COOLIFY_TOKEN` | API token do Coolify (*Keys & Tokens → API tokens*) |
+
+Opcional: `COOLIFY_APP_URL`, o endereço público do app; depois do deploy o workflow confere se ele responde 200.
+
+Se a aplicação estiver com *Auto Deploy* ligado no Coolify, desligue — os dois caminhos juntos buildam duas vezes por push. Para deployar em todo push, sem esperar os testes, troque o `on:` de `.github/workflows/deploy-coolify.yml` por `push: branches: [main]`. O modo manual e os detalhes ficam no [AGENTS.md](AGENTS.md).
+
 ---
 
 ## 📡 Como funciona a sala local (Bluetooth ou Wi-Fi)
