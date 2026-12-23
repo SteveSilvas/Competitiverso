@@ -2,7 +2,7 @@
 
 **Competitiverso** é um app de jogos de tabuleiro e de cartas para celular e navegador. Cada jogo tem as regras em TypeScript puro (as *engines*), separadas da interface, então a mesma partida roda no Android e na web a partir de um único código (o iOS ainda não tem build assinado).
 
-São **quatorze jogos**, todos com partida contra o bot — doze deles também com sala local: Bluetooth (Nearby Connections) ou Wi-Fi (TCP direto). Não há cadastro, login, anúncio ou rastreamento: nada sai do aparelho.
+São **dezesseis jogos** — doze deles também com sala local: Bluetooth (Nearby Connections) ou Wi-Fi (TCP direto). Não há cadastro, login, anúncio ou rastreamento: nada sai do aparelho.
 
 ---
 
@@ -42,20 +42,22 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 | Jogo da Memória | bot ou dois jogadores, 6 a 15 pares | ✅ |
 | Cobrinha | solo (uma cobra, com recorde), bot ou dois jogadores na mesma tela | — |
 | Disco Voador | um jogador: segure a tela para subir e desvie das crateras | — |
+| Blocos | solo: encaixe as peças, limpe linhas e bata o recorde | — |
+| Stop | solo (com recorde) ou 2–4 pessoas no mesmo aparelho, 5 rodadas de 45 s | — |
 
 Cada card da home abre a partida e tem um botão **Ver detalhes** com o resumo das regras e um link externo. As partidas têm placar, aviso de turno e modal de vitória com revanche.
 
-O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de hexágonos: **🤖 Contra o bot**, **🐍 Solo** (uma cobra só, por enquanto apenas na Cobrinha), **👥 Versus** (duas pessoas no mesmo aparelho), **📶 Sala Bluetooth** e **📶 Rede local** (mesmo Wi-Fi, um anfitrião e os convidados entram pelo IP). Na home o seletor e o perfil ficam em dois hexágonos no canto superior direito; o seletor é o da esquerda (ícone do modo e nome curto embaixo) e o perfil é o da direita (iniciais e apelido truncado). A escolha da home vale para qualquer jogo do catálogo — escolhendo sala Bluetooth ou rede local, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby local, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
+O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de hexágonos: **🤖 Contra o bot**, **🐍 Solo** (uma cobra só na Cobrinha, um poço só nos Blocos, uma pessoa no Stop), **👥 Versus** (duas pessoas no mesmo aparelho), **📶 Sala Bluetooth** e **📶 Rede local** (mesmo Wi-Fi, um anfitrião e os convidados entram pelo IP). Na home o seletor e o perfil ficam em dois hexágonos no canto superior direito; o seletor é o da esquerda (ícone do modo e nome curto embaixo) e o perfil é o da direita (iniciais e apelido truncado). A escolha da home vale para qualquer jogo do catálogo — escolhendo sala Bluetooth ou rede local, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby local, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
 
 ---
 
 ## ✨ O que o app faz hoje
 
-* **Quatorze jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
+* **Dezesseis jogos completos**, cada um com motor próprio em `src/engines/<jogo>/<jogo>Engine.ts` — funções puras, sem React, testáveis isoladamente.
 * **Seletor de modo de jogo** (`src/components/GameModePicker.tsx` + `src/constants/gameModes.ts`): o mesmo botão com ícone e texto, e o mesmo modal de hexágonos, na home, no topo de cada partida e no lobby local. Bluetooth e rede local entram pela rota `/<jogo>/online`; os modos locais chegam à tela de partida por `?mode=bot|versus`.
 * **Perfil local** (`src/app/perfil/index.tsx` + `src/components/ProfileButton.tsx`): o apelido da sessão vira as iniciais e o nome curto no topo da home; a tela de perfil edita o mesmo nome usado na sala local, sem conta e sem servidor.
 * **Ranking local e histórico** (`src/app/ranking/index.tsx`): cada partida contra o bot ou pela sala local entra no histórico com jogo, resultado, modo e data. O ranking mostra aproveitamento, vitórias/derrotas/empates por jogo e as últimas partidas; tudo fica no aparelho e pode ser apagado em *Limpar histórico e recordes*. Partidas versus no mesmo aparelho não entram. O modo solo também não entra no histórico: ele guarda o **recorde** (maior pontuação) de cada jogo solo, mostrado no topo do ranking e na própria tela do jogo.
-* **Modo sala local** em doze dos quatorze jogos (a Cobrinha e o Disco Voador são só no mesmo aparelho): um aparelho é anfitrião e os outros convidados (a sala aceita até 4 aparelhos no total, com até quatro jogadores no ludo, no pife, no dominó em dupla e no truco em quartetos), sem pareamento, sem internet e sem servidor. No Bluetooth, a descoberta usa o Nearby Connections; na rede local, o anfitrião abre um servidor TCP e mostra o IP, e os convidados entram com IP + código. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, tranca, cartas e cores, 21, batalha naval e memória) o convidado recebe só a própria mão ou os próprios navios. Quem sai da tela do jogo, ou não volta nos 90 segundos de reconexão, encerra a partida por W.O.; as outras telas mostram o aviso e voltam para a sala.
+* **Modo sala local** em doze dos dezesseis jogos (Cobrinha, Disco Voador, Blocos e Stop são só no mesmo aparelho): um aparelho é anfitrião e os outros convidados (a sala aceita até 4 aparelhos no total, com até quatro jogadores no ludo, no pife, no dominó em dupla e no truco em quartetos), sem pareamento, sem internet e sem servidor. No Bluetooth, a descoberta usa o Nearby Connections; na rede local, o anfitrião abre um servidor TCP e mostra o IP, e os convidados entram com IP + código. O anfitrião é a autoridade — ele valida a jogada e devolve o estado; nos jogos com informação escondida (dominó, truco, pife, tranca, cartas e cores, 21, batalha naval e memória) o convidado recebe só a própria mão ou os próprios navios. Quem sai da tela do jogo, ou não volta nos 90 segundos de reconexão, encerra a partida por W.O.; as outras telas mostram o aviso e voltam para a sala.
 * **Layout responsivo**: grade de 2 colunas no celular, 3 no tablet e 4 no desktop, com tabuleiros que se ajustam à tela.
 * **Tema escuro** com a paleta em `src/theme/colors.js` e classes NativeWind/Tailwind.
 * **Sem coleta de dados**: o estado das partidas vive na memória e é descartado ao sair da tela; o apelido e o histórico local ficam no aparelho. Detalhes na [Política de Privacidade](src/app/privacidade/index.tsx) e nos [Termos de Uso](TERMOS.md).

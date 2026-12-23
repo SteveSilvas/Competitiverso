@@ -215,6 +215,36 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			},
 		],
 	},
+	blocos: {
+		about:
+			'As peças caem do topo do poço e você decide onde encaixá-las. Uma linha inteira some e rende pontos; quanto mais linhas de uma vez, mais vale. A cada dez linhas o jogo acelera, e a partida acaba quando a pilha chega no teto.',
+		rules: [
+			'Use os botões para mover a peça: ← e → deslocam, ⟳ gira e ↓ desce uma casa.',
+			'Cair derruba a peça até o fundo na hora e vale 2 pontos por linha percorrida.',
+			'Descer com ↓ vale 1 ponto por linha.',
+			'Linha cheia sai do poço: 1 linha vale 100, 2 valem 300, 3 valem 500 e 4 valem 800 pontos.',
+			'Os pontos são multiplicados pelo nível: a cada 10 linhas o nível sobe e a queda fica 70 ms mais rápida.',
+			'A sombra quadriculada mostra onde a peça vai cair.',
+			'A partida termina quando a peça nova não cabe no topo; a pontuação vira recorde no aparelho.',
+			'No navegador o teclado joga: setas movem e giram, espaço derruba, P pausa e Enter começa.',
+		],
+		links: [{ label: 'Tetris — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Tetris' }],
+	},
+	stop: {
+		about:
+			'O Stop (adedonha) sorteia uma letra e cinco categorias. Cada jogador preenche uma palavra por categoria antes do tempo acabar e aperta STOP para passar o aparelho. No fim, as respostas são conferidas: quem deu a única resposta leva mais pontos.',
+		rules: [
+			'A letra e as cinco categorias são sorteadas no começo de cada rodada.',
+			'Cada jogador tem 45 segundos para preencher as categorias; o tempo esgotado encerra o turno.',
+			'Quando terminar, aperte STOP e entregue o aparelho para o próximo jogador.',
+			'A resposta precisa começar com a letra da rodada; acento e maiúscula não contam.',
+			'Resposta que só você deu vale 10 pontos; a mesma resposta dada por outra pessoa vale 5.',
+			'Categoria vazia ou fora da letra não pontua.',
+			'A conferência mostra palavra por palavra quanto cada um fez na rodada.',
+			'São 5 rodadas; no modo versus ganha quem somar mais pontos, e no solo a pontuação vira recorde.',
+		],
+		links: [{ label: 'Adedonha — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Adedonha' }],
+	},
 	memoria: {
 		about:
 			'As cartas ficam viradas para baixo e cada jogador abre duas por vez. Achou um par igual, ganha o ponto e joga de novo; errou, as cartas voltam a fechar e a vez passa. Vence quem terminar com mais pares.',

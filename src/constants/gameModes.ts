@@ -95,6 +95,8 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
         memoria: ['bot', 'versus', 'bluetooth', 'lan'],
         cobrinha: ['solo', 'bot', 'versus'],
         ovni: ['bot'],
+        blocos: ['solo'],
+        stop: ['solo', 'versus'],
 };
 
 const ALL_MODES: GameMode[] = ['bot', 'solo', 'versus', 'bluetooth', 'lan'];
