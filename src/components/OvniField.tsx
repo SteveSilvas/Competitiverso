@@ -299,6 +299,7 @@ export function OvniField({ state, width, height }: OvniFieldProps) {
 
 				{/* 3. Sprite do Disco Voador por cima, cobrindo o topo do degradê */}
 				<Image
+					testID="ovni-disco"
 					source={UFO_SPRITE}
 					style={{ width: '100%', height: '100%' }}
 					resizeMode="contain"

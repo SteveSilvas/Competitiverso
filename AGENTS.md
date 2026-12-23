@@ -25,6 +25,12 @@ npm test                    # testes unitários dos motores (Jest)
 
 Run lint and typecheck before declaring any task done.
 
+## Dependências e o lockfile
+
+O projeto usa npm: o CI (`.github/workflows/web-e2e.yml`) e o `Dockerfile` rodam `npm ci`, que **falha na hora** se `package.json` e `package-lock.json` saírem de sincronia (`Missing: <pacote> from lock file`). Então dependência nova entra por `npx expo install <pacote>` (resolve a versão do SDK) e o commit leva `package.json` **e** `package-lock.json` juntos — foi assim que `expo-linear-gradient` quebrou os testes e2e em dezembro.
+
+Não deixe `yarn.lock` nem `pnpm-lock.yaml` no repositório: com um `yarn.lock` na raiz o `npx expo install` troca de gerenciador (`spawn yarnpkg ENOENT` no sandbox) e o lock do npm fica velho sem ninguém notar. Se aparecer um, apague no mesmo commit.
+
 ## Testes unitários (motores)
 
 `npm test` roda o Jest (`preset: "jest-expo/node"`, config no `package.json`) sobre os testes colocados ao lado de cada motor: `src/engines/<jogo>/<motor>.test.ts`. O preset de Node basta porque os motores são funções puras — nada de renderizar componente aqui. São 18 arquivos cobrindo os motores solo e os de sala/duelo (`dominoMultiEngine`, `pifeMultiEngine`, `trucoMultiEngine`, `vinteUmDuelEngine`); o alvo é a regra, não a tela.

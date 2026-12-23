@@ -9,26 +9,29 @@ async function saucerTop(page: import('@playwright/test').Page) {
 }
 
 test.describe('Disco Voador', () => {
-        test('o disco cai sozinho quando ninguém segura', async ({ page }) => {
+        test('começa na fase 1 e cai sozinho quando ninguém segura', async ({ page }) => {
                 await page.goto('/ovni');
 
                 await expect(page.getByText('Pronto para decolar')).toBeVisible();
+                await expect(page.getByText(/^FASE 1$/)).toBeVisible();
                 await page.getByRole('button', { name: 'Decolar' }).click();
 
                 await expect(page.getByText('O disco caiu').first()).toBeVisible({ timeout: 20_000 });
-                await expect(page.getByRole('button', { name: 'Jogar Novamente' })).toBeVisible();
+                await expect(page.getByRole('button', { name: /Tentar de Novo/ })).toBeVisible();
         });
 
-        test('fechar o resultado mantém a Lua na tela', async ({ page }) => {
+        test('o resultado oferece recomeçar e o campo volta ao repouso', async ({ page }) => {
                 await page.goto('/ovni');
                 await page.getByRole('button', { name: 'Decolar' }).click();
-                await expect(page.getByRole('button', { name: 'Ver a Lua' })).toBeVisible({ timeout: 20_000 });
 
-                await page.getByRole('button', { name: 'Ver a Lua' }).click();
-
-                await expect(page.getByRole('button', { name: 'Jogar Novamente' })).toBeHidden();
-                // A faixa de status continua contando o fim da partida.
+                const again = page.getByRole('button', { name: /Tentar de Novo/ });
+                await expect(again).toBeVisible({ timeout: 20_000 });
                 await expect(page.getByText('FIM DE PARTIDA')).toBeVisible();
+
+                await again.click();
+
+                await expect(again).toBeHidden();
+                await expect(page.getByText('Pronto para decolar')).toBeVisible();
         });
 
         test('segurar a tela sobe o disco e soltar o derruba', async ({ page }) => {

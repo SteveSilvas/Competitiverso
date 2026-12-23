@@ -1,10 +1,12 @@
 import {
         OVNI_HALF_H,
+        OVNI_PHASES,
         OVNI_POINTS_PER_GATE,
         OVNI_X,
         OvniState,
         createOvniState,
         currentPhase,
+        nextOvniPhase,
         setOvniThrust,
         startOvni,
         stepOvni,
@@ -52,7 +54,31 @@ describe('ovniEngine', () => {
         describe('currentPhase', () => {
                 it('devolve a fase atual e cai para a primeira se o índice estourar', () => {
                         expect(currentPhase(createOvniState()).name).toBe('Crateras');
-                        expect(currentPhase({ ...createOvniState(), phaseIndex: 9 }).id).toBe(1);
+                        expect(currentPhase({ ...createOvniState(), phaseIndex: 99 }).id).toBe(1);
+                });
+
+                it('tem dez fases, cada uma mais rápida que a anterior', () => {
+                        expect(OVNI_PHASES).toHaveLength(10);
+                        expect(currentPhase(createOvniState(9)).name).toBe('Núcleo Cósmico');
+
+                        const speeds = OVNI_PHASES.map((phase) => phase.speed);
+                        expect(speeds).toEqual([...speeds].sort((a, b) => a - b));
+                });
+        });
+
+        describe('nextOvniPhase', () => {
+                it('avança mantendo os pontos e recomeça a contagem de crateras', () => {
+                        const next = nextOvniPhase({ ...flying(), phaseIndex: 0, score: 70, passed: 7 });
+
+                        expect(next.phaseIndex).toBe(1);
+                        expect(next.status).toBe('idle');
+                        expect(next.score).toBe(70);
+                        expect(next.passed).toBe(0);
+                        expect(next.lastAction).toContain('Planeta Vermelho');
+                });
+
+                it('volta para a primeira fase depois da última', () => {
+                        expect(nextOvniPhase(createOvniState(9)).phaseIndex).toBe(0);
                 });
         });
 

@@ -15,7 +15,7 @@ import {
 } from '@/engines/ovni/ovniEngine';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GestureResponderEvent, Modal, Platform, Pressable, Text, View } from 'react-native';
 
 /** Quadro do jogo: 30 por segundo já é liso e gasta menos que o rAF no celular. */
@@ -25,7 +25,7 @@ const MIN_THRUST_MS = 240;
 
 export default function OvniScreen() {
         const { width, height } = useViewportSize();
-        const [game, setGame] = useState<OvniState>(() => createOvniState(7));
+        const [game, setGame] = useState<OvniState>(() => createOvniState());
 
         const phase = currentPhase(game);
         const over = game.status === 'over';
@@ -48,84 +48,88 @@ export default function OvniScreen() {
         const thrustUntil = useRef(0);
         const pressing = useRef(false);
 
-        function clearRelease() {
+        const clearRelease = useCallback(() => {
                 if (releaseTimer.current) {
                         clearTimeout(releaseTimer.current);
                         releaseTimer.current = null;
                 }
-        }
-
-        	// Controles por teclado na versão Web (Barra de Espaço ou Seta para cima)
-	useEffect(() => {
-		if (Platform.OS !== 'web') return;
-
-		function isThrustKey(event: KeyboardEvent) {
-			return event.code === 'Space' || event.key === ' ' || event.key === 'ArrowUp';
-		}
-
-		function handleKeyDown(event: KeyboardEvent) {
-			if (!isThrustKey(event)) return;
-			event.preventDefault(); // Evita rolar a página ou acionar botões focados
-			if (event.repeat) return; // Ignora disparo contínuo do sistema operacional ao segurar
-			pressStart();
-		}
-
-		function handleKeyUp(event: KeyboardEvent) {
-			if (!isThrustKey(event)) return;
-			event.preventDefault();
-			pressEnd();
-		}
-
-		// Desliga o motor se o usuário trocar de aba ou clicar fora enquanto segura a tecla
-		function handleBlur() {
-			pressEnd();
-		}
-
-		window.addEventListener('keydown', handleKeyDown);
-		window.addEventListener('keyup', handleKeyUp);
-		window.addEventListener('blur', handleBlur);
-
-		return () => {
-			window.removeEventListener('keydown', handleKeyDown);
-			window.removeEventListener('keyup', handleKeyUp);
-			window.removeEventListener('blur', handleBlur);
-		};
-	}, [over]);
+        }, []);
 
         /**
          * Qualquer toque na tela sobe — o campo, o placar, a dica, onde for. O
          * toque e o responder do campo chegam juntos, então `pressing` segura a
          * repetição e o motor liga uma vez só.
          */
-        function pressStart() {
+        const pressStart = useCallback(() => {
                 clearRelease();
                 thrustUntil.current = Date.now() + MIN_THRUST_MS;
                 if (pressing.current) return;
                 pressing.current = true;
                 setGame((state) => setOvniThrust(state, true));
-        }
+        }, [clearRelease]);
 
         /** Só desliga quando o último dedo sai: soltar um dedo não derruba o disco. */
-        function pressEnd(event?: GestureResponderEvent) {
-                if ((event?.nativeEvent.touches?.length ?? 0) > 0) return;
-                if (!pressing.current) return;
-                pressing.current = false;
-                clearRelease();
-                const remaining = Math.max(0, thrustUntil.current - Date.now());
-                releaseTimer.current = setTimeout(() => {
-                        releaseTimer.current = null;
-                        setGame((state) => setOvniThrust(state, false));
-                }, remaining);
-        }
+        const pressEnd = useCallback(
+                (event?: GestureResponderEvent) => {
+                        if ((event?.nativeEvent.touches?.length ?? 0) > 0) return;
+                        if (!pressing.current) return;
+                        pressing.current = false;
+                        clearRelease();
+                        const remaining = Math.max(0, thrustUntil.current - Date.now());
+                        releaseTimer.current = setTimeout(() => {
+                                releaseTimer.current = null;
+                                setGame((state) => setOvniThrust(state, false));
+                        }, remaining);
+                },
+                [clearRelease]
+        );
 
-        useEffect(() => clearRelease, []);
-
-        function restart() {
+        const restart = useCallback(() => {
                 clearRelease();
                 pressing.current = false;
                 thrustUntil.current = 0;
                 setGame(createOvniState());
-        }
+        }, [clearRelease]);
+
+        // Controles por teclado na versão Web (Barra de Espaço ou Seta para cima)
+        useEffect(() => {
+                if (Platform.OS !== 'web') return;
+
+                function isThrustKey(event: KeyboardEvent) {
+                        return event.code === 'Space' || event.key === ' ' || event.key === 'ArrowUp';
+                }
+
+                function handleKeyDown(event: KeyboardEvent) {
+                        if (!isThrustKey(event)) return;
+                        event.preventDefault(); // Evita rolar a página ou acionar botões focados
+                        if (event.repeat) return; // Ignora disparo contínuo do sistema operacional ao segurar
+                        pressStart();
+                }
+
+                function handleKeyUp(event: KeyboardEvent) {
+                        if (!isThrustKey(event)) return;
+                        event.preventDefault();
+                        pressEnd();
+                }
+
+                // Desliga o motor se o usuário trocar de aba ou clicar fora enquanto segura a tecla
+                function handleBlur() {
+                        pressEnd();
+                }
+
+                window.addEventListener('keydown', handleKeyDown);
+                window.addEventListener('keyup', handleKeyUp);
+                window.addEventListener('blur', handleBlur);
+
+                return () => {
+                        window.removeEventListener('keydown', handleKeyDown);
+                        window.removeEventListener('keyup', handleKeyUp);
+                        window.removeEventListener('blur', handleBlur);
+                };
+        }, [pressStart, pressEnd]);
+
+        useEffect(() => clearRelease, [clearRelease]);
+
 
         const banner = (() => {
                 if (over) {
@@ -159,14 +163,14 @@ export default function OvniScreen() {
         const fieldWidth = Math.max(240, Math.min(width - 40, 420));
         const fieldHeight = Math.max(260, Math.min(height - 330, fieldWidth * 1.55));
         const primaryLabel = over
-	? cleared
-		? 'Próxima fase'
-		: 'Jogar de novo'
-	: game.status === 'running'
-		? 'Pausar'
-		: game.status === 'paused'
-			? 'Continuar'
-			: 'Decolar';
+        ? cleared
+                ? 'Próxima fase'
+                : 'Jogar de novo'
+        : game.status === 'running'
+                ? 'Pausar'
+                : game.status === 'paused'
+                        ? 'Continuar'
+                        : 'Decolar';
 
         return (
                 <ScreenContainer className="flex-1 bg-space-bg items-center">
