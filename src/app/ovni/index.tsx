@@ -3,11 +3,12 @@ import { GameModeSelector } from '@/components/GameModePicker';
 import { OvniField } from '@/components/OvniField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
-import { VictoryModal } from '@/components/VictoryModal';
 import {
+        OVNI_PHASES,
         OvniState,
         createOvniState,
         currentPhase,
+        nextOvniPhase,
         setOvniThrust,
         stepOvni,
         toggleOvniPause,
@@ -15,7 +16,7 @@ import {
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
 import { useEffect, useRef, useState } from 'react';
-import { GestureResponderEvent, Pressable, Text, View } from 'react-native';
+import { GestureResponderEvent, Modal, Platform, Pressable, Text, View } from 'react-native';
 
 /** Quadro do jogo: 30 por segundo já é liso e gasta menos que o rAF no celular. */
 const FRAME_MS = 33;
@@ -24,7 +25,7 @@ const MIN_THRUST_MS = 240;
 
 export default function OvniScreen() {
         const { width, height } = useViewportSize();
-        const [game, setGame] = useState<OvniState>(() => createOvniState());
+        const [game, setGame] = useState<OvniState>(() => createOvniState(7));
 
         const phase = currentPhase(game);
         const over = game.status === 'over';
@@ -53,6 +54,43 @@ export default function OvniScreen() {
                         releaseTimer.current = null;
                 }
         }
+
+        	// Controles por teclado na versão Web (Barra de Espaço ou Seta para cima)
+	useEffect(() => {
+		if (Platform.OS !== 'web') return;
+
+		function isThrustKey(event: KeyboardEvent) {
+			return event.code === 'Space' || event.key === ' ' || event.key === 'ArrowUp';
+		}
+
+		function handleKeyDown(event: KeyboardEvent) {
+			if (!isThrustKey(event)) return;
+			event.preventDefault(); // Evita rolar a página ou acionar botões focados
+			if (event.repeat) return; // Ignora disparo contínuo do sistema operacional ao segurar
+			pressStart();
+		}
+
+		function handleKeyUp(event: KeyboardEvent) {
+			if (!isThrustKey(event)) return;
+			event.preventDefault();
+			pressEnd();
+		}
+
+		// Desliga o motor se o usuário trocar de aba ou clicar fora enquanto segura a tecla
+		function handleBlur() {
+			pressEnd();
+		}
+
+		window.addEventListener('keydown', handleKeyDown);
+		window.addEventListener('keyup', handleKeyUp);
+		window.addEventListener('blur', handleBlur);
+
+		return () => {
+			window.removeEventListener('keydown', handleKeyDown);
+			window.removeEventListener('keyup', handleKeyUp);
+			window.removeEventListener('blur', handleBlur);
+		};
+	}, [over]);
 
         /**
          * Qualquer toque na tela sobe — o campo, o placar, a dica, onde for. O
@@ -121,12 +159,14 @@ export default function OvniScreen() {
         const fieldWidth = Math.max(240, Math.min(width - 40, 420));
         const fieldHeight = Math.max(260, Math.min(height - 330, fieldWidth * 1.55));
         const primaryLabel = over
-                ? 'Jogar de novo'
-                : game.status === 'running'
-                        ? 'Pausar'
-                        : game.status === 'paused'
-                                ? 'Continuar'
-                                : 'Decolar';
+	? cleared
+		? 'Próxima fase'
+		: 'Jogar de novo'
+	: game.status === 'running'
+		? 'Pausar'
+		: game.status === 'paused'
+			? 'Continuar'
+			: 'Decolar';
 
         return (
                 <ScreenContainer className="flex-1 bg-space-bg items-center">
@@ -205,8 +245,17 @@ export default function OvniScreen() {
                                 </Text>
 
                                 <View className="flex-row gap-3 mt-3">
-                                        <Pressable
-                                                onPress={() => setGame((state) => toggleOvniPause(state))}
+                                       <Pressable
+                                                onPress={() => {
+                                                        if (over && cleared) {
+                                                                clearRelease();
+                                                                pressing.current = false;
+                                                                thrustUntil.current = 0;
+                                                                setGame((state) => nextOvniPhase(state));
+                                                                return;
+                                                        }
+                                                        setGame((state) => toggleOvniPause(state));
+                                                }}
                                                 accessibilityRole="button"
                                                 className="flex-1 bg-pastel-mint py-4 rounded-2xl items-center active:opacity-85"
                                         >
@@ -221,16 +270,83 @@ export default function OvniScreen() {
                                         </Pressable>
                                 </View>
 
-                                <VictoryModal
-                                        visible={over}
-                                        outcome={cleared ? 'win' : 'loss'}
-                                        accentColor={cleared ? colors.win : colors.loss}
-                                        title={cleared ? `Fase ${phase.id} concluída!` : 'O disco caiu'}
-                                        subtitle={`${game.score} pontos · ${game.passed} de ${phase.goal} crateras`}
-                                        detail={game.lastAction}
-                                        dismissLabel="Ver a Lua"
-                                        onPrimary={restart}
-                                />
+                                <Modal visible={over} transparent animationType="fade" statusBarTranslucent>
+                                        <View className="flex-1 bg-black/80 items-center justify-center px-6">
+                                                <View className="w-full max-w-sm bg-space-surface border border-space-border rounded-3xl p-6 items-center shadow-2xl">
+                                                        {/* Ícone / Selo de status */}
+                                                        <View
+                                                                className="w-16 h-16 rounded-full items-center justify-center mb-4 border-2"
+                                                                style={{
+                                                                        backgroundColor: cleared ? 'rgba(52, 211, 153, 0.15)' : 'rgba(251, 113, 133, 0.15)',
+                                                                        borderColor: cleared ? colors.pastelMint : colors.pastelRose,
+                                                                }}
+                                                        >
+                                                                <Text className="text-3xl">{cleared ? '🛸' : '💥'}</Text>
+                                                        </View>
+
+                                                        {/* Título principal */}
+                                                        <Text className="text-slate-100 text-2xl font-black text-center">
+                                                                {cleared ? `Fase ${phase.id} concluída!` : 'O disco caiu'}
+                                                        </Text>
+
+                                                        {/* Subtítulo com métricas */}
+                                                        <Text className="text-slate-400 text-sm font-bold text-center mt-1">
+                                                                {game.score} pontos · {game.passed} de {phase.goal} crateras
+                                                        </Text>
+
+                                                        {/* Detalhe / Mensagem */}
+                                                        <View className="w-full bg-space-deep/70 border border-space-border rounded-2xl px-4 py-3 mt-4">
+                                                                <Text className="text-slate-300 text-xs font-semibold text-center">
+                                                                        {cleared
+                                                                                ? `Próximo destino: ${OVNI_PHASES[(game.phaseIndex + 1) % OVNI_PHASES.length].name}`
+                                                                                : game.lastAction}
+                                                                </Text>
+                                                        </View>
+
+                                                        {/* BOTÃO PRINCIPAL EM DESTAQUE (Próxima Fase ou Tentar Novamente) */}
+                                                        <Pressable
+                                                                onPress={() => {
+                                                                        clearRelease();
+                                                                        pressing.current = false;
+                                                                        thrustUntil.current = 0;
+                                                                        setGame((state) => (cleared ? nextOvniPhase(state) : createOvniState(state.phaseIndex)));
+                                                                }}
+                                                                accessibilityRole="button"
+                                                                style={{
+                                                                        backgroundColor: cleared ? colors.pastelMint : colors.pastelRose,
+                                                                        shadowColor: cleared ? colors.pastelMint : colors.pastelRose,
+                                                                        shadowOffset: { width: 0, height: 6 },
+                                                                        shadowOpacity: 0.45,
+                                                                        shadowRadius: 12,
+                                                                        elevation: 8,
+                                                                }}
+                                                                className="w-full py-4 rounded-2xl items-center justify-center mt-6 active:opacity-85"
+                                                        >
+                                                                <Text className="text-space-deep font-black text-lg tracking-wide uppercase">
+                                                                        {cleared ? 'Próxima Fase  ➔' : 'Tentar de Novo  ↻'}
+                                                                </Text>
+                                                        </Pressable>
+
+                                                        {/* Ação secundária discreta (Repetir a mesma fase após vencer) */}
+                                                        {cleared && (
+                                                                <Pressable
+                                                                        onPress={() => {
+                                                                                clearRelease();
+                                                                                pressing.current = false;
+                                                                                thrustUntil.current = 0;
+                                                                                setGame((state) => createOvniState(state.phaseIndex));
+                                                                        }}
+                                                                        accessibilityRole="button"
+                                                                        className="mt-4 py-2 px-4 active:opacity-70"
+                                                                >
+                                                                        <Text className="text-slate-400 text-xs font-extrabold underline">
+                                                                                Jogar Fase {phase.id} novamente
+                                                                        </Text>
+                                                                </Pressable>
+                                                        )}
+                                                </View>
+                                        </View>
+                                </Modal>
                         </View>
                 </ScreenContainer>
         );

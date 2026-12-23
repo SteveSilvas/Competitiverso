@@ -1,231 +1,420 @@
-import { OVNI_X, OvniState, currentPhase } from '@/engines/ovni/ovniEngine';
-import { colors } from '@/theme/colors';
-import { Image } from 'expo-image';
-import { Platform, StyleProp, Text, View, ViewStyle } from 'react-native';
+import {
+	OVNI_HALF_W,
+	OVNI_X,
+	OvniState,
+} from '@/engines/ovni/ovniEngine';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image, StyleSheet, View } from 'react-native';
 
-/**
- * Fundo de cada fase. A arte da fase 1 é a Lua vista de perto: crateras no chão
- * e a Terra ao fundo. Fases novas entram aqui na mesma ordem de `OVNI_PHASES`.
- */
-const PHASE_ART = [require('../../assets/images/fases/lua-1.png')];
-const SAUCER_ART = require('../../assets/images/ovni/disco.png');
-
-/**
- * `userSelect` é do CSS do navegador: o tipo do `ViewStyle` do RN não conhece a
- * propriedade, então ela entra por cast e só no web.
- */
-const NO_SELECT = (Platform.OS === 'web' ? { userSelect: 'none' } : {}) as unknown as ViewStyle;
-
-const ROCK = '#46433C';
-const ROCK_EDGE = '#6E6A5D';
-const ROCK_DEEP = '#26241F';
-
-interface Props {
-        state: OvniState;
-        /** Largura do campo em pixels. */
-        width: number;
-        /** Altura do campo em pixels. */
-        height: number;
+interface OvniFieldProps {
+	state: OvniState;
+	width: number;
+	height: number;
 }
 
-/** Campo de jogo: Lua ao fundo, crateras vindo da direita e o disco no meio. */
-export function OvniField({ state, width, height }: Props) {
-        const phase = currentPhase(state);
-        const art = PHASE_ART[state.phaseIndex] ?? PHASE_ART[0];
+const UFO_SPRITE = require('../../assets/images/ovni/disco.png');
 
-        // Faixa onde o disco voa: o resto é céu em cima e solo lunar embaixo.
-        const bandTop = height * 0.04;
-        const bandHeight = height * 0.7;
-        const toY = (value: number) => bandTop + value * bandHeight;
+const PHASE_THEMES = [
+	{
+		// Fase 1: Crateras (Lua)
+		sky: require('../../assets/images/fases/ovni/ceu-1.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-1.png'),
+		ground: require('../../assets/images/fases/ovni/solo-1.png'),
+		rockBg: '#334155', // Ardósia lunar
+		rockCap: '#475569',
+		rockGlow: '#38bdf8', // Azul-celeste
+	},
+	{
+		// Fase 2: Planeta Vermelho
+		sky: require('../../assets/images/fases/ovni/ceu-2.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-2.png'),
+		ground: require('../../assets/images/fases/ovni/solo-2.png'),
+		rockBg: '#7c2d12', // Terracota marciana
+		rockCap: '#9a3412',
+		rockGlow: '#fb923c', // Laranja âmbar
+	},
+	{
+		// Fase 3: Lua do Futuro
+		sky: require('../../assets/images/fases/ovni/ceu-3.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-3.png'),
+		ground: require('../../assets/images/fases/ovni/solo-3.png'),
+		rockBg: '#1e1b4b', // Índigo metálico
+		rockCap: '#312e81',
+		rockGlow: '#22d3ee', // Ciano neon
+	},
+	{
+		// Fase 4: Espaço em Chamas
+		sky: require('../../assets/images/fases/ovni/ceu-4.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-4.png'),
+		ground: require('../../assets/images/fases/ovni/solo-4.png'),
+		rockBg: '#7f1d1d', // Rocha vulcânica
+		rockCap: '#991b1b',
+		rockGlow: '#facc15', // Amarelo incandescente
+	},
+	{
+		// Fase 5: Mundo de Gelo
+		sky: require('../../assets/images/fases/ovni/ceu-5.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-5.png'),
+		ground: require('../../assets/images/fases/ovni/solo-5.png'),
+		rockBg: '#164e63', // Gelo profundo
+		rockCap: '#155e75',
+		rockGlow: '#a5f3fc', // Cristal glacial
+	},
+	{
+		// Fase 6: Cinturão de Asteroides
+		sky: require('../../assets/images/fases/ovni/ceu-6.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-6.png'),
+		ground: require('../../assets/images/fases/ovni/solo-6.png'),
+		rockBg: '#44403c', // Pedra espacial
+		rockCap: '#57534e',
+		rockGlow: '#fbbf24', // Ouro meteórico
+	},
+	{
+		// Fase 7: Nebulosa Tóxica
+		sky: require('../../assets/images/fases/ovni/ceu-7.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-7.png'),
+		ground: require('../../assets/images/fases/ovni/solo-7.png'),
+		rockBg: '#14532d', // Basalto ácido
+		rockCap: '#166534',
+		rockGlow: '#4ade80', // Verde radioativo
+	},
+	{
+		// Fase 8: Cidade Orbital
+		sky: require('../../assets/images/fases/ovni/ceu-8.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-8.png'),
+		ground: require('../../assets/images/fases/ovni/solo-8.png'),
+		rockBg: '#3730a3', // Aço futurista
+		rockCap: '#4338ca',
+		rockGlow: '#f472b6', // Rosa cyberpunk
+	},
+	{
+		// Fase 9: Buraco Negro
+		sky: require('../../assets/images/fases/ovni/ceu-9.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-9.png'),
+		ground: require('../../assets/images/fases/ovni/solo-9.png'),
+		rockBg: '#3b0764', // Obsidiana cósmica
+		rockCap: '#581c87',
+		rockGlow: '#c084fc', // Ultravioleta
+	},
+	{
+		// Fase 10: Núcleo Cósmico
+		sky: require('../../assets/images/fases/ovni/ceu-10.png'),
+		mountains: require('../../assets/images/fases/ovni/montanhas-10.png'),
+		ground: require('../../assets/images/fases/ovni/solo-10.png'),
+		rockBg: '#831843', // Plasma estelar
+		rockCap: '#9d174d',
+		rockGlow: '#ffffff', // Branco estelar
+	},
+];
 
-        const saucerWidth = Math.max(40, width * 0.18);
-        const saucerHeight = saucerWidth * (200 / 360);
-        const tilt = Math.max(-16, Math.min(16, state.vy * 34));
-        const thrusting = state.thrust && state.status === 'running';
 
-        return (
-                <View
-                        testID="ovni-field"
-                        style={[{ width, height }, NO_SELECT]}
-                        className="bg-space-deep border border-space-border rounded-3xl overflow-hidden"
-                >
-                        {/* As artes não recebem toque: no navegador o arrasto virava
-                            seleção de imagem e abria o menu dela. */}
-                        <Image
-                                source={art}
-                                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-                                contentFit="cover"
-                                transition={0}
-                                pointerEvents="none"
-                                draggable={false}
-                        />
+export function OvniField({ state, width, height }: OvniFieldProps) {
+	const theme = PHASE_THEMES[state.phaseIndex] ?? PHASE_THEMES[0];
+	const tileWidth = width * 2;
 
-                        {state.obstacles.map((obstacle) => {
-                                const left = (obstacle.x - obstacle.width / 2) * width;
-                                const pillarWidth = obstacle.width * width;
-                                const gapTop = Math.max(0, toY(obstacle.gapCenter - obstacle.gapSize / 2));
-                                const gapBottom = Math.min(height, toY(obstacle.gapCenter + obstacle.gapSize / 2));
+	// Velocidades do parallax
+	const mountainOffset = -((state.distance * width * 0.3) % tileWidth);
+	const groundOffset = -((state.distance * width) % tileWidth);
 
-                                return (
-                                        <View
-                                                key={obstacle.id}
-                                                style={{ position: 'absolute', left, top: 0, width: pillarWidth, height }}
-                                                pointerEvents="none"
-                                        >
-                                                <Pillar
-                                                        width={pillarWidth}
-                                                        cap="bottom"
-                                                        style={{
-                                                                left: 0,
-                                                                top: 0,
-                                                                width: pillarWidth,
-                                                                height: gapTop,
-                                                                borderBottomLeftRadius: 12,
-                                                                borderBottomRightRadius: 12,
-                                                        }}
-                                                />
-                                                <Pillar
-                                                        width={pillarWidth}
-                                                        cap="top"
-                                                        style={{
-                                                                left: 0,
-                                                                top: gapBottom,
-                                                                width: pillarWidth,
-                                                                height: Math.max(0, height - gapBottom),
-                                                                borderTopLeftRadius: 12,
-                                                                borderTopRightRadius: 12,
-                                                        }}
-                                                />
-                                        </View>
-                                );
-                        })}
+	// Posição e inclinação do disco
+	const ufoWidth = width * (OVNI_HALF_W * 2) * 1.45;
+	const ufoHeight = ufoWidth * (200 / 350);
+	const ufoLeft = width * OVNI_X - ufoWidth / 2;
+	const ufoTop = height * state.y - ufoHeight / 2;
+	const tiltDeg = Math.max(-14, Math.min(14, state.vy * 18));
 
-                        {thrusting ? (
-                                <View
-                                        style={{
-                                                position: 'absolute',
-                                                left: OVNI_X * width - saucerWidth * 0.16,
-                                                top: toY(state.y) + saucerHeight * 0.34,
-                                                width: saucerWidth * 0.32,
-                                                height: saucerHeight * 0.5,
-                                                borderRadius: 999,
-                                                backgroundColor: colors.pastelMint,
-                                                opacity: 0.3,
-                                        }}
-                                />
-                        ) : null}
+	return (
+		<View style={[styles.container, { width, height }]}>
+			{/* CAMADA 1: Céu */}
+			<Image
+				source={theme.sky}
+				style={{ width, height, position: 'absolute', top: 0, left: 0 }}
+				resizeMode="cover"
+			/>
 
-                        <Image
-                                testID="ovni-disco"
-                                source={SAUCER_ART}
-                                style={{
-                                        position: 'absolute',
-                                        width: saucerWidth,
-                                        height: saucerHeight,
-                                        left: OVNI_X * width - saucerWidth / 2,
-                                        top: toY(state.y) - saucerHeight / 2,
-                                        transform: [{ rotate: `${tilt}deg` }],
-                                }}
-                                contentFit="contain"
-                                transition={0}
-                                pointerEvents="none"
-                                draggable={false}
-                        />
+			{/* CAMADA 2: Montanhas (encaixadas atrás do solo) */}
+			<View
+				style={[
+					styles.parallaxRow,
+					{
+						bottom: height * 0.08,
+						height: height * 0.24,
+						width: tileWidth * 2,
+						transform: [{ translateX: mountainOffset }],
+					},
+				]}
+			>
+				<Image source={theme.mountains} style={{ width: tileWidth, height: '100%' }} resizeMode="stretch" />
+				<Image source={theme.mountains} style={{ width: tileWidth, height: '100%' }} resizeMode="stretch" />
+			</View>
 
-                        <View className="absolute left-0 right-0 top-0 px-3 py-2 flex-row items-center justify-between">
-                                <View className="bg-space-deep/70 rounded-lg px-2 py-1">
-                                        <Text className="text-slate-300 text-[9px] font-black tracking-widest">
-                                                FASE {phase.id} · {phase.name.toUpperCase()}
-                                        </Text>
-                                </View>
-                                <View className="bg-space-deep/70 rounded-lg px-2 py-1">
-                                        <Text className="text-slate-300 text-[9px] font-black tracking-widest">
-                                                {state.passed}/{phase.goal}
-                                        </Text>
-                                </View>
-                        </View>
-                </View>
-        );
+			{/* CAMADA 3: Solo */}
+			<View
+				style={[
+					styles.parallaxRow,
+					{
+						bottom: 0,
+						height: height * 0.17,
+						width: tileWidth * 2,
+						transform: [{ translateX: groundOffset }],
+					},
+				]}
+			>
+				<Image source={theme.ground} style={{ width: tileWidth, height: '100%' }} resizeMode="stretch" />
+				<Image source={theme.ground} style={{ width: tileWidth, height: '100%' }} resizeMode="stretch" />
+			</View>
+
+			{/* OBSTÁCULOS */}
+			{state.obstacles.map((obs) => {
+				const obsW = obs.width * width;
+				const obsLeft = obs.x * width - obsW / 2;
+				const topH = Math.max(0, (obs.gapCenter - obs.gapSize / 2) * height);
+				const bottomTop = (obs.gapCenter + obs.gapSize / 2) * height;
+				const bottomH = Math.max(0, height - bottomTop);
+
+				return (
+					<View key={obs.id} style={StyleSheet.absoluteFill} pointerEvents="none">
+						{topH > 0 && (
+							<View
+								style={[
+									styles.rockColumn,
+									{ left: obsLeft, top: 0, width: obsW, height: topH, backgroundColor: theme.rockBg },
+								]}
+							>
+								<View style={styles.rockShadowLeft} />
+								<View style={styles.rockHighlightRight} />
+								{topH > 50 && <View style={[styles.rockCrater, { top: topH * 0.35, left: '22%' }]} />}
+								{topH > 90 && <View style={[styles.rockCraterSmall, { top: topH * 0.65, right: '25%' }]} />}
+								<View
+									style={[
+										styles.rockCap,
+										styles.rockCapTop,
+										{ backgroundColor: theme.rockCap, borderBottomColor: theme.rockGlow },
+									]}
+								/>
+							</View>
+						)}
+
+						{bottomH > 0 && (
+							<View
+								style={[
+									styles.rockColumn,
+									{ left: obsLeft, top: bottomTop, width: obsW, height: bottomH, backgroundColor: theme.rockBg },
+								]}
+							>
+								<View style={styles.rockShadowLeft} />
+								<View style={styles.rockHighlightRight} />
+								{bottomH > 50 && <View style={[styles.rockCrater, { bottom: bottomH * 0.35, right: '22%' }]} />}
+								{bottomH > 90 && <View style={[styles.rockCraterSmall, { bottom: bottomH * 0.65, left: '25%' }]} />}
+								<View
+									style={[
+										styles.rockCap,
+										styles.rockCapBottom,
+										{ backgroundColor: theme.rockCap, borderTopColor: theme.rockGlow },
+									]}
+								/>
+							</View>
+						)}
+					</View>
+				);
+			})}
+
+			{/* NAVE + LUZ DE PROPULSÃO SUAVE */}
+			<View
+				pointerEvents="none"
+				style={{
+					position: 'absolute',
+					left: ufoLeft,
+					top: ufoTop,
+					width: ufoWidth,
+					height: ufoHeight,
+					transform: [{ rotate: `${tiltDeg}deg` }],
+				}}
+			>
+				{/* 1. Brilho difuso vazando por baixo da borda (sem contorno duro) */}
+				<View
+					style={{
+						position: 'absolute',
+						top: ufoHeight * 0.56,
+						left: ufoWidth * 0.16,
+						width: ufoWidth * 0.68,
+						height: ufoHeight * 0.22,
+						borderRadius: 999,
+						backgroundColor: state.thrust ? '#38bdf8' : '#0284c7',
+						opacity: state.thrust ? 0.55 : 0.15,
+						shadowColor: '#38bdf8',
+						shadowOffset: { width: 0, height: 4 },
+						shadowOpacity: state.thrust ? 1 : 0.4,
+						shadowRadius: state.thrust ? 16 : 6,
+					}}
+				/>
+
+				{/* 2. Chamas azuis de fogão se esvaecendo (apenas ao segurar) */}
+				{state.thrust && (
+					<>
+						{/* Pluma externa azul-celeste dissolvendo para transparente */}
+						<LinearGradient
+							colors={[
+								'rgba(186, 230, 253, 0.85)', // Azul-gelo bem claro na saída
+								'rgba(56, 189, 248, 0.45)',  // Azul vibrante no meio
+								'rgba(2, 132, 199, 0.12)',   // Azul profundo enfraquecendo
+								'rgba(2, 132, 199, 0)',      // Totalmente transparente na ponta
+							]}
+							locations={[0, 0.3, 0.65, 1]}
+							start={{ x: 0.5, y: 0 }}
+							end={{ x: 0.5, y: 1 }}
+							style={{
+								position: 'absolute',
+								top: ufoHeight * 0.64,
+								left: ufoWidth * 0.24,
+								width: ufoWidth * 0.52,
+								height: ufoHeight * 0.95,
+								borderBottomLeftRadius: 999,
+								borderBottomRightRadius: 999,
+							}}
+						/>
+
+						{/* Núcleo interno concentrado de gás azul-claro */}
+						<LinearGradient
+							colors={[
+								'rgba(255, 255, 255, 0.9)',
+								'rgba(125, 211, 252, 0.4)',
+								'rgba(56, 189, 248, 0)',
+							]}
+							locations={[0, 0.45, 1]}
+							start={{ x: 0.5, y: 0 }}
+							end={{ x: 0.5, y: 1 }}
+							style={{
+								position: 'absolute',
+								top: ufoHeight * 0.63,
+								left: ufoWidth * 0.36,
+								width: ufoWidth * 0.28,
+								height: ufoHeight * 0.55,
+								borderBottomLeftRadius: 999,
+								borderBottomRightRadius: 999,
+							}}
+						/>
+					</>
+				)}
+
+				{/* 3. Sprite do Disco Voador por cima, cobrindo o topo do degradê */}
+				<Image
+					source={UFO_SPRITE}
+					style={{ width: '100%', height: '100%' }}
+					resizeMode="contain"
+				/>
+			</View>
+
+		</View>
+	);
 }
 
-interface PillarProps {
-        /** Largura da cratera em pixels: as pedras incrustadas acompanham. */
-        width: number;
-        /** Lado do pilar que fica de frente para a abertura. */
-        cap: 'top' | 'bottom';
-        style: StyleProp<ViewStyle>;
-}
-
-/** Coluna de pedra da cratera: corpo chapado, aro claro e pedras incrustadas. */
-function Pillar({ width, cap, style }: PillarProps) {
-        const capHeight = Math.max(6, width * 0.16);
-
-        const face = (
-                <View style={{ flex: 1, backgroundColor: ROCK, overflow: 'hidden' }}>
-                        <View
-                                style={{
-                                        position: 'absolute',
-                                        left: width * 0.16,
-                                        top: '24%',
-                                        width: width * 0.32,
-                                        height: width * 0.26,
-                                        borderRadius: 999,
-                                        backgroundColor: ROCK_DEEP,
-                                        opacity: 0.55,
-                                }}
-                        />
-                        <View
-                                style={{
-                                        position: 'absolute',
-                                        left: width * 0.54,
-                                        top: '58%',
-                                        width: width * 0.22,
-                                        height: width * 0.18,
-                                        borderRadius: 999,
-                                        backgroundColor: ROCK_EDGE,
-                                        opacity: 0.3,
-                                }}
-                        />
-                        <View
-                                style={{
-                                        position: 'absolute',
-                                        right: 0,
-                                        top: 0,
-                                        bottom: 0,
-                                        width: width * 0.26,
-                                        backgroundColor: ROCK_DEEP,
-                                        opacity: 0.28,
-                                }}
-                        />
-                        <View
-                                style={{
-                                        position: 'absolute',
-                                        left: 0,
-                                        top: 0,
-                                        bottom: 0,
-                                        width: width * 0.1,
-                                        backgroundColor: ROCK_EDGE,
-                                        opacity: 0.16,
-                                }}
-                        />
-                </View>
-        );
-
-        const rim = <View style={{ height: capHeight, backgroundColor: ROCK_EDGE }} />;
-
-        return (
-                <View style={[{ position: 'absolute', overflow: 'hidden' }, style]}>
-                        {cap === 'bottom' ? (
-                                <>
-                                        {face}
-                                        {rim}
-                                </>
-                        ) : (
-                                <>
-                                        {rim}
-                                        {face}
-                                </>
-                        )}
-                </View>
-        );
-}
+const styles = StyleSheet.create({
+	container: {
+		overflow: 'hidden',
+		borderRadius: 20,
+		borderWidth: 1,
+		borderColor: '#1e293b',
+		backgroundColor: '#050814',
+	},
+	parallaxRow: {
+		position: 'absolute',
+		left: 0,
+		flexDirection: 'row',
+	},
+	rockColumn: {
+		position: 'absolute',
+		borderColor: '#0f172a',
+		borderLeftWidth: 2.5,
+		borderRightWidth: 2.5,
+		overflow: 'hidden',
+	},
+	rockShadowLeft: {
+		position: 'absolute',
+		top: 0,
+		bottom: 0,
+		left: 0,
+		width: '26%',
+		backgroundColor: 'rgba(15, 23, 42, 0.45)',
+	},
+	rockHighlightRight: {
+		position: 'absolute',
+		top: 0,
+		bottom: 0,
+		right: 0,
+		width: '14%',
+		backgroundColor: 'rgba(255, 255, 255, 0.14)',
+	},
+	rockCrater: {
+		position: 'absolute',
+		width: 14,
+		height: 14,
+		borderRadius: 7,
+		backgroundColor: 'rgba(15, 23, 42, 0.5)',
+		borderWidth: 1.5,
+		borderColor: 'rgba(255, 255, 255, 0.2)',
+	},
+	rockCraterSmall: {
+		position: 'absolute',
+		width: 8,
+		height: 8,
+		borderRadius: 4,
+		backgroundColor: 'rgba(15, 23, 42, 0.5)',
+		borderWidth: 1,
+		borderColor: 'rgba(255, 255, 255, 0.2)',
+	},
+	rockCap: {
+		position: 'absolute',
+		left: -2,
+		right: -2,
+		height: 12,
+		borderColor: '#0f172a',
+		borderWidth: 2,
+	},
+	rockCapTop: {
+		bottom: 0,
+		borderBottomLeftRadius: 8,
+		borderBottomRightRadius: 8,
+		borderBottomWidth: 2.5,
+	},
+	rockCapBottom: {
+		top: 0,
+		borderTopLeftRadius: 8,
+		borderTopRightRadius: 8,
+		borderTopWidth: 2.5,
+	},
+		ufoAura: {
+		position: 'absolute',
+		borderRadius: 999,
+		shadowOffset: { width: 0, height: 0 },
+		shadowOpacity: 0.9,
+		shadowRadius: 14,
+		elevation: 6,
+	},
+	thrusterWrapper: {
+		position: 'absolute',
+		alignItems: 'center',
+	},
+	thrusterOuter: {
+		width: '100%',
+		height: '100%',
+		borderBottomLeftRadius: 999,
+		borderBottomRightRadius: 999,
+		borderTopLeftRadius: 12,
+		borderTopRightRadius: 12,
+		opacity: 0.65,
+		shadowOffset: { width: 0, height: 6 },
+		shadowOpacity: 1,
+		shadowRadius: 12,
+	},
+	thrusterCore: {
+		position: 'absolute',
+		top: 2,
+		width: '48%',
+		height: '62%',
+		backgroundColor: '#ffffff',
+		borderBottomLeftRadius: 999,
+		borderBottomRightRadius: 999,
+		opacity: 0.9,
+	},
+});
