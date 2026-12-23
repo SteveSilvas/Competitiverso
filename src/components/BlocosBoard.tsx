@@ -29,6 +29,31 @@ function colorOf(value: number): string {
 
 type Slot = { kind: 'fixed'; value: number } | { kind: 'piece'; value: number } | { kind: 'ghost'; value: number } | null;
 
+/**
+ * Célula de bloco. O respiro é `padding` dentro da célula, e não `margin`:
+ * margem soma em cada coluna e estoura a largura da grade — 10 células × 2 px
+ * empurravam a última coluna para fora do tabuleiro, que corta o excesso.
+ */
+function BlockCell({ size, color, ghost, faded }: { size: number; color: string; ghost?: boolean; faded?: boolean }) {
+	return (
+		<View style={{ width: size, height: size, padding: 1, opacity: faded ? 0.92 : 1 }}>
+			<View
+				style={
+					ghost
+						? { flex: 1, borderWidth: 1.5, borderColor: color, borderRadius: 3, opacity: 0.4 }
+						: {
+								flex: 1,
+								backgroundColor: color,
+								borderColor: 'rgba(0,0,0,0.35)',
+								borderWidth: 1,
+								borderRadius: 3,
+							}
+				}
+			/>
+		</View>
+	);
+}
+
 /** Tabuleiro do poço: peças fixadas, a peça da vez e a sombra de onde ela cai. */
 export function BlocosBoard({ state, width }: { state: BlocosState; width: number }) {
 	const cell = Math.max(6, Math.floor((width - PADDING * 2) / BLOCOS_COLS));
@@ -78,37 +103,13 @@ export function BlocosBoard({ state, width }: { state: BlocosState; width: numbe
 								);
 							}
 
-							const color = colorOf(slot.value);
-							if (slot.kind === 'ghost') {
-								return (
-									<View
-										key={`cell-${rowIndex}-${colIndex}`}
-										style={{
-											width: cell,
-											height: cell,
-											borderWidth: 1.5,
-											borderColor: color,
-											opacity: 0.4,
-											borderRadius: 3,
-											margin: 1,
-										}}
-									/>
-								);
-							}
-
 							return (
-								<View
+								<BlockCell
 									key={`cell-${rowIndex}-${colIndex}`}
-									style={{
-										width: cell,
-										height: cell,
-										backgroundColor: color,
-										borderColor: 'rgba(0,0,0,0.35)',
-										borderWidth: 1,
-										borderRadius: 3,
-										margin: 1,
-										opacity: slot.kind === 'piece' ? 1 : 0.92,
-									}}
+									size={cell}
+									color={colorOf(slot.value)}
+									ghost={slot.kind === 'ghost'}
+									faded={slot.kind === 'fixed'}
 								/>
 							);
 						})}
@@ -131,20 +132,16 @@ export function BlocosPreview({ kind, size }: { kind: BlocosKind; size: number }
 		<View style={{ width: cell * 4, height: cell * 4 }} className="items-center justify-center">
 			{matrix.map((row, rowIndex) => (
 				<View key={`preview-${rowIndex}`} style={{ flexDirection: 'row', marginLeft: offsetCol * cell }}>
-					{row.map((filled, colIndex) => (
-						<View
-							key={`preview-${rowIndex}-${colIndex}`}
-							style={{
-								width: cell,
-								height: cell,
-								marginTop: rowIndex === 0 ? offsetRow * cell : 0,
-								backgroundColor: filled ? color : 'transparent',
-								borderRadius: 2,
-								borderWidth: filled ? 1 : 0,
-								borderColor: 'rgba(0,0,0,0.35)',
-							}}
-						/>
-					))}
+					{row.map((filled, colIndex) =>
+						filled ? (
+							<BlockCell key={`preview-${rowIndex}-${colIndex}`} size={cell} color={color} />
+						) : (
+							<View
+								key={`preview-${rowIndex}-${colIndex}`}
+								style={{ width: cell, height: cell, marginTop: rowIndex === 0 ? offsetRow * cell : 0 }}
+							/>
+						)
+					)}
 				</View>
 			))}
 		</View>

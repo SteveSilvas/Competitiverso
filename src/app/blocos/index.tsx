@@ -153,7 +153,7 @@ export default function BlocosScreen() {
 					<Text className="text-slate-100 text-xl font-extrabold">Blocos</Text>
 					<View className="items-center">
 						<Text className="text-slate-400 font-extrabold text-[9px]">PRÓXIMA</Text>
-						<BlocosPreview kind={game.next} size={34} />
+						<BlocosPreview kind={game.next} size={40} />
 					</View>
 				</View>
 

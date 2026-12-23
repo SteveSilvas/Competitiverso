@@ -54,6 +54,34 @@ test.describe('Blocos', () => {
 		await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 	});
 
+	test('a décima coluna cabe inteira dentro do poço', async ({ page }) => {
+		await page.goto('/blocos');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+		await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+
+		for (let step = 0; step < 12; step += 1) {
+			await page.getByRole('button', { name: 'Direita' }).click();
+		}
+		await page.getByRole('button', { name: 'Cair' }).click();
+
+		// Margem em cada célula somava 2 px por coluna e empurrava a última coluna
+		// para fora da grade, que corta o excesso (`overflow-hidden`).
+		const geometry = await page.evaluate(() => {
+			const grid = document.querySelector('[data-testid="blocos-board"]')?.firstElementChild as HTMLElement;
+			const rows = Array.from(grid.children);
+			const cells = Array.from(rows[rows.length - 1].children);
+			const gridBox = grid.getBoundingClientRect();
+			const lastBox = cells[cells.length - 1].getBoundingClientRect();
+			return {
+				overflow: grid.scrollWidth - grid.clientWidth,
+				bleed: Math.round((lastBox.right - gridBox.right) * 100) / 100,
+			};
+		});
+
+		expect(geometry.overflow).toBe(0);
+		expect(geometry.bleed).toBeLessThanOrEqual(0);
+	});
+
 	test('o teclado joga no navegador', async ({ page }) => {
 		await page.goto('/blocos');
 
