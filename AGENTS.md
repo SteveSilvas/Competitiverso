@@ -20,9 +20,18 @@ npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 npm run test:e2e            # build web + testes Playwright (ver "Testes de ponta a ponta")
+npm test                    # testes unitários dos motores (Jest)
 ```
 
 Run lint and typecheck before declaring any task done.
+
+## Testes unitários (motores)
+
+`npm test` roda o Jest (`preset: "jest-expo/node"`, config no `package.json`) sobre os testes colocados ao lado de cada motor: `src/engines/<jogo>/<motor>.test.ts`. O preset de Node basta porque os motores são funções puras — nada de renderizar componente aqui. São 18 arquivos cobrindo os motores solo e os de sala/duelo (`dominoMultiEngine`, `pifeMultiEngine`, `trucoMultiEngine`, `vinteUmDuelEngine`); o alvo é a regra, não a tela.
+
+Os testes montam o estado à mão (`table({...})` no topo do arquivo) em vez de jogar uma partida até o caso: assim dá para checar captura obrigatória, canastra, empate por repetição e companhia sem depender do sorteio. Quando a função usa `Math.random`, o teste injeta `random` (`stepOvni`, `chooseBotPawn`) ou faz `jest.spyOn(Math, 'random')` e `restoreAllMocks` no fim. Estado maior que o esperado no `toEqual` quase sempre é fixture errada, não bug do motor: confira a regra antes de mudar a asserção.
+
+O `tsconfig.json` precisa de `"types": ["jest", "node"]`: com o TypeScript 6 os globais do Jest não entram mais sozinhos e o `npx tsc --noEmit` quebra nos `.test.ts`.
 
 ## Testes de ponta a ponta (web)
 
@@ -31,6 +40,8 @@ Run lint and typecheck before declaring any task done.
 Os dois projetos do config rodam o mesmo roteiro em viewport de desktop e de celular (Pixel 7), porque o app é mobile-first. Arrasto é `page.mouse` (`dragFrom`/`centerOf` em `e2e/helpers.ts`), não `touchscreen`: o Playwright só expõe toque simples, e as props de responder do RN respondem igual a mouse no web.
 
 O que evita flakiness: clique pelo rótulo acessível real (`Detalhes de <jogo>`, `Ver a Lua`) ou pelo `testID` (`joystick-0`, `ovni-campo`), nunca por texto visível que muda com o layout; `getByText` é case-insensitive, então `Pausado` casa também com o kicker `PAUSADO` — ancore com `/^Pausado$/`. A home abre o pedido de apelido no primeiro acesso e o pano de fundo dele engole os cliques: use `openHome`, que espera o modal e clica em *Depois*. Tela nova com controle próprio ganha `testID` (o RN o publica como `data-testid`).
+
+O CSS do NativeWind é importado por caminho relativo no layout raiz (`import '../global.css'` em `src/app/_layout.tsx`): o arquivo é `src/global.css` e o `metro.config.js` aponta para ele em `withNativeWind(config, { input: "./src/global.css" })` — se um dos dois mudar de lugar, o bundle web sai sem estilo.
 
 ## Navigation & Routing
 
