@@ -47,7 +47,7 @@ Os dois projetos do config rodam o mesmo roteiro em viewport de desktop e de cel
 
 O que evita flakiness: clique pelo rótulo acessível real (`Detalhes de <jogo>`, `Ver a Lua`) ou pelo `testID` (`joystick-0`, `ovni-campo`), nunca por texto visível que muda com o layout; `getByText` é case-insensitive, então `Pausado` casa também com o kicker `PAUSADO` — ancore com `/^Pausado$/`. A home abre o pedido de apelido no primeiro acesso e o pano de fundo dele engole os cliques: use `openHome`, que espera o modal e clica em *Depois*. Tela nova com controle próprio ganha `testID` (o RN o publica como `data-testid`).
 
-O CSS do NativeWind é importado por caminho relativo no layout raiz (`import '../global.css'` em `src/app/_layout.tsx`): o arquivo é `src/global.css` e o `metro.config.js` aponta para ele em `withNativeWind(config, { input: "./src/global.css" })` — se um dos dois mudar de lugar, o bundle web sai sem estilo.
+O CSS do NativeWind é importado no layout raiz com o alias do projeto (`import '@/global.css'` em `src/app/_layout.tsx`): o arquivo é `src/global.css` e o `metro.config.js` aponta para ele em `withNativeWind(config, { input: "./src/global.css" })` — se um dos dois mudar de lugar, o bundle web sai sem estilo. O alias funciona porque o `tsconfig.json` mapeia `@/*` para `./src/*` e o Metro do Expo resolve os paths do TS; o CSS exportado sai idêntico ao do caminho relativo (`dist/_expo/static/css/web-*.css` com as mesmas regras de `.game-card` e do scroll), que é o que o teste `o global.css entra no build` confere.
 
 ## Deploy web (Coolify)
 

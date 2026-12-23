@@ -1,8 +1,8 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-// Import de efeito colateral do CSS do NativeWind.
-import '../global.css';
+// Import de efeito colateral do CSS do NativeWind (mesmo arquivo do metro.config.js).
+import '@/global.css';
 import { RoomProvider } from '@/net/room/RoomProvider';
 import { colors } from '@/theme/colors';
 
