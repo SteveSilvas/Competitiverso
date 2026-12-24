@@ -61,46 +61,55 @@ test.describe('Caixas', () => {
 		await expect.poll(async () => builderColumn(page)).toBe(1);
 	});
 
-	test('pegar põe a caixa na cabeça e largar derruba na frente dele', async ({ page }) => {
+	test('empurrar sem caixa na frente só avisa', async ({ page }) => {
 		await page.goto('/caixas');
 		await page.getByRole('button', { name: 'Jogar' }).click();
 
-		// A coluna da caixa é lida do próprio campo: a caixa nasce sorteada.
-		const box = await page.getByTestId('caixas-box').boundingBox();
-		const field = await page.getByTestId('caixas-field').boundingBox();
-		if (!box || !field) throw new Error('caixa não medida');
-		const cell = (field.width - 12) / 8;
-		const boxCol = Math.round((box.x - field.x - 6) / cell);
+		await page.getByRole('button', { name: 'Empurrar' }).click();
+		await expect(page.getByText('Nada na frente dele para empurrar.')).toBeVisible();
+	});
 
-		await tapColumn(page, boxCol);
-		await expect.poll(async () => builderColumn(page)).toBe(boxCol + 1);
+	test('empurra a caixa encaixada uma coluna para a frente', async ({ page }) => {
+		let pushed = false;
 
-		await page.getByRole('button', { name: 'Pegar' }).click();
-		await expect(page.getByRole('button', { name: 'Largar' })).toBeVisible();
+		// A caixa nasce sorteada: recomeça quando ela cai numa beirada, sem de onde empurrar.
+		for (let attempt = 0; attempt < 4 && !pushed; attempt += 1) {
+			await page.goto('/caixas');
+			await page.getByRole('button', { name: 'Jogar' }).click();
 
-		// A caixa sobe para a cabeça dele: uma casa acima dos pés.
-		const head = await page.getByTestId('caixas-builder').boundingBox();
-		const carried = await page.getByTestId('caixas-box').boundingBox();
-		if (!head || !carried) throw new Error('caixa não subiu para a cabeça');
-		expect(carried.y).toBeLessThan(head.y - 4);
-		expect(Math.round((carried.x - field.x - 6) / cell)).toBe(boxCol);
+			const field = await page.getByTestId('caixas-field').boundingBox();
+			if (!field) throw new Error('campo não medido');
+			const cell = (field.width - 12) / 8;
 
-		// Carrega para o lado: a caixa vai junto, na cabeça.
-		const target = boxCol <= 1 ? 5 : 1;
-		await tapColumn(page, target);
-		await expect.poll(async () => builderColumn(page)).toBe(target + 1);
+			const falling = await page.getByTestId('caixas-box').boundingBox();
+			if (!falling) throw new Error('caixa não medida');
+			const col = Math.round((falling.x - field.x - 6) / cell);
 
-		const walked = await page.getByTestId('caixas-box').boundingBox();
-		if (!walked) throw new Error('caixa sumiu no caminho');
-		expect(Math.round((walked.x - field.x - 6) / cell)).toBe(target);
+			// Alinha embaixo da caixa e espera ela encaixar no chão da coluna dele.
+			await tapColumn(page, col);
+			await expect.poll(async () => builderColumn(page)).toBe(col + 1);
+			await expect.poll(async () => Number(await page.getByTestId('caixas-score').textContent())).toBe(1);
+			if (col < 1 || col > 6) continue;
 
-		// Largar derruba a caixa na frente dele: ela desce, encaixa e pontua.
-		const score = Number(await page.getByTestId('caixas-score').textContent());
-		await page.getByRole('button', { name: 'Largar' }).click();
-		await expect(page.getByRole('button', { name: 'Pegar' })).toBeVisible();
-		await expect
-			.poll(async () => Number(await page.getByTestId('caixas-score').textContent()), { timeout: 5_000 })
-			.toBeGreaterThan(score);
+			// Um passo para o lado e o toque de volta: o passo barrado vira ele de frente.
+			await tapColumn(page, col - 1);
+			await expect.poll(async () => builderColumn(page)).toBe(col);
+			await tapColumn(page, col);
+			await expect.poll(async () => builderColumn(page)).toBe(col);
+			// O toque só vira o passo barrado no tique do caminhante: dá tempo a ele.
+			await page.waitForTimeout(400);
+
+			await page.getByRole('button', { name: 'Empurrar' }).click();
+
+			// Ele avança para a coluna da caixa e a caixa desliza para a frente.
+			await expect.poll(async () => builderColumn(page)).toBe(col + 1);
+			const moved = await page.getByTestId('caixas-stack').first().boundingBox();
+			if (!moved) throw new Error('caixa empurrada não medida');
+			expect(Math.round((moved.x - field.x - 6) / cell)).toBe(col + 1);
+			pushed = true;
+		}
+
+		expect(pushed).toBe(true);
 	});
 
 	test('subir uma casa e andar sem apoio: o construtor volta para o chão', async ({ page }) => {
@@ -122,7 +131,7 @@ test.describe('Caixas', () => {
 		expect(dropped.y).toBeGreaterThan(up.y + 4);
 	});
 
-	test('o teclado move o construtor e pega a caixa', async ({ page }) => {
+	test('o teclado move o construtor e empurra a caixa', async ({ page }) => {
 		await page.goto('/caixas');
 
 		await expect(async () => {
@@ -145,7 +154,8 @@ test.describe('Caixas', () => {
 			await page.waitForTimeout(150);
 		}
 
+		// Espaço empurra em vez de pausar: a partida segue rodando.
 		await page.keyboard.press(' ');
-		await expect(page.getByRole('button', { name: 'Largar' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 	});
 });

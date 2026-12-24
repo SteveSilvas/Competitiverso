@@ -1,4 +1,4 @@
-import { CAIXAS_COLS, CAIXAS_ROWS, CaixasState, shadowTarget } from '@/engines/caixas/caixasEngine';
+import { CAIXAS_COLS, CAIXAS_ROWS, CaixasState, landingRow } from '@/engines/caixas/caixasEngine';
 import { View } from 'react-native';
 
 /** Caixa empilhada (papelão) e caixa que está caindo (destaque). */
@@ -40,9 +40,10 @@ function BoxCell({
 }
 
 /**
- * O construtor: capacete com aba (a aba marca a frente), rosto, colete com
- * faixa refletiva e pernas. É desenhado com `View` em vez de emoji porque emoji
- * depende da fonte do aparelho — no Android antigo o 👷 vira quadradinho.
+ * O construtor: capacete com aba, rosto, colete com faixa refletiva, braços
+ * esticados para a frente (é com eles que ele empurra) e pernas. É desenhado com
+ * `View` em vez de emoji porque emoji depende da fonte do aparelho — no Android
+ * antigo o 👷 vira quadradinho.
  */
 function BuilderFigure({ size }: { size: number }) {
 	const helmet = size * 0.52;
@@ -98,6 +99,17 @@ function BuilderFigure({ size }: { size: number }) {
 				}}
 			>
 				<View style={{ width: size * 0.09, height: size * 0.26, backgroundColor: '#FBBF24', borderRadius: 1 }} />
+				<View
+					style={{
+						position: 'absolute',
+						right: -size * 0.14,
+						top: size * 0.08,
+						width: size * 0.18,
+						height: size * 0.08,
+						backgroundColor: '#F2C79B',
+						borderRadius: 2,
+					}}
+				/>
 			</View>
 			<View style={{ flexDirection: 'row', gap: size * 0.08, marginTop: 1 }}>
 				<View style={{ width: leg, height: size * 0.14, backgroundColor: '#64748B', borderRadius: 2 }} />
@@ -124,8 +136,8 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 	const builderSize = Math.round(cell * 1.35);
 	const { row: builderRow, col: builderCol } = state.builder;
 
-	const landing = shadowTarget(state);
 	const box = state.box;
+	const landing = box === null ? null : landingRow(state);
 
 	return (
 		<View
@@ -141,10 +153,10 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 					<View key={`row-${rowIndex}`} style={{ flexDirection: 'row' }}>
 						{row.map((cellValue, colIndex) => {
 							const isFalling = box !== null && box.row === rowIndex && box.col === colIndex;
-							const isShadow = !isFalling && landing !== null && landing.row === rowIndex && landing.col === colIndex;
+							const isShadow = !isFalling && landing !== null && box !== null && landing === rowIndex && box.col === colIndex;
 
 							if (cellValue !== 0) {
-								return <BoxCell key={`cell-${rowIndex}-${colIndex}`} size={cell} color={CAIXAS_BOX_COLOR} />;
+								return <BoxCell key={`cell-${rowIndex}-${colIndex}`} size={cell} color={CAIXAS_BOX_COLOR} testID="caixas-stack" />;
 							}
 							if (isFalling) {
 								return (

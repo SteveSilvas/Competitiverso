@@ -14,8 +14,8 @@ import {
 	moveBuilderTo,
 	startCaixas,
 	stepCaixas,
+	pushBox,
 	toggleCaixasPause,
-	toggleGrab,
 } from '@/engines/caixas/caixasEngine';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { readRecords, recordSoloScore } from '@/storage/records';
@@ -110,6 +110,12 @@ export default function CaixasScreen() {
 		setGame((state) => climbBuilder(state));
 	}
 
+	/** Empurrão: a caixa da frente desliza uma coluna e ele avança junto. */
+	function pressPush() {
+		targetCol.current = null;
+		setGame((state) => pushBox(state));
+	}
+
 	/**
 	 * Toque em qualquer ponto da área do jogo: o construtor vai para essa
 	 * coluna. A coluna sai do `pageX` do toque contra a posição do campo na
@@ -131,7 +137,7 @@ export default function CaixasScreen() {
 		targetCol.current = Math.max(0, Math.min(CAIXAS_COLS - 1, col));
 	}
 
-	// Teclado no navegador: setas andam, espaço pega/solta, P pausa e Enter começa.
+	// Teclado no navegador: setas andam, espaço empurra, P pausa e Enter começa.
 	useEffect(() => {
 		if (Platform.OS !== 'web' || typeof window === 'undefined') return;
 
@@ -149,7 +155,8 @@ export default function CaixasScreen() {
 				return;
 			}
 			if (key === ' ') {
-				setGame((state) => toggleGrab(state));
+				targetCol.current = null;
+				setGame((state) => pushBox(state));
 				return;
 			}
 
@@ -181,12 +188,12 @@ export default function CaixasScreen() {
 			return {
 				label: 'Pronto para começar',
 				color: ACCENT,
-				hint: 'Jogar solta a primeira caixa: ande, suba e pegue a caixa que vem por cima.',
+				hint: 'Jogar solta a primeira caixa: ande, suba e empurre as caixas da frente.',
 				kicker: 'PRONTO',
 			};
 		}
 		return {
-			label: game.grabbed ? 'Caixa na cabeça' : 'Você está jogando',
+			label: 'Você está jogando',
 			color: ACCENT,
 			hint: game.lastAction,
 			kicker: `NÍVEL ${game.level} · ${fallMs(game.level)} MS`,
@@ -244,12 +251,12 @@ export default function CaixasScreen() {
 						<StepButton label="↑" accessibilityLabel="Cima" onPress={pressClimb} />
 						<StepButton label="→" accessibilityLabel="Direita" onPress={() => pressStep(1)} />
 						<Pressable
-							onPress={() => setGame((state) => toggleGrab(state))}
-							accessibilityRole="button"
-							accessibilityLabel={game.grabbed ? 'Largar' : 'Pegar'}
+								onPress={pressPush}
+								accessibilityRole="button"
+								accessibilityLabel="Empurrar"
 							className="flex-[1.7] bg-space-surface border border-space-border py-3.5 rounded-2xl items-center justify-center active:opacity-75"
 						>
-							<Text className="text-slate-100 font-extrabold text-base">{game.grabbed ? 'Largar' : 'Pegar'}</Text>
+							<Text className="text-slate-100 font-extrabold text-base">Empurrar</Text>
 						</Pressable>
 					</View>
 					<View className="flex-row gap-2">

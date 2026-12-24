@@ -43,7 +43,7 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 | Cobrinha | solo (uma cobra, com recorde), bot ou dois jogadores na mesma tela | — |
 | Disco Voador | um jogador: segure a tela para subir e desvie das crateras | — |
 | Blocos | solo: encaixe as peças, limpe linhas e bata o recorde | — |
-| Caixas | solo: as caixas caem e o construtor sobe nelas, pega e larga a caixa; linha cheia some | — |
+| Caixas | solo: as caixas caem e o construtor sobe nelas e empurra as caixas; linha cheia some | — |
 | Stop | solo (com recorde) ou 2–4 pessoas no mesmo aparelho, 5 rodadas de 45 s | — |
 
 Cada card da home abre a partida e tem um botão **Ver detalhes** com o resumo das regras e um link externo. As partidas têm placar, aviso de turno e modal de vitória com revanche.
