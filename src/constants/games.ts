@@ -161,7 +161,7 @@ export const GAMES_CATALOG: GameItem[] = [
 	},
 	{
 		id: 'ovni',
-		title: 'Disco Voador',
+		title: 'Ovni',
 		subtitle: 'Desvie das crateras com gravidade lunar',
 		players: '1 jogador',
 		accentColor: '#818CF8',

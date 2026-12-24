@@ -1,5 +1,5 @@
 /**
- * Disco Voador: o disco sobe enquanto um dedo está na tela e cai quando todos
+ * Ovni: o disco sobe enquanto um dedo está na tela e cai quando todos
  * saem. A gravidade é lunar, mas o empuxo é forte o bastante para inverter a
  * queda em poucos quadros: apertar tem que levantar, não só frear.
  */

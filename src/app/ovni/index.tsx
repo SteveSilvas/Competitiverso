@@ -1,5 +1,6 @@
 import { BackButton } from '@/components/BackButton';
 import { GameModeSelector } from '@/components/GameModePicker';
+import { GameSetupModal } from '@/components/GameSetupModal';
 import { OvniField } from '@/components/OvniField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
@@ -13,10 +14,11 @@ import {
         stepOvni,
         toggleOvniPause,
 } from '@/engines/ovni/ovniEngine';
+import { OVNI_SHIPS, findOvniShip } from '@/constants/ovniShips';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GestureResponderEvent, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { GestureResponderEvent, Image, Modal, Platform, Pressable, Text, View } from 'react-native';
 
 /** Quadro do jogo: 30 por segundo já é liso e gasta menos que o rAF no celular. */
 const FRAME_MS = 33;
@@ -26,6 +28,13 @@ const MIN_THRUST_MS = 240;
 export default function OvniScreen() {
         const { width, height } = useViewportSize();
         const [game, setGame] = useState<OvniState>(() => createOvniState());
+
+        // Configuração antes de decolar: a nave escolhida fica travada até trocar de novo.
+        const [shipId, setShipId] = useState(OVNI_SHIPS[0].id);
+        const [pickedShipId, setPickedShipId] = useState(OVNI_SHIPS[0].id);
+        const [setupVisible, setSetupVisible] = useState(true);
+        const resumeAfterSetup = useRef(false);
+        const ship = findOvniShip(shipId);
 
         const phase = currentPhase(game);
         const over = game.status === 'over';
@@ -84,6 +93,29 @@ export default function OvniScreen() {
                 [clearRelease]
         );
 
+        /** Abre a configuração: a partida em curso pausa e volta depois de confirmar. */
+        const openSetup = useCallback(() => {
+                clearRelease();
+                pressing.current = false;
+                thrustUntil.current = 0;
+                resumeAfterSetup.current = game.status === 'running';
+                if (resumeAfterSetup.current) setGame((state) => toggleOvniPause(state));
+                setPickedShipId(shipId);
+                setSetupVisible(true);
+        }, [clearRelease, game.status, shipId]);
+
+        /** Fecha a configuração travando (ou não) a nave escolhida. */
+        const finishSetup = useCallback(
+                (lock: boolean) => {
+                        if (lock) setShipId(pickedShipId);
+                        setSetupVisible(false);
+                        if (!resumeAfterSetup.current) return;
+                        resumeAfterSetup.current = false;
+                        setGame((state) => (state.status === 'paused' ? toggleOvniPause(state) : state));
+                },
+                [pickedShipId],
+        );
+
         const restart = useCallback(() => {
                 clearRelease();
                 pressing.current = false;
@@ -93,7 +125,7 @@ export default function OvniScreen() {
 
         // Controles por teclado na versão Web (Barra de Espaço ou Seta para cima)
         useEffect(() => {
-                if (Platform.OS !== 'web') return;
+                if (Platform.OS !== 'web' || setupVisible) return;
 
                 function isThrustKey(event: KeyboardEvent) {
                         return event.code === 'Space' || event.key === ' ' || event.key === 'ArrowUp';
@@ -126,7 +158,7 @@ export default function OvniScreen() {
                         window.removeEventListener('keyup', handleKeyUp);
                         window.removeEventListener('blur', handleBlur);
                 };
-        }, [pressStart, pressEnd]);
+        }, [pressStart, pressEnd, setupVisible]);
 
         useEffect(() => clearRelease, [clearRelease]);
 
@@ -203,7 +235,19 @@ export default function OvniScreen() {
                                 </View>
 
                                 <View className="items-center mt-2">
-                                        <Text className="text-slate-100 text-2xl font-extrabold mb-3">Disco Voador</Text>
+                                                                                <View className="flex-row items-center gap-2 mb-3">
+                                                <Text className="text-slate-100 text-2xl font-extrabold">Ovni</Text>
+                                                <Pressable
+                                                        onPress={openSetup}
+                                                        accessibilityRole="button"
+                                                        accessibilityLabel="Trocar nave"
+                                                        testID="ovni-nave"
+                                                        className="flex-row items-center gap-1.5 bg-space-surface border border-space-border rounded-full pl-1.5 pr-2.5 py-1 active:opacity-75"
+                                                >
+                                                        <Image source={ship.image} style={{ width: 30, height: 18 }} resizeMode="contain" />
+                                                        <Text className="text-slate-300 text-[11px] font-extrabold">{ship.label}</Text>
+                                                </Pressable>
+                                        </View>
                                         <View className="flex-row w-full gap-3">
                                                 <ScoreBox label="Pontos" value={game.score} color={colors.pastelMint} />
                                                 <ScoreBox
@@ -241,7 +285,7 @@ export default function OvniScreen() {
                                         testID="ovni-campo"
                                         className="self-center"
                                 >
-                                        <OvniField state={game} width={fieldWidth} height={fieldHeight} />
+                                        <OvniField state={game} width={fieldWidth} height={fieldHeight} ship={ship.image} />
                                 </View>
 
                                 <Text className="text-center text-slate-500 text-[11px] font-semibold mt-2">
@@ -352,6 +396,21 @@ export default function OvniScreen() {
                                         </View>
                                 </Modal>
                         </View>
+
+                <GameSetupModal
+                        visible={setupVisible}
+                        kicker="ANTES DE DECOLAR"
+                        title="Escolha a sua nave"
+                        subtitle="A cor fica travada para esta e para as próximas partidas. Toque na nave desejada e trave a escolha."
+                        options={OVNI_SHIPS}
+                        selectedId={pickedShipId}
+                        onSelect={setPickedShipId}
+                        confirmLabel="Travar esta nave"
+                        onConfirm={() => finishSetup(true)}
+                        onDismiss={() => finishSetup(false)}
+                        dismissLabel="Jogar com a nave atual"
+                        testID="ovni-setup"
+                />
                 </ScreenContainer>
         );
 }

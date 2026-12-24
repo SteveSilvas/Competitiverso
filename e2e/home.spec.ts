@@ -22,7 +22,7 @@ test.describe('Home', () => {
                 // O catálogo cresce a cada jogo novo: o teste cobra o mínimo, não o número exato.
                 expect(await details.count()).toBeGreaterThanOrEqual(14);
 
-                await expect(page.getByText('Disco Voador')).toBeVisible();
+                await expect(page.getByText('Ovni', { exact: true })).toBeVisible();
                 await expect(page.getByText('Cobrinha')).toBeVisible();
         });
 
@@ -43,7 +43,7 @@ test.describe('Home', () => {
         test('abre os detalhes de um jogo e fecha', async ({ page }) => {
                 await openHome(page);
 
-                await page.getByRole('button', { name: 'Detalhes de Disco Voador' }).click();
+                await page.getByRole('button', { name: 'Detalhes de Ovni' }).click();
 
                 await expect(page.getByText('Regras principais')).toBeVisible();
                 await expect(page.getByText('Links úteis')).toBeVisible();

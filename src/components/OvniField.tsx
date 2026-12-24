@@ -4,12 +4,14 @@ import {
 	OvniState,
 } from '@/engines/ovni/ovniEngine';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, ImageSourcePropType, StyleSheet, View } from 'react-native';
 
 interface OvniFieldProps {
 	state: OvniState;
 	width: number;
 	height: number;
+	/** Arte da nave escolhida no modal de configuração; sem ela vale a prata. */
+	ship?: ImageSourcePropType;
 }
 
 const UFO_SPRITE = require('../../assets/images/ovni/disco.png');
@@ -108,7 +110,7 @@ const PHASE_THEMES = [
 ];
 
 
-export function OvniField({ state, width, height }: OvniFieldProps) {
+export function OvniField({ state, width, height, ship }: OvniFieldProps) {
 	const theme = PHASE_THEMES[state.phaseIndex] ?? PHASE_THEMES[0];
 	const tileWidth = width * 2;
 
@@ -297,10 +299,10 @@ export function OvniField({ state, width, height }: OvniFieldProps) {
 					</>
 				)}
 
-				{/* 3. Sprite do Disco Voador por cima, cobrindo o topo do degradê */}
+				{/* 3. Sprite do Ovni escolhido por cima, cobrindo o topo do degradê */}
 				<Image
 					testID="ovni-disco"
-					source={UFO_SPRITE}
+					source={ship ?? UFO_SPRITE}
 					style={{ width: '100%', height: '100%' }}
 					resizeMode="contain"
 				/>

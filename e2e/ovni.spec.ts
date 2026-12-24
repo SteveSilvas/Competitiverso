@@ -8,9 +8,71 @@ async function saucerTop(page: import('@playwright/test').Page) {
         return box.y;
 }
 
-test.describe('Disco Voador', () => {
-        test('começa na fase 1 e cai sozinho quando ninguém segura', async ({ page }) => {
+/**
+ * Entra no Ovni travando a nave do modal que abre antes de decolar. Toda partida
+ * começa por aqui: o modal fica por cima da tela e engoliria os cliques.
+ */
+async function abrirOvni(page: import('@playwright/test').Page) {
+        await page.goto('/ovni');
+        await page.getByTestId('ovni-setup-confirm').click();
+        await expect(page.getByTestId('ovni-setup')).toBeHidden();
+}
+
+test.describe('Ovni', () => {
+        test('a configuração abre antes de decolar com as naves no carrossel', async ({ page }) => {
                 await page.goto('/ovni');
+
+                await expect(page.getByTestId('ovni-setup')).toBeVisible();
+                await expect(page.getByText('Escolha a sua nave')).toBeVisible();
+                for (const id of ['prata', 'branco', 'neon', 'vermelho']) {
+                        await expect(page.getByTestId(`ovni-setup-option-${id}`)).toBeVisible();
+                }
+                await expect(page.getByTestId('ovni-setup-option-prata')).toHaveAttribute('aria-label', 'Prata — escolhida');
+
+                // As setas andam pelo carrossel e a escolha acompanha.
+                await page.getByTestId('ovni-setup-next').click();
+                await expect(page.getByTestId('ovni-setup-option-branco')).toHaveAttribute('aria-label', 'Branco — escolhida');
+                await expect(page.getByTestId('ovni-setup-option-prata')).toHaveAttribute('aria-label', 'Prata');
+        });
+
+        test('trava a nave escolhida e o campo passa a usar a arte dela', async ({ page }) => {
+                await page.goto('/ovni');
+                const arte = () => page.getByTestId('ovni-disco').evaluate((el) => el.outerHTML);
+                const prata = await arte();
+
+                await page.getByTestId('ovni-setup-option-neon').click();
+                await page.getByTestId('ovni-setup-confirm').click();
+
+                await expect(page.getByTestId('ovni-setup')).toBeHidden();
+                await expect(page.getByTestId('ovni-nave')).toContainText('Neon');
+                await expect.poll(async () => (await arte()) !== prata).toBe(true);
+        });
+
+        test('dá para jogar com a nave atual sem escolher outra', async ({ page }) => {
+                await page.goto('/ovni');
+                await page.getByTestId('ovni-setup-dismiss').click();
+
+                await expect(page.getByTestId('ovni-setup')).toBeHidden();
+                await expect(page.getByText('Pronto para decolar')).toBeVisible();
+                await expect(page.getByTestId('ovni-nave')).toContainText('Prata');
+        });
+
+        test('trocar a nave no meio da partida pausa e devolve o voo ao confirmar', async ({ page }) => {
+                await abrirOvni(page);
+                await page.getByRole('button', { name: 'Decolar' }).click();
+                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+
+                await page.getByTestId('ovni-nave').click();
+                await expect(page.getByTestId('ovni-setup')).toBeVisible();
+                await expect(page.getByText('Pausado', { exact: true })).toBeVisible();
+
+                await page.getByTestId('ovni-setup-confirm').click();
+                await expect(page.getByTestId('ovni-setup')).toBeHidden();
+                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+        });
+
+        test('começa na fase 1 e cai sozinho quando ninguém segura', async ({ page }) => {
+                await abrirOvni(page);
 
                 await expect(page.getByText('Pronto para decolar')).toBeVisible();
                 await expect(page.getByText(/^FASE 1$/)).toBeVisible();
@@ -21,7 +83,7 @@ test.describe('Disco Voador', () => {
         });
 
         test('o resultado oferece recomeçar e o campo volta ao repouso', async ({ page }) => {
-                await page.goto('/ovni');
+                await abrirOvni(page);
                 await page.getByRole('button', { name: 'Decolar' }).click();
 
                 const again = page.getByRole('button', { name: /Tentar de Novo/ });
@@ -35,7 +97,7 @@ test.describe('Disco Voador', () => {
         });
 
         test('segurar a tela sobe o disco e soltar o derruba', async ({ page }) => {
-                await page.goto('/ovni');
+                await abrirOvni(page);
                 await page.getByRole('button', { name: 'Decolar' }).click();
                 await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
 
@@ -58,7 +120,7 @@ test.describe('Disco Voador', () => {
         });
 
         test('toque fora do campo também liga o motor', async ({ page }) => {
-                await page.goto('/ovni');
+                await abrirOvni(page);
                 await page.getByRole('button', { name: 'Decolar' }).click();
                 await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
 
@@ -73,7 +135,7 @@ test.describe('Disco Voador', () => {
         });
 
         test('o seletor avisa que o jogo é só contra o bot', async ({ page }) => {
-                await page.goto('/ovni');
+                await abrirOvni(page);
 
                 await page.getByRole('button', { name: /Modo de jogo/ }).click();
 

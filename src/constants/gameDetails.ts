@@ -198,6 +198,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 		about:
 			'Um disco voador alienígena atravessa a superfície da Lua. Qualquer toque na tela liga o motor: o disco sobe enquanto o dedo está apoiado e cai devagar quando sai, como manda a gravidade lunar. As crateras chegam pela direita com uma abertura no meio, e o disco desvia subindo ou descendo.',
 		rules: [
+			'Antes de decolar abre a configuração: arraste o carrossel (ou use as setas), toque na nave e trave a escolha. O chip ao lado do título reabre a escolha no meio da partida — a partida pausa e volta ao confirmar.',
 			'Toque em qualquer lugar da tela — o placar, o campo, a dica: tudo liga o motor e sobe o disco.',
 			'Segure o dedo sem soltar e o disco continua subindo até o teto.',
 			'Toques rápidos também sobem: cada toque segura o motor por um instante, então dá para subir batendo na tela.',
@@ -210,7 +211,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 		links: [
 			{ label: 'Lua — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Lua' },
 			{
-				label: 'Disco voador — Wikipédia',
+				label: 'Ovni — Wikipédia',
 				url: 'https://pt.wikipedia.org/wiki/Objeto_voador_n%C3%A3o_identificado',
 			},
 		],
