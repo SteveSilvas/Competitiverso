@@ -15,6 +15,8 @@ import {
 	levelFor,
 	moveBuilder,
 	moveBuilderTo,
+	releaseBox,
+	shadowTarget,
 	startCaixas,
 	stepCaixas,
 	toggleCaixasPause,
@@ -186,74 +188,123 @@ describe('caixasEngine', () => {
 		expect(moveBuilder(state, 1).builder.col).toBe(3);
 	});
 
-	it('só pega a caixa que está acima dele na própria coluna', () => {
-		const ground = { row: CAIXAS_GROUND_ROW, col: 5 };
+	it('pegar leva a caixa para a cabeça dele, uma por vez', () => {
+		const builder = { row: CAIXAS_GROUND_ROW, col: 5 };
 
-		const longe = toggleGrab(running({ builder: { ...ground, col: 1 }, box: { row: 2, col: 5 } }));
+		const longe = toggleGrab(running({ builder: { ...builder, col: 1 }, box: { row: 2, col: 5 } }));
 		expect(longe.grabbed).toBe(false);
 
-		const abaixo = toggleGrab(running({ builder: ground, box: { row: CAIXAS_GROUND_ROW, col: 5 } }));
+		const abaixo = toggleGrab(running({ builder, box: { row: CAIXAS_GROUND_ROW, col: 5 } }));
 		expect(abaixo.grabbed).toBe(false);
 
-		const perto = toggleGrab(running({ builder: ground, box: { row: 2, col: 5 } }));
+		const perto = toggleGrab(running({ builder, box: { row: 2, col: 5 } }));
 		expect(perto.grabbed).toBe(true);
+		expect(perto.box).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 5 });
 
+		// Com uma caixa na cabeça o botão só larga: não dá para carregar duas.
 		expect(toggleGrab(perto).grabbed).toBe(false);
 	});
 
-	it('com a caixa na mão, o construtor a arrasta na horizontal', () => {
+	it('com a caixa na cabeça, o construtor a carrega na horizontal', () => {
 		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
-		const grabbed = toggleGrab(running({ builder, box: { row: 4, col: 3 } }));
-		const dragged = moveBuilder(grabbed, 2);
+		const grabbed = toggleGrab(running({ builder, box: { row: 2, col: 3 } }));
+		const carried = moveBuilder(grabbed, 2);
 
-		expect(dragged.builder.col).toBe(5);
-		expect(dragged.box).toEqual({ row: 4, col: 5 });
+		expect(carried.builder.col).toBe(5);
+		expect(carried.box).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 5 });
+		expect(carried.grabbed).toBe(true);
 	});
 
-	it('o arrasto para no obstáculo e a caixa não muda de linha', () => {
-		const board = emptyCaixasBoard();
-		board[4][5] = 1;
+	it('a caixa na cabeça barra o passo para dentro da pilha', () => {
+		const board = boardWithStack(5, 2);
 		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
-		const grabbed = toggleGrab(running({ board, builder, box: { row: 4, col: 3 } }));
+		const grabbed = toggleGrab(running({ board, builder, box: { row: 2, col: 3 } }));
 
 		// A coluna 4 está livre: anda um passo e trava antes da coluna 5.
 		const partial = moveBuilder(grabbed, 2);
 		expect(partial.builder.col).toBe(4);
-		expect(partial.box).toEqual({ row: 4, col: 4 });
-
-		// Obstáculo colado: o construtor não sai do lugar.
-		const stuck = moveBuilder(partial, 1);
-		expect(stuck.builder.col).toBe(4);
-		expect(stuck.box).toEqual({ row: 4, col: 4 });
+		expect(partial.box).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 4 });
 	});
 
-	it('com a caixa na mão o construtor não sobe', () => {
+	it('com a caixa na cabeça o construtor não sobe', () => {
 		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
-		const grabbed = toggleGrab(running({ builder, box: { row: 4, col: 3 } }));
+		const grabbed = toggleGrab(running({ builder, box: { row: 2, col: 3 } }));
 		const climb = climbBuilder(grabbed);
 
 		expect(climb.builder).toEqual(builder);
 		expect(climb.grabbed).toBe(true);
-		expect(climb.lastAction).toBe('Solte a caixa para subir.');
+		expect(climb.lastAction).toBe('Largue a caixa para subir.');
 	});
 
-	it('a caixa arrastada continua caindo', () => {
+	it('a caixa na cabeça não cai sozinha', () => {
 		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
 		const grabbed = toggleGrab(running({ builder, box: { row: 0, col: 3 } }));
-		const fallen = stepCaixas(grabbed, fallMs(grabbed.level), seeded(13));
+		const waited = stepCaixas(grabbed, fallMs(grabbed.level) * 4, seeded(13));
 
-		expect(fallen.box?.row).toBe(1);
-		expect(fallen.grabbed).toBe(true);
+		expect(waited.box).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 3 });
+		expect(waited.grabbed).toBe(true);
 	});
 
-	it('ao encaixar, a caixa sai da mão', () => {
+	it('largar solta a caixa na frente dele', () => {
 		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
-		const grabbed = toggleGrab(running({ builder, box: { row: CAIXAS_ROWS - 2, col: 3 } }));
-		// Dois intervalos: um para descer até o chão, outro para encaixar.
-		const locked = stepCaixas(grabbed, fallMs(grabbed.level) * 2, seeded(17));
+		const grabbed = toggleGrab(running({ builder, box: { row: 2, col: 3 } }));
+		const released = releaseBox(grabbed);
 
-		expect(locked.grabbed).toBe(false);
-		expect(locked.board[CAIXAS_ROWS - 1][3]).toBe(1);
+		expect(released.grabbed).toBe(false);
+		expect(released.box).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 4 });
+		expect(released.lastAction).toBe('Caixa largada na frente.');
+
+		// A caixa largada desce até o chão e encaixa.
+		const locked = stepCaixas(released, fallMs(released.level) * 2, seeded(29));
+		expect(locked.board[CAIXAS_GROUND_ROW][4]).toBe(1);
+		expect(locked.score).toBe(1);
+	});
+
+	it('sem espaço na frente, a caixa cai atrás', () => {
+		const board = boardWithStack(4, 2);
+		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
+		const grabbed = toggleGrab(running({ board, builder, box: { row: 2, col: 3 } }));
+		const released = releaseBox(grabbed);
+
+		expect(released.grabbed).toBe(false);
+		expect(released.box).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 2 });
+		expect(released.lastAction).toBe('Caixa largada atrás: na frente não cabia.');
+	});
+
+	it('sem espaço dos dois lados a caixa continua na cabeça', () => {
+		const board = boardWithStack(2, 2);
+		for (let row = CAIXAS_ROWS - 2; row < CAIXAS_ROWS; row += 1) board[row][4] = 1;
+		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
+		const grabbed = toggleGrab(running({ board, builder, box: { row: 2, col: 3 } }));
+		const released = releaseBox(grabbed);
+
+		expect(released.grabbed).toBe(true);
+		expect(released.box).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 3 });
+		expect(released.lastAction).toBe('Sem espaço para largar a caixa.');
+	});
+
+	it('ele larga para o lado em que está olhando', () => {
+		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
+		const grabbed = toggleGrab(running({ builder, box: { row: 2, col: 3 } }));
+		const left = moveBuilder(grabbed, -1);
+
+		expect(left.facing).toBe(-1);
+		expect(left.builder.col).toBe(2);
+		expect(releaseBox(left).box).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 1 });
+	});
+
+	it('a sombra mostra onde a caixa encosta: na queda ou na largada', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_ROWS - 1][2] = 1;
+		board[CAIXAS_ROWS - 2][2] = 1;
+
+		expect(shadowTarget(running({ board, box: { row: 0, col: 2 } }))).toEqual({ row: CAIXAS_ROWS - 3, col: 2 });
+
+		const grabbed = toggleGrab(
+			running({ builder: { row: CAIXAS_GROUND_ROW, col: 3 }, box: { row: 2, col: 3 } }),
+		);
+		expect(shadowTarget(grabbed)).toEqual({ row: CAIXAS_ROWS - 1, col: 4 });
+		expect(shadowTarget(running({ box: null }))).toBeNull();
 	});
 
 	it('a sombra aponta a linha onde a caixa vai parar', () => {

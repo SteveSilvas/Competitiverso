@@ -1,4 +1,4 @@
-import { CAIXAS_COLS, CAIXAS_ROWS, CaixasState, landingRow } from '@/engines/caixas/caixasEngine';
+import { CAIXAS_COLS, CAIXAS_ROWS, CaixasState, shadowTarget } from '@/engines/caixas/caixasEngine';
 import { View } from 'react-native';
 
 /** Caixa empilhada (papelão) e caixa que está caindo (destaque). */
@@ -40,9 +40,9 @@ function BoxCell({
 }
 
 /**
- * O construtor: capacete, rosto, colete com faixa refletiva e pernas. É
- * desenhado com `View` em vez de emoji porque emoji depende da fonte do
- * aparelho — no Android antigo o 👷 vira quadradinho.
+ * O construtor: capacete com aba (a aba marca a frente), rosto, colete com
+ * faixa refletiva e pernas. É desenhado com `View` em vez de emoji porque emoji
+ * depende da fonte do aparelho — no Android antigo o 👷 vira quadradinho.
  */
 function BuilderFigure({ size }: { size: number }) {
 	const helmet = size * 0.52;
@@ -62,7 +62,20 @@ function BuilderFigure({ size }: { size: number }) {
 					borderBottomLeftRadius: 2,
 					borderBottomRightRadius: 2,
 				}}
-			/>
+			>
+				<View
+					style={{
+						position: 'absolute',
+						right: -size * 0.1,
+						bottom: 0,
+						width: size * 0.18,
+						height: size * 0.055,
+						backgroundColor: '#F59E0B',
+						borderTopRightRadius: 2,
+						borderBottomRightRadius: 2,
+					}}
+				/>
+			</View>
 			<View
 				style={{
 					width: face,
@@ -111,7 +124,7 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 	const builderSize = Math.round(cell * 1.35);
 	const { row: builderRow, col: builderCol } = state.builder;
 
-	const landing = landingRow(state);
+	const landing = shadowTarget(state);
 	const box = state.box;
 
 	return (
@@ -128,7 +141,7 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 					<View key={`row-${rowIndex}`} style={{ flexDirection: 'row' }}>
 						{row.map((cellValue, colIndex) => {
 							const isFalling = box !== null && box.row === rowIndex && box.col === colIndex;
-							const isShadow = !isFalling && box !== null && landing === rowIndex && box.col === colIndex;
+							const isShadow = !isFalling && landing !== null && landing.row === rowIndex && landing.col === colIndex;
 
 							if (cellValue !== 0) {
 								return <BoxCell key={`cell-${rowIndex}-${colIndex}`} size={cell} color={CAIXAS_BOX_COLOR} />;
@@ -169,21 +182,6 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 					</View>
 				))}
 
-				{/* Com a caixa na mão, o fio mostra de onde o construtor está puxando. */}
-				{state.grabbed && box ? (
-					<View
-						style={{
-							position: 'absolute',
-							left: builderCol * cell + cell / 2 - 1,
-							top: box.row * cell + cell,
-							width: 2,
-							height: Math.max(0, (builderRow - box.row - 1) * cell),
-							backgroundColor: CAIXAS_FALLING_COLOR,
-							opacity: 0.35,
-						}}
-					/>
-				) : null}
-
 				{/* O construtor fica na frente das caixas: é ele que anda no poço. */}
 				<View
 					testID="caixas-builder"
@@ -197,7 +195,10 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 						justifyContent: 'flex-end',
 					}}
 				>
-					<BuilderFigure size={builderSize} />
+					{/* O espelho vira a aba do capacete para o lado em que ele olha. */}
+					<View style={{ transform: [{ scaleX: state.facing }] }}>
+						<BuilderFigure size={builderSize} />
+					</View>
 				</View>
 			</View>
 

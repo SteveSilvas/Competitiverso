@@ -61,7 +61,7 @@ test.describe('Caixas', () => {
 		await expect.poll(async () => builderColumn(page)).toBe(1);
 	});
 
-	test('o construtor pega a caixa da coluna dele e arrasta na horizontal', async ({ page }) => {
+	test('pegar põe a caixa na cabeça e largar derruba na frente dele', async ({ page }) => {
 		await page.goto('/caixas');
 		await page.getByRole('button', { name: 'Jogar' }).click();
 
@@ -76,19 +76,31 @@ test.describe('Caixas', () => {
 		await expect.poll(async () => builderColumn(page)).toBe(boxCol + 1);
 
 		await page.getByRole('button', { name: 'Pegar' }).click();
-		await expect(page.getByRole('button', { name: 'Soltar' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Largar' })).toBeVisible();
 
-		// Arrasta para o lado: a caixa anda junto com o construtor.
-		const target = boxCol === 0 ? 3 : 0;
+		// A caixa sobe para a cabeça dele: uma casa acima dos pés.
+		const head = await page.getByTestId('caixas-builder').boundingBox();
+		const carried = await page.getByTestId('caixas-box').boundingBox();
+		if (!head || !carried) throw new Error('caixa não subiu para a cabeça');
+		expect(carried.y).toBeLessThan(head.y - 4);
+		expect(Math.round((carried.x - field.x - 6) / cell)).toBe(boxCol);
+
+		// Carrega para o lado: a caixa vai junto, na cabeça.
+		const target = boxCol <= 1 ? 5 : 1;
 		await tapColumn(page, target);
 		await expect.poll(async () => builderColumn(page)).toBe(target + 1);
 
-		const moved = await page.getByTestId('caixas-box').boundingBox();
-		if (!moved) throw new Error('caixa sumiu durante o arrasto');
-		expect(Math.round((moved.x - field.x - 6) / cell)).toBe(target);
+		const walked = await page.getByTestId('caixas-box').boundingBox();
+		if (!walked) throw new Error('caixa sumiu no caminho');
+		expect(Math.round((walked.x - field.x - 6) / cell)).toBe(target);
 
-		await page.getByRole('button', { name: 'Soltar' }).click();
+		// Largar derruba a caixa na frente dele: ela desce, encaixa e pontua.
+		const score = Number(await page.getByTestId('caixas-score').textContent());
+		await page.getByRole('button', { name: 'Largar' }).click();
 		await expect(page.getByRole('button', { name: 'Pegar' })).toBeVisible();
+		await expect
+			.poll(async () => Number(await page.getByTestId('caixas-score').textContent()), { timeout: 5_000 })
+			.toBeGreaterThan(score);
 	});
 
 	test('subir uma casa e andar sem apoio: o construtor volta para o chão', async ({ page }) => {
@@ -134,6 +146,6 @@ test.describe('Caixas', () => {
 		}
 
 		await page.keyboard.press(' ');
-		await expect(page.getByRole('button', { name: 'Soltar' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Largar' })).toBeVisible();
 	});
 });

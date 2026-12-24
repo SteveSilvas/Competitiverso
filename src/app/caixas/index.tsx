@@ -186,7 +186,7 @@ export default function CaixasScreen() {
 			};
 		}
 		return {
-			label: game.grabbed ? 'Caixa na mão' : 'Você está jogando',
+			label: game.grabbed ? 'Caixa na cabeça' : 'Você está jogando',
 			color: ACCENT,
 			hint: game.lastAction,
 			kicker: `NÍVEL ${game.level} · ${fallMs(game.level)} MS`,
@@ -246,10 +246,10 @@ export default function CaixasScreen() {
 						<Pressable
 							onPress={() => setGame((state) => toggleGrab(state))}
 							accessibilityRole="button"
-							accessibilityLabel={game.grabbed ? 'Soltar' : 'Pegar'}
+							accessibilityLabel={game.grabbed ? 'Largar' : 'Pegar'}
 							className="flex-[1.7] bg-space-surface border border-space-border py-3.5 rounded-2xl items-center justify-center active:opacity-75"
 						>
-							<Text className="text-slate-100 font-extrabold text-base">{game.grabbed ? 'Soltar' : 'Pegar'}</Text>
+							<Text className="text-slate-100 font-extrabold text-base">{game.grabbed ? 'Largar' : 'Pegar'}</Text>
 						</Pressable>
 					</View>
 					<View className="flex-row gap-2">

@@ -2,8 +2,9 @@
  * Caixas: empilhamento com um construtor dentro do poço. As caixas são todas
  * iguais (uma casa cada), caem em colunas sorteadas e descem uma casa por vez.
  * O construtor ocupa uma casa do poço, anda de lado — caindo quando sai da
- * pilha — e sobe uma casa por vez para andar em cima das caixas. Com o botão de
- * pegar, ele arrasta a caixa que está acima dele na própria coluna.
+ * pilha — e sobe uma casa por vez para andar em cima das caixas. Ele pega a
+ * caixa que está acima dele e a carrega na cabeça, uma por vez; ao largar, a
+ * caixa cai na frente dele (ou atrás, quando na frente não cabe).
  *
  * O motor é puro: recebe o tempo do quadro e devolve o estado novo, sem React.
  */
@@ -35,7 +36,9 @@ export interface CaixasState {
 	board: CaixasBoard;
 	box: CaixasBox | null;
 	builder: CaixasBuilder;
-	/** `true` enquanto o construtor está com a caixa na mão. */
+	/** Direção em que ele olha: a caixa largada cai na frente, ou atrás sem espaço. */
+	facing: 1 | -1;
+	/** `true` enquanto a caixa está na cabeça do construtor. */
 	grabbed: boolean;
 	score: number;
 	lines: number;
@@ -113,12 +116,13 @@ export function createCaixasState(): CaixasState {
 		board: emptyCaixasBoard(),
 		box: null,
 		builder: { row: CAIXAS_GROUND_ROW, col: Math.floor(CAIXAS_COLS / 2) },
+		facing: 1,
 		grabbed: false,
 		score: 0,
 		lines: 0,
 		level: 1,
 		dropTimer: 0,
-		lastAction: 'Toque em Jogar: as caixas caem e o construtor as arrasta.',
+		lastAction: 'Toque em Jogar: ande, suba e pegue a caixa que vem por cima.',
 	};
 }
 
@@ -153,9 +157,10 @@ export function toggleCaixasPause(state: CaixasState): CaixasState {
 }
 
 /**
- * Anda uma coluna por passo, com a caixa na mão ela vem junto. Passo recusado:
- * caixa empilhada na casa de destino, beirada do poço ou — arrastando — caixa
- * no caminho da própria caixa. Depois de andar ele cai até apoiar.
+ * Anda uma coluna por passo, virando a cara para o lado do passo — é para lá
+ * que a caixa na cabeça cai quando ele larga. Passo recusado: caixa empilhada
+ * na casa de destino, beirada do poço ou — carregando — caixa sem espaço na
+ * cabeça depois do passo. Depois de andar ele cai até apoiar.
  */
 export function moveBuilder(state: CaixasState, dx: number): CaixasState {
 	if (state.status !== 'running' || dx === 0) return state;
@@ -166,13 +171,16 @@ export function moveBuilder(state: CaixasState, dx: number): CaixasState {
 		const { row, col } = next.builder;
 		const target = col + step;
 		if (!freeForBuilder(next.board, row, target)) break;
-		if (next.grabbed && next.box && !freeForBuilder(next.board, next.box.row, target)) break;
+		if (next.grabbed && !freeForBuilder(next.board, row - 1, target)) break;
 
 		next = settleBuilder({
 			...next,
+			facing: step,
 			builder: { row, col: target },
-			box: next.grabbed && next.box ? { ...next.box, col: target } : next.box,
+			box: next.grabbed ? { row, col: target } : next.box,
 		});
+		// Com a caixa na cabeça ela desce junto quando ele cai do degrau.
+		if (next.grabbed && next.box) next = { ...next, box: { row: next.builder.row - 1, col: target } };
 	}
 	return next;
 }
@@ -186,12 +194,12 @@ export function moveBuilderTo(state: CaixasState, col: number): CaixasState {
 
 /**
  * Sobe uma casa: é o pulo dele para o topo da pilha. No ar ele não sobe de
- * novo — o apoio vem do passo que dá em cima da caixa —, e com a caixa na mão
- * o pulo é recusado (caixa não sobe).
+ * novo — o apoio vem do passo que dá em cima da caixa —, e com a caixa na
+ * cabeça o pulo é recusado (caixa não sobe).
  */
 export function climbBuilder(state: CaixasState): CaixasState {
 	if (state.status !== 'running') return state;
-	if (state.grabbed) return { ...state, lastAction: 'Solte a caixa para subir.' };
+	if (state.grabbed) return { ...state, lastAction: 'Largue a caixa para subir.' };
 
 	const { row, col } = state.builder;
 	if (row <= 0) return { ...state, lastAction: 'Teto da obra.' };
@@ -200,15 +208,53 @@ export function climbBuilder(state: CaixasState): CaixasState {
 	return { ...state, builder: { row: row - 1, col }, lastAction: 'Subiu uma casa.' };
 }
 
-/** Pega a caixa que está acima dele na própria coluna, ou solta a que tem na mão. */
+/**
+ * Coluna em que a caixa cai ao ser largada: na frente dele. Sem espaço na
+ * cabeça ali, atrás; sem espaço nos dois lados, `null`.
+ */
+export function releaseColumn(state: CaixasState): number | null {
+	const { row, col } = state.builder;
+	const head = row - 1;
+	if (freeForBuilder(state.board, head, col + state.facing)) return col + state.facing;
+	if (freeForBuilder(state.board, head, col - state.facing)) return col - state.facing;
+	return null;
+}
+
+/** Larga a caixa da cabeça: ela cai na frente dele, ou atrás quando não cabe. */
+export function releaseBox(state: CaixasState): CaixasState {
+	if (state.status !== 'running' || !state.box || !state.grabbed) return state;
+
+	const column = releaseColumn(state);
+	if (column === null) return { ...state, lastAction: 'Sem espaço para largar a caixa.' };
+
+	const behind = column !== state.builder.col + state.facing;
+	return {
+		...state,
+		box: { row: state.builder.row - 1, col: column },
+		grabbed: false,
+		dropTimer: 0,
+		lastAction: behind ? 'Caixa largada atrás: na frente não cabia.' : 'Caixa largada na frente.',
+	};
+}
+
+/**
+ * Pega a caixa que está acima dele na própria coluna — ela vai para a cabeça —
+ * ou larga a que está lá. Ele carrega uma caixa por vez.
+ */
 export function toggleGrab(state: CaixasState): CaixasState {
 	if (state.status !== 'running' || !state.box) return state;
-	if (state.grabbed) return { ...state, grabbed: false, lastAction: 'Caixa solta.' };
+	if (state.grabbed) return releaseBox(state);
 
 	if (state.box.col !== state.builder.col || state.box.row >= state.builder.row) {
 		return { ...state, lastAction: 'Fique embaixo da caixa, na coluna dela, para pegá-la.' };
 	}
-	return { ...state, grabbed: true, lastAction: 'Caixa na mão: ande para arrastar.' };
+	return {
+		...state,
+		box: { row: state.builder.row - 1, col: state.builder.col },
+		grabbed: true,
+		dropTimer: 0,
+		lastAction: 'Caixa na cabeça: ande e largue na frente dele.',
+	};
 }
 
 /** Linha onde a caixa cai se ninguém mexer nela — desenhada como sombra. */
@@ -217,6 +263,25 @@ export function landingRow(state: CaixasState): number | null {
 	let row = state.box.row;
 	while (!boxBlocked(state.board, row + 1, state.box.col)) row += 1;
 	return row;
+}
+
+/**
+ * Casa da sombra: a queda da caixa livre ou, com a caixa na cabeça, onde ela
+ * para depois de largada.
+ */
+export function shadowTarget(state: CaixasState): { row: number; col: number } | null {
+	if (!state.box) return null;
+
+	if (!state.grabbed) {
+		const row = landingRow(state);
+		return row === null ? null : { row, col: state.box.col };
+	}
+
+	const col = releaseColumn(state);
+	if (col === null) return null;
+	let row = state.builder.row - 1;
+	while (!boxBlocked(state.board, row + 1, col)) row += 1;
+	return { row, col };
 }
 
 /** Encaixa a caixa no tabuleiro, limpa as linhas cheias e chama a próxima. */
@@ -268,10 +333,11 @@ function lockBox(state: CaixasState, random: () => number): CaixasState {
 
 /**
  * Relógio do jogo: acumula o tempo do quadro e desce uma casa a cada
- * `fallMs(level)`. Um quadro longo processa no máximo 40 passos.
+ * `fallMs(level)`. Com a caixa na cabeça o relógio não mexe nela — ela só cai
+ * quando ele larga. Um quadro longo processa no máximo 40 passos.
  */
 export function stepCaixas(state: CaixasState, dtMs: number, random: () => number = Math.random): CaixasState {
-	if (state.status !== 'running' || !state.box) return state;
+	if (state.status !== 'running' || !state.box || state.grabbed) return state;
 
 	let next: CaixasState = { ...state, dropTimer: state.dropTimer + Math.max(0, dtMs) };
 	const interval = fallMs(next.level);
