@@ -251,6 +251,7 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 	const { row: builderRow, col: builderCol } = state.builder;
 
 	const box = state.box;
+	const pushed = state.pushed;
 	const landing = box === null ? null : landingRow(state);
 
 	// O poço treme junto com a explosão: o susto tem que chegar na tela.
@@ -283,7 +284,8 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 					<View key={`row-${rowIndex}`} style={{ flexDirection: 'row' }}>
 						{row.map((cellValue, colIndex) => {
 							const isFalling = box !== null && box.row === rowIndex && box.col === colIndex;
-							const isShadow = !isFalling && landing !== null && box !== null && landing === rowIndex && box.col === colIndex;
+							const isPushed = pushed !== null && pushed.row === rowIndex && pushed.col === colIndex;
+							const isShadow = !isFalling && !isPushed && landing !== null && box !== null && landing === rowIndex && box.col === colIndex;
 
 							if (cellValue !== 0) {
 								return <BoxCell key={`cell-${rowIndex}-${colIndex}`} size={cell} color={CAIXAS_BOX_COLOR} testID="caixas-stack" />;
@@ -295,6 +297,16 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 										size={cell}
 										color={CAIXAS_FALLING_COLOR}
 										testID="caixas-box"
+									/>
+								);
+							}
+							if (isPushed) {
+								return (
+									<BoxCell
+										key={`cell-${rowIndex}-${colIndex}`}
+										size={cell}
+										color={CAIXAS_FALLING_COLOR}
+										testID="caixas-pushed"
 									/>
 								);
 							}

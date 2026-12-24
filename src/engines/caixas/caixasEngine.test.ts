@@ -276,7 +276,7 @@ describe('caixasEngine', () => {
 
 		expect(turned.builder.col).toBe(3);
 		expect(turned.facing).toBe(1);
-		expect(pushableBox(turned)).toEqual({ row: CAIXAS_GROUND_ROW, col: 4, target: 5, falling: false });
+		expect(pushableBox(turned)).toEqual({ row: CAIXAS_GROUND_ROW, col: 4, target: 5, kind: 'stack' });
 	});
 
 	it('empurra também a caixa que está caindo, na altura dele', () => {
@@ -337,18 +337,126 @@ describe('caixasEngine', () => {
 		expect(pushed.lastAction).toBe('Tire as caixas de cima antes de empurrar essa.');
 	});
 
-	it('caixa empilhada precisa de apoio na coluna da frente', () => {
+	it('caixa empurrada para o vazio sai do tabuleiro e fica caindo', () => {
 		// Ele em cima da caixa da coluna 3 e a caixa da frente sem chão do outro lado.
 		const board = emptyCaixasBoard();
 		board[CAIXAS_ROWS - 1][3] = 1;
 		board[CAIXAS_ROWS - 1][4] = 1;
 		board[CAIXAS_ROWS - 2][4] = 1;
 
-		const state = running({ board, builder: { row: CAIXAS_ROWS - 2, col: 3 }, box: { row: 0, col: 0 } });
+		const state = running({ board, builder: { row: CAIXAS_ROWS - 2, col: 3 }, box: null });
 		const pushed = pushBox(state);
 
-		expect(pushed.board).toEqual(board);
-		expect(pushed.lastAction).toBe('Sem apoio na coluna da frente: a caixa cairia.');
+		expect(pushed.board[CAIXAS_ROWS - 2][4]).toBe(0);
+		expect(pushed.board[CAIXAS_ROWS - 2][5]).toBe(0);
+		expect(pushed.pushed).toEqual({ row: CAIXAS_ROWS - 2, col: 5 });
+		expect(pushed.lastAction).toBe('Empurrou a caixa para o vazio: ela desce até encaixar.');
+	});
+
+	it('a caixa empurrada desce uma casa por tique e encaixa no chão', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_ROWS - 1][3] = 1;
+		board[CAIXAS_ROWS - 1][4] = 1;
+		board[CAIXAS_ROWS - 2][4] = 1;
+
+		const state = running({ board, builder: { row: CAIXAS_ROWS - 2, col: 3 }, box: null });
+		const pushed = pushBox(state);
+
+		const falling = stepCaixas(pushed, fallMs(pushed.level), seeded(1));
+		expect(falling.pushed).toEqual({ row: CAIXAS_ROWS - 1, col: 5 });
+		expect(falling.board[CAIXAS_ROWS - 1][5]).toBe(0);
+
+		const locked = stepCaixas(falling, fallMs(falling.level), seeded(1));
+		expect(locked.pushed).toBeNull();
+		expect(locked.board[CAIXAS_ROWS - 1][5]).toBe(1);
+		expect(locked.score).toBe(1);
+		expect(locked.lastAction).toBe('A caixa empurrada desceu e encaixou.');
+	});
+
+	it('a caixa empurrada encaixa em cima do que já está na coluna', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_ROWS - 1][3] = 1;
+		board[CAIXAS_ROWS - 1][4] = 1;
+		board[CAIXAS_ROWS - 2][4] = 1;
+		board[CAIXAS_ROWS - 1][5] = 1;
+
+		const state = running({ board, builder: { row: CAIXAS_ROWS - 2, col: 3 }, box: null });
+		let next = pushBox(state);
+		for (let step = 0; step < 6 && next.pushed; step += 1) next = stepCaixas(next, fallMs(next.level), seeded(1));
+
+		expect(next.pushed).toBeNull();
+		expect(next.board[CAIXAS_ROWS - 2][5]).toBe(1);
+		expect(next.board[CAIXAS_ROWS - 1][5]).toBe(1);
+	});
+
+	it('a caixa empurrada completa a linha e limpa', () => {
+		const board = emptyCaixasBoard();
+		for (let col = 0; col < CAIXAS_COLS; col += 1) board[CAIXAS_GROUND_ROW][col] = 1;
+		board[CAIXAS_GROUND_ROW][5] = 0;
+
+		const state = running({ board, pushed: { row: CAIXAS_GROUND_ROW - 1, col: 5 }, box: null, builder: { row: 0, col: 0 } });
+		// Dois tiques: um para descer a última casa, outro para encaixar.
+		const next = stepCaixas(state, fallMs(state.level) * 2, seeded(2));
+
+		expect(next.lines).toBe(1);
+		expect(next.score).toBe(1 + CAIXAS_LINE_POINTS);
+	});
+
+	it('uma caixa empurrada por vez: a segunda espera a primeira cair', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_ROWS - 1][3] = 1;
+		board[CAIXAS_ROWS - 1][4] = 1;
+		board[CAIXAS_ROWS - 2][4] = 1;
+
+		const state = running({
+			board,
+			builder: { row: CAIXAS_ROWS - 2, col: 3 },
+			box: null,
+			pushed: { row: 3, col: 7 },
+		});
+		const refused = pushBox(state);
+
+		expect(refused.board).toEqual(board);
+		expect(refused.pushed).toEqual({ row: 3, col: 7 });
+		expect(refused.lastAction).toBe('Deixe a caixa que ele empurrou cair antes de empurrar outra.');
+	});
+
+	it('a caixa empurrada pode ser empurrada de novo enquanto desce', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_ROWS - 1][3] = 1;
+
+		const state = running({ board, builder: { row: CAIXAS_ROWS - 1, col: 3 }, box: null, pushed: { row: CAIXAS_GROUND_ROW, col: 4 } });
+		expect(pushableBox(state)).toEqual({ row: CAIXAS_GROUND_ROW, col: 4, target: 5, kind: 'pushed' });
+
+		const pushed = pushBox(state);
+		expect(pushed.pushed).toEqual({ row: CAIXAS_GROUND_ROW, col: 5 });
+		expect(pushed.builder).toEqual({ row: CAIXAS_GROUND_ROW, col: 4 });
+	});
+
+	it('a caixa empurrada que cai na casa do construtor explode', () => {
+		const state = running({ box: null, pushed: { row: 6, col: 4 }, builder: { row: 7, col: 4 } });
+		const next = stepCaixas(state, fallMs(state.level), seeded(3));
+
+		expect(next.status).toBe('over');
+		expect(next.explosion).toEqual({ row: 7, col: 4 });
+		expect(next.pushed).toBeNull();
+	});
+
+	it('a caixa empurrada não chama outra caixa: a do teto continua', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_GROUND_ROW][4] = 1;
+
+		const state = running({
+			board,
+			box: { row: 0, col: 0 },
+			pushed: { row: CAIXAS_GROUND_ROW - 1, col: 4 },
+			builder: { row: CAIXAS_GROUND_ROW, col: 6 },
+		});
+		const next = stepCaixas(state, fallMs(state.level), seeded(4));
+
+		expect(next.pushed).toBeNull();
+		expect(next.board[CAIXAS_GROUND_ROW - 1][4]).toBe(1);
+		expect(next.box).toEqual({ row: 1, col: 0 });
 	});
 
 	it('empurra no alto quando as duas colunas têm apoio', () => {
