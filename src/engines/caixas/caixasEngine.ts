@@ -4,7 +4,8 @@
  * O construtor ocupa uma casa do poço, anda de lado — caindo quando sai da
  * pilha — e sobe uma casa por vez para andar em cima das caixas. Ele empurra
  * com as mãos: a caixa da frente, caída ou empilhada, desliza uma coluna
- * quando há espaço e ele avança junto. Uma caixa por empurrão.
+ * quando há espaço e ele avança junto. Uma caixa por empurrão. Caixa que cai
+ * na casa dele explode — com animação na tela — e a partida acaba.
  *
  * O motor é puro: recebe o tempo do quadro e devolve o estado novo, sem React.
  */
@@ -31,6 +32,15 @@ export interface CaixasBuilder {
 	col: number;
 }
 
+/**
+ * Casa onde a caixa bateu no construtor. Guarda o canto para a animação de
+ * explosão e é a marca de que a partida acabou assim, não no teto.
+ */
+export interface CaixasExplosion {
+	row: number;
+	col: number;
+}
+
 export interface CaixasState {
 	status: CaixasStatus;
 	board: CaixasBoard;
@@ -43,6 +53,8 @@ export interface CaixasState {
 	level: number;
 	/** Tempo acumulado até a próxima queda automática. */
 	dropTimer: number;
+	/** Casa da explosão que encerrou a partida; `null` enquanto ninguém explodiu. */
+	explosion: CaixasExplosion | null;
 	lastAction: string;
 }
 
@@ -119,6 +131,7 @@ export function createCaixasState(): CaixasState {
 		lines: 0,
 		level: 1,
 		dropTimer: 0,
+		explosion: null,
 		lastAction: 'Toque em Jogar: ande, suba e empurre as caixas da frente.',
 	};
 }
@@ -263,11 +276,17 @@ export function pushBox(state: CaixasState): CaixasState {
 	});
 }
 
-/** Linha onde a caixa cai se ninguém mexer nela — desenhada como sombra. */
+/**
+ * Linha onde a caixa cai se ninguém mexer nela — desenhada como sombra. Na
+ * coluna do construtor ela para na casa dele: é ali que a caixa explode.
+ */
 export function landingRow(state: CaixasState): number | null {
 	if (!state.box) return null;
 	let row = state.box.row;
-	while (!boxBlocked(state.board, row + 1, state.box.col)) row += 1;
+	while (!boxBlocked(state.board, row + 1, state.box.col)) {
+		row += 1;
+		if (state.box.col === state.builder.col && row >= state.builder.row) break;
+	}
 	return row;
 }
 
@@ -341,6 +360,16 @@ export function stepCaixas(state: CaixasState, dtMs: number, random: () => numbe
 
 		const box = next.box;
 		if (!box) break;
+		// A caixa entra na casa do construtor: explode e a obra acaba.
+		if (box.col === next.builder.col && box.row + 1 >= next.builder.row) {
+			return {
+				...next,
+				box: null,
+				status: 'over',
+				explosion: { row: next.builder.row, col: box.col },
+				lastAction: 'A caixa caiu em cima do construtor e explodiu.',
+			};
+		}
 		if (boxBlocked(next.board, box.row + 1, box.col)) {
 			next = lockBox(next, random);
 			break;

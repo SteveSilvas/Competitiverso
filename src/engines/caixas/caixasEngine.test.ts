@@ -110,12 +110,63 @@ describe('caixasEngine', () => {
 
 	it('a caixa para em cima da pilha em vez de atravessar', () => {
 		const board = emptyCaixasBoard();
-		board[CAIXAS_ROWS - 1][4] = 1;
-		const state = running({ board, box: { row: 0, col: 4 } });
+		board[CAIXAS_ROWS - 1][5] = 1;
+		const state = running({ board, box: { row: 0, col: 5 } });
 
 		const locked = dropUntilLocked(state, seeded(9));
-		expect(locked.board[CAIXAS_ROWS - 2][4]).toBe(1);
-		expect(locked.board[CAIXAS_ROWS - 1][4]).toBe(1);
+		expect(locked.board[CAIXAS_ROWS - 2][5]).toBe(1);
+		expect(locked.board[CAIXAS_ROWS - 1][5]).toBe(1);
+	});
+
+	it('a caixa que cai na casa do construtor explode e encerra a partida', () => {
+		const state = running({ box: { row: CAIXAS_GROUND_ROW - 1, col: 4 } });
+		const next = stepCaixas(state, fallMs(state.level), seeded(3));
+
+		expect(next.status).toBe('over');
+		expect(next.box).toBeNull();
+		expect(next.explosion).toEqual({ row: CAIXAS_GROUND_ROW, col: 4 });
+		expect(next.lastAction).toBe('A caixa caiu em cima do construtor e explodiu.');
+		// A caixa não encaixa nem pontua: ela some na explosão.
+		expect(next.board[CAIXAS_GROUND_ROW][4]).toBe(0);
+		expect(next.score).toBe(0);
+	});
+
+	it('explode também quando a caixa já está na casa dele', () => {
+		const state = running({ box: { row: CAIXAS_GROUND_ROW, col: 4 } });
+		const next = stepCaixas(state, fallMs(state.level), seeded(4));
+
+		expect(next.status).toBe('over');
+		expect(next.explosion).toEqual({ row: CAIXAS_GROUND_ROW, col: 4 });
+	});
+
+	it('em outra coluna a caixa cai normal', () => {
+		const state = running({ box: { row: 0, col: 3 } });
+		const next = stepCaixas(state, fallMs(state.level), seeded(4));
+
+		expect(next.status).toBe('running');
+		expect(next.explosion).toBeNull();
+	});
+
+	it('a sombra para na casa do construtor, que é onde a caixa bate nele', () => {
+		expect(landingRow(running({ box: { row: 0, col: 4 } }))).toBe(CAIXAS_GROUND_ROW);
+	});
+
+	it('construtor em cima da pilha também é atingido', () => {
+		const board = boardWithStack(4, 3);
+		const state = running({ board, box: { row: 0, col: 4 }, builder: { row: CAIXAS_ROWS - 4, col: 4 } });
+		const next = dropUntilLocked(state, seeded(2));
+
+		expect(next.status).toBe('over');
+		expect(next.explosion).toEqual({ row: CAIXAS_ROWS - 4, col: 4 });
+	});
+
+	it('partida nova não carrega a explosão da anterior', () => {
+		const exploded = stepCaixas(running({ box: { row: CAIXAS_GROUND_ROW - 1, col: 4 } }), fallMs(1), seeded(6));
+		expect(exploded.explosion).not.toBeNull();
+
+		const fresh = startCaixas(createCaixasState(), seeded(8));
+		expect(fresh.explosion).toBeNull();
+		expect(fresh.status).toBe('running');
 	});
 
 	it('linha completa some, pontua e desce o que estava acima', () => {

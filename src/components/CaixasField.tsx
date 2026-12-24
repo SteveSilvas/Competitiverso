@@ -1,10 +1,15 @@
 import { CAIXAS_COLS, CAIXAS_ROWS, CaixasState, landingRow } from '@/engines/caixas/caixasEngine';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, View } from 'react-native';
 
 /** Caixa empilhada (papelão) e caixa que está caindo (destaque). */
 export const CAIXAS_BOX_COLOR = '#D9A066';
 export const CAIXAS_FALLING_COLOR = '#FBBF24';
+/** Duração da explosão: a tela espera isso antes de mostrar o resultado. */
+export const CAIXAS_EXPLOSION_MS = 900;
 const PADDING = 6;
+const DEBRIS_COUNT = 8;
+const DEBRIS_COLORS = [CAIXAS_BOX_COLOR, CAIXAS_FALLING_COLOR, '#FCA5A5'];
 
 /**
  * Uma caixa do poço. O respiro é `padding` dentro da célula, e não `margin`:
@@ -39,6 +44,115 @@ function BoxCell({
 	);
 }
 
+/**
+ * A caixa que caiu na casa do construtor: clarão, núcleo branco, anel que abre
+ * e estilhaços girando para fora com a gravidade puxando de volta. Monta
+ * quando a explosão aparece no estado e roda uma vez só — reiniciar a partida
+ * desmonta ela, então a próxima começa do zero.
+ */
+function Explosion({ row, col, cell }: { row: number; col: number; cell: number }) {
+	const [progress] = useState(() => new Animated.Value(0));
+
+	useEffect(() => {
+		Animated.timing(progress, {
+			toValue: 1,
+			duration: CAIXAS_EXPLOSION_MS,
+			easing: Easing.out(Easing.cubic),
+			useNativeDriver: true,
+		}).start();
+	}, [progress]);
+
+	const flash = cell * 3;
+	const core = cell * 1.5;
+	const fade = progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 0.85, 0] });
+	const flashScale = progress.interpolate({ inputRange: [0, 0.18, 1], outputRange: [0.15, 1, 1.6] });
+	const ringScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.25, 2.8] });
+	const ringOpacity = progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0.6, 0] });
+
+	return (
+		<View
+			pointerEvents="none"
+			testID="caixas-explosion"
+			style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell }}
+		>
+			<Animated.View
+				style={{
+					position: 'absolute',
+					left: (cell - flash) / 2,
+					top: (cell - flash) / 2,
+					width: flash,
+					height: flash,
+					borderRadius: flash / 2,
+					backgroundColor: CAIXAS_FALLING_COLOR,
+					opacity: fade,
+					transform: [{ scale: flashScale }],
+				}}
+			/>
+			<Animated.View
+				style={{
+					position: 'absolute',
+					left: (cell - core) / 2,
+					top: (cell - core) / 2,
+					width: core,
+					height: core,
+					borderRadius: core / 2,
+					backgroundColor: '#FEF3C7',
+					opacity: fade,
+					transform: [{ scale: flashScale }],
+				}}
+			/>
+			<Animated.View
+				style={{
+					position: 'absolute',
+					left: (cell - core) / 2,
+					top: (cell - core) / 2,
+					width: core,
+					height: core,
+					borderRadius: core / 2,
+					borderWidth: 3,
+					borderColor: '#FCA5A5',
+					opacity: ringOpacity,
+					transform: [{ scale: ringScale }],
+				}}
+			/>
+			{Array.from({ length: DEBRIS_COUNT }, (_, index) => {
+				const angle = (index / DEBRIS_COUNT) * Math.PI * 2;
+				const distance = cell * (1.1 + (index % 3) * 0.4);
+				const size = Math.max(3, Math.round(cell * 0.28));
+				const translateX = progress.interpolate({
+					inputRange: [0, 1],
+					outputRange: [0, Math.cos(angle) * distance],
+				});
+				// Sobe, perde força e cai: a gravidade puxa os estilhaços de volta.
+				const translateY = progress.interpolate({
+					inputRange: [0, 0.55, 1],
+					outputRange: [0, Math.sin(angle) * distance * 0.8, Math.sin(angle) * distance + cell * 0.9],
+				});
+				const rotate = progress.interpolate({
+					inputRange: [0, 1],
+					outputRange: ['0deg', `${index % 2 === 0 ? 280 : -280}deg`],
+				});
+
+				return (
+					<Animated.View
+						key={`debris-${index}`}
+						style={{
+							position: 'absolute',
+							left: (cell - size) / 2,
+							top: (cell - size) / 2,
+							width: size,
+							height: size,
+							borderRadius: 2,
+							backgroundColor: DEBRIS_COLORS[index % DEBRIS_COLORS.length],
+							opacity: fade,
+							transform: [{ translateX }, { translateY }, { rotate }],
+						}}
+					/>
+				);
+			})}
+		</View>
+	);
+}
 /**
  * O construtor: capacete com aba, rosto, colete com faixa refletiva, braços
  * esticados para a frente (é com eles que ele empurra) e pernas. É desenhado com
@@ -139,14 +253,30 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 	const box = state.box;
 	const landing = box === null ? null : landingRow(state);
 
+	// O poço treme junto com a explosão: o susto tem que chegar na tela.
+	const [shake] = useState(() => new Animated.Value(0));
+	const explosion = state.explosion;
+	useEffect(() => {
+		if (!explosion) return;
+		shake.setValue(0);
+		Animated.sequence([
+			Animated.timing(shake, { toValue: 1, duration: 55, useNativeDriver: true }),
+			Animated.timing(shake, { toValue: -1, duration: 70, useNativeDriver: true }),
+			Animated.timing(shake, { toValue: 0.6, duration: 70, useNativeDriver: true }),
+			Animated.timing(shake, { toValue: -0.3, duration: 70, useNativeDriver: true }),
+			Animated.timing(shake, { toValue: 0, duration: 90, useNativeDriver: true }),
+		]).start();
+	}, [explosion, shake]);
+	const shakeX = shake.interpolate({ inputRange: [-1, 1], outputRange: [-6, 6] });
+
 	return (
 		<View
 			testID="caixas-field"
 			style={{ width: cardWidth }}
 			className="bg-space-surface border border-space-border rounded-3xl items-center"
 		>
-			<View
-				style={{ width: gridWidth, height: gridHeight, marginTop: PADDING }}
+			<Animated.View
+				style={{ width: gridWidth, height: gridHeight, marginTop: PADDING, transform: [{ translateX: shakeX }] }}
 				className="bg-space-bg rounded-xl overflow-hidden"
 			>
 				{state.board.map((row, rowIndex) => (
@@ -212,7 +342,9 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 						<BuilderFigure size={builderSize} />
 					</View>
 				</View>
-			</View>
+
+				{explosion ? <Explosion row={explosion.row} col={explosion.col} cell={cell} /> : null}
+			</Animated.View>
 
 			<View style={{ height: PADDING }} />
 		</View>

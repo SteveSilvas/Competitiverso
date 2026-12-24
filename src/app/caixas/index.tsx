@@ -1,11 +1,12 @@
 import { BackButton } from '@/components/BackButton';
-import { CAIXAS_FALLING_COLOR, CaixasField, caixasFieldMetrics } from '@/components/CaixasField';
+import { CAIXAS_EXPLOSION_MS, CAIXAS_FALLING_COLOR, CaixasField, caixasFieldMetrics } from '@/components/CaixasField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import {
 	CAIXAS_COLS,
 	CAIXAS_ROWS,
+	CaixasExplosion,
 	CaixasState,
 	climbBuilder,
 	createCaixasState,
@@ -34,11 +35,14 @@ export default function CaixasScreen() {
 	const [game, setGame] = useState<CaixasState>(() => createCaixasState());
 	const [best, setBest] = useState(0);
 	const [newRecord, setNewRecord] = useState(false);
+	/** Explosão que já rodou na tela: o resultado só aparece depois dela. */
+	const [explosionDone, setExplosionDone] = useState<CaixasExplosion | null>(null);
 
 	/** Coluna pedida no toque; o construtor anda um passo por vez até chegar. */
 	const targetCol = useRef<number | null>(null);
 
 	const over = game.status === 'over';
+	const resultVisible = over && (!game.explosion || explosionDone === game.explosion);
 	const running = game.status === 'running';
 	/** Largura do poço: sobra a altura da tela depois do cabeçalho e dos botões. */
 	const fieldWidth = Math.max(150, Math.min(width - 56, (height - 360) / (CAIXAS_ROWS / CAIXAS_COLS), 300));
@@ -70,6 +74,12 @@ export default function CaixasScreen() {
 			alive = false;
 		};
 	}, []);
+
+	useEffect(() => {
+		if (!game.explosion) return;
+		const timer = setTimeout(() => setExplosionDone(game.explosion), CAIXAS_EXPLOSION_MS);
+		return () => clearTimeout(timer);
+	}, [game.explosion]);
 
 	useEffect(() => {
 		if (!over) return;
@@ -174,7 +184,12 @@ export default function CaixasScreen() {
 
 	const banner = (() => {
 		if (over) {
-			return { label: 'Fim de obra', color: colors.loss, hint: game.lastAction, kicker: 'FIM DE JOGO' };
+			return {
+				label: game.explosion ? 'A caixa explodiu' : 'Fim de obra',
+				color: colors.loss,
+				hint: game.lastAction,
+				kicker: game.explosion ? 'BOOM' : 'FIM DE JOGO',
+			};
 		}
 		if (game.status === 'paused') {
 			return {
@@ -278,11 +293,17 @@ export default function CaixasScreen() {
 				</View>
 
 				<VictoryModal
-					visible={over}
+					visible={resultVisible}
 					outcome="loss"
 					accentColor={newRecord ? colors.pastelPeach : undefined}
-					kicker={newRecord ? 'NOVO RECORDE' : 'FIM DE JOGO'}
-					title={newRecord ? 'Novo recorde!' : `Você fez ${game.score} ponto${game.score === 1 ? '' : 's'}`}
+					kicker={game.explosion ? 'BOOM' : newRecord ? 'NOVO RECORDE' : 'FIM DE JOGO'}
+					title={
+						game.explosion
+							? 'A caixa explodiu!'
+							: newRecord
+								? 'Novo recorde!'
+								: `Você fez ${game.score} ponto${game.score === 1 ? '' : 's'}`
+					}
 					subtitle={`${game.lines} linha${game.lines === 1 ? '' : 's'} · nível ${game.level}${newRecord ? '' : ` · recorde ${best}`}`}
 					detail={game.lastAction}
 					onPrimary={startMatch}

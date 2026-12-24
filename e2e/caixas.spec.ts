@@ -15,6 +15,23 @@ async function tapColumn(page: Page, col: number) {
 	await page.mouse.click(field.x + 6 + cell * (col + 0.5), area.y + area.height / 2);
 }
 
+/** Coluna (0-based) da caixa que está caindo. */
+async function fallingColumn(page: Page): Promise<number> {
+	const field = await page.getByTestId('caixas-field').boundingBox();
+	const box = await page.getByTestId('caixas-box').boundingBox();
+	if (!field || !box) throw new Error('caixa ou campo não medido');
+
+	const cell = (field.width - 12) / 8;
+	return Math.round((box.x - field.x - 6) / cell);
+}
+
+/** Sai de baixo da caixa: na casa do construtor ela explode e a partida acaba. */
+async function desviarDaCaixa(page: Page) {
+	const col = await fallingColumn(page);
+	await tapColumn(page, col === 0 ? 1 : col - 1);
+	await expect.poll(async () => builderColumn(page)).toBe(col === 0 ? 2 : col);
+}
+
 test.describe('Caixas', () => {
 	test('começa parado e o Jogar liga a partida', async ({ page }) => {
 		await page.goto('/caixas');
@@ -44,6 +61,9 @@ test.describe('Caixas', () => {
 	test('a caixa cai sozinha e encaixa pontuando', async ({ page }) => {
 		await page.goto('/caixas');
 		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		// Sai de baixo da caixa: na cabeça do construtor ela explodiria.
+		await desviarDaCaixa(page);
 
 		await expect
 			.poll(async () => Number(await page.getByTestId('caixas-score').textContent()))
@@ -85,15 +105,14 @@ test.describe('Caixas', () => {
 			if (!falling) throw new Error('caixa não medida');
 			const col = Math.round((falling.x - field.x - 6) / cell);
 
-			// Alinha embaixo da caixa e espera ela encaixar no chão da coluna dele.
-			await tapColumn(page, col);
-			await expect.poll(async () => builderColumn(page)).toBe(col + 1);
-			await expect.poll(async () => Number(await page.getByTestId('caixas-score').textContent())).toBe(1);
 			if (col < 1 || col > 6) continue;
 
-			// Um passo para o lado e o toque de volta: o passo barrado vira ele de frente.
+			// Fica ao lado da caixa: embaixo dela a caixa explodiria na cabeça dele.
 			await tapColumn(page, col - 1);
 			await expect.poll(async () => builderColumn(page)).toBe(col);
+			await expect.poll(async () => Number(await page.getByTestId('caixas-score').textContent())).toBe(1);
+
+			// O toque na coluna da caixa é barrado e vira ele de frente para ela.
 			await tapColumn(page, col);
 			await expect.poll(async () => builderColumn(page)).toBe(col);
 			// O toque só vira o passo barrado no tique do caminhante: dá tempo a ele.
@@ -129,6 +148,36 @@ test.describe('Caixas', () => {
 		const dropped = await page.getByTestId('caixas-builder').boundingBox();
 		if (!dropped) throw new Error('construtor não medido');
 		expect(dropped.y).toBeGreaterThan(up.y + 4);
+	});
+
+	test('a caixa que cai no construtor explode e encerra a partida', async ({ page }) => {
+		await page.goto('/caixas');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		// Vai para baixo da caixa: é na casa dele que ela bate.
+		const col = await fallingColumn(page);
+		await tapColumn(page, col);
+		await expect.poll(async () => builderColumn(page)).toBe(col + 1);
+
+		await expect(page.getByTestId('caixas-explosion')).toBeVisible({ timeout: 20_000 });
+		await expect(page.getByText('A caixa explodiu', { exact: true })).toBeVisible();
+		// O resultado espera a animação: ele chega depois, com o título da explosão.
+		await expect(page.getByText('A caixa explodiu!')).toBeVisible({ timeout: 20_000 });
+		await expect(page.getByRole('button', { name: /Jogar Novamente/ })).toBeVisible();
+	});
+
+	test('depois da explosão o Jogar Novamente recomeça sem explosão no campo', async ({ page }) => {
+		await page.goto('/caixas');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		const col = await fallingColumn(page);
+		await tapColumn(page, col);
+		await expect(page.getByTestId('caixas-explosion')).toBeVisible({ timeout: 20_000 });
+
+		await page.getByRole('button', { name: /Jogar Novamente/ }).click({ timeout: 20_000 });
+
+		await expect(page.getByTestId('caixas-explosion')).toBeHidden();
+		await expect(page.getByText('Você está jogando')).toBeVisible();
 	});
 
 	test('o teclado move o construtor e empurra a caixa', async ({ page }) => {

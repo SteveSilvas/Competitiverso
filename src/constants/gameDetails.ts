@@ -233,7 +233,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 	},
 	caixas: {
 		about:
-			'Um construtor anda dentro do poço, no chão e em cima das caixas, enquanto caixas iguais descem do teto em colunas sorteadas. Ele anda de lado, sobe uma casa por vez e empurra com as mãos a caixa da frente — a que está caindo ou a que já encaixou — uma coluna adiante, avançando junto; uma caixa por empurrão. Linha completa some e rende pontos, e a obra termina quando a pilha chega no teto.',
+			'Um construtor anda dentro do poço, no chão e em cima das caixas, enquanto caixas iguais descem do teto em colunas sorteadas. Ele anda de lado, sobe uma casa por vez e empurra com as mãos a caixa da frente — a que está caindo ou a que já encaixou — uma coluna adiante, avançando junto; uma caixa por empurrão. Linha completa some e rende pontos, e a obra termina quando a pilha chega no teto — ou antes, se uma caixa cair na cabeça do construtor: ela explode e a partida acaba.',
 		rules: [
 			'Toque em qualquer lugar da área do jogo para o construtor andar até essa coluna; no teclado, as setas ← e → fazem o mesmo.',
 			'O botão ↑ (ou a seta ↑ no teclado) sobe uma casa: é assim que ele chega no topo da pilha e anda sobre as caixas. Sem apoio embaixo, o passo de lado o derruba até o chão.',
@@ -241,9 +241,10 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Uma caixa por empurrão: se a coluna da frente já tem caixa, o empurrão não acontece.',
 			'Caixa empilhada só sai se for o topo da coluna dela e se a coluna da frente tiver apoio — sem apoio embaixo ela cairia, e o poço só tem lugar para uma caixa caindo por vez.',
 			'O passo barrado vira ele de frente para a caixa: toque na coluna dela e empurre. A aba do capacete e os braços esticados mostram para onde ele empurra.',
+			'Caixa que cai na casa do construtor explode na hora: a partida acaba ali, com o poço tremendo. Saia de baixo dela — a sombra tracejada denuncia quando a caixa vem na cabeça dele.',
 			'As caixas são todas iguais: cada uma vale 1 ponto ao encaixar.',
 			'Linha completa some e vale 10 pontos; a cada 5 linhas o nível sobe e a queda fica 45 ms mais rápida.',
-			'A sombra tracejada mostra o canto onde a caixa que está caindo vai encaixar.',
+			'A sombra tracejada mostra o canto onde a caixa que está caindo vai encaixar — e para na casa do construtor quando ela vai cair nele.',
 			'A partida termina quando uma caixa encaixa na primeira linha sem completá-la.',
 			'No navegador: setas andam e sobem, espaço empurra, P pausa e Enter começa.',
 		],
