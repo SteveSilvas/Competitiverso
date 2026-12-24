@@ -232,18 +232,19 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 	},
 	caixas: {
 		about:
-			'Um construtor espera no chão do canteiro enquanto caixas iguais descem do teto em colunas sorteadas. Ele anda de lado e, com o botão Pegar, arrasta a caixa que está na coluna dele: a caixa continua caindo, nunca sobe. Linha completa some e rende pontos, e a obra termina quando a pilha chega no teto.',
+			'Um construtor anda dentro do poço, no chão e em cima das caixas, enquanto caixas iguais descem do teto em colunas sorteadas. Ele anda de lado, sobe uma casa por vez e, com o botão Pegar, arrasta a caixa que está acima dele na própria coluna: a caixa continua caindo, nunca sobe. Linha completa some e rende pontos, e a obra termina quando a pilha chega no teto.',
 		rules: [
 			'Toque em qualquer lugar da área do jogo para o construtor andar até essa coluna; no teclado, as setas ← e → fazem o mesmo.',
-			'Pegar só funciona com a caixa na coluna do construtor: ande até embaixo dela e toque em Pegar.',
-			'Com a caixa na mão, cada passo do construtor arrasta a caixa na horizontal — ela continua caindo e nunca sobe.',
+			'O botão ↑ (ou a seta ↑ no teclado) sobe uma casa: é assim que ele chega no topo da pilha e anda sobre as caixas. Sem apoio embaixo, o passo de lado o derruba até o chão.',
+			'Pegar só funciona com a caixa acima dele na mesma coluna: ande até embaixo dela e toque em Pegar.',
+			'Com a caixa na mão, cada passo do construtor arrasta a caixa na horizontal — ela continua caindo e nunca sobe; para subir, solte a caixa antes.',
 			'O arrasto para quando a caixa não caberia na coluna seguinte: não dá para atravessar a pilha.',
 			'Toque em Soltar (ou aperte espaço) para largar a caixa onde ela está.',
 			'As caixas são todas iguais: cada uma vale 1 ponto ao encaixar.',
 			'Linha completa some e vale 10 pontos; a cada 5 linhas o nível sobe e a queda fica 45 ms mais rápida.',
 			'A sombra tracejada mostra a linha onde a caixa vai cair.',
 			'A partida termina quando uma caixa encaixa na primeira linha sem completá-la.',
-			'No navegador: setas andam, espaço pega e solta, P pausa e Enter começa.',
+			'No navegador: setas andam e sobem, espaço pega e solta, P pausa e Enter começa.',
 		],
 		links: [{ label: 'Tetris — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Tetris' }],
 	},

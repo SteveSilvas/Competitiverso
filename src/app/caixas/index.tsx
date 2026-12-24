@@ -7,6 +7,7 @@ import {
 	CAIXAS_COLS,
 	CAIXAS_ROWS,
 	CaixasState,
+	climbBuilder,
 	createCaixasState,
 	fallMs,
 	moveBuilder,
@@ -39,8 +40,8 @@ export default function CaixasScreen() {
 
 	const over = game.status === 'over';
 	const running = game.status === 'running';
-	/** Largura do poço: cabe na altura da tela, já que o tabuleiro é alto. */
-	const fieldWidth = Math.max(150, Math.min(width - 56, (height * 0.46) / (CAIXAS_ROWS / CAIXAS_COLS), 300));
+	/** Largura do poço: sobra a altura da tela depois do cabeçalho e dos botões. */
+	const fieldWidth = Math.max(150, Math.min(width - 56, (height - 360) / (CAIXAS_ROWS / CAIXAS_COLS), 300));
 
 	useEffect(() => {
 		if (!running) return;
@@ -98,6 +99,17 @@ export default function CaixasScreen() {
 		);
 	}
 
+	/** Botões de passo: cancelam o toque pendente para o construtor não voltar. */
+	function pressStep(dx: number) {
+		targetCol.current = null;
+		setGame((state) => moveBuilder(state, dx));
+	}
+
+	function pressClimb() {
+		targetCol.current = null;
+		setGame((state) => climbBuilder(state));
+	}
+
 	/**
 	 * Toque em qualquer ponto da área do jogo: o construtor vai para essa
 	 * coluna. A coluna sai do `pageX` do toque contra a posição do campo na
@@ -125,7 +137,7 @@ export default function CaixasScreen() {
 
 		function handleKeyDown(event: KeyboardEvent) {
 			const key = event.key;
-			if (!['ArrowLeft', 'ArrowRight', ' ', 'p', 'P', 'Enter'].includes(key)) return;
+			if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', ' ', 'p', 'P', 'Enter'].includes(key)) return;
 			event.preventDefault();
 
 			if (key === 'Enter') {
@@ -142,6 +154,10 @@ export default function CaixasScreen() {
 			}
 
 			targetCol.current = null;
+			if (key === 'ArrowUp') {
+				setGame((state) => climbBuilder(state));
+				return;
+			}
 			setGame((state) => moveBuilder(state, key === 'ArrowLeft' ? -1 : 1));
 		}
 
@@ -165,7 +181,7 @@ export default function CaixasScreen() {
 			return {
 				label: 'Pronto para começar',
 				color: ACCENT,
-				hint: 'Toque em Jogar: as caixas caem e o construtor as arrasta.',
+				hint: 'Jogar solta a primeira caixa: ande, suba e pegue a caixa que vem por cima.',
 				kicker: 'PRONTO',
 			};
 		}
@@ -189,7 +205,7 @@ export default function CaixasScreen() {
 					<View className="items-center w-16">
 						<Text className="text-slate-400 font-extrabold text-[9px]">COLUNA</Text>
 						<Text testID="caixas-column" className="text-lg font-black mt-0.5" style={{ color: ACCENT }}>
-							{game.builder + 1}
+							{game.builder.col + 1}
 						</Text>
 					</View>
 				</View>
@@ -222,27 +238,32 @@ export default function CaixasScreen() {
 					</View>
 				</Pressable>
 
-				<View className="mt-3">
+				<View className="mt-3 gap-2">
 					<View className="flex-row gap-2">
+						<StepButton label="←" accessibilityLabel="Esquerda" onPress={() => pressStep(-1)} />
+						<StepButton label="↑" accessibilityLabel="Cima" onPress={pressClimb} />
+						<StepButton label="→" accessibilityLabel="Direita" onPress={() => pressStep(1)} />
 						<Pressable
 							onPress={() => setGame((state) => toggleGrab(state))}
 							accessibilityRole="button"
 							accessibilityLabel={game.grabbed ? 'Soltar' : 'Pegar'}
-							className="flex-1 bg-space-surface border border-space-border py-4 rounded-2xl items-center active:opacity-75"
+							className="flex-[1.7] bg-space-surface border border-space-border py-3.5 rounded-2xl items-center justify-center active:opacity-75"
 						>
 							<Text className="text-slate-100 font-extrabold text-base">{game.grabbed ? 'Soltar' : 'Pegar'}</Text>
 						</Pressable>
+					</View>
+					<View className="flex-row gap-2">
 						<Pressable
 							onPress={runAction}
 							accessibilityRole="button"
-							className="flex-1 bg-pastel-mint py-4 rounded-2xl items-center active:opacity-85"
+							className="flex-1 bg-pastel-mint py-3.5 rounded-2xl items-center justify-center active:opacity-85"
 						>
 							<Text className="text-space-deep font-extrabold text-base">{runLabel}</Text>
 						</Pressable>
 						<Pressable
 							onPress={startMatch}
 							accessibilityRole="button"
-							className="px-4 py-4 rounded-2xl border border-space-border items-center justify-center active:opacity-75"
+							className="px-6 py-3.5 rounded-2xl border border-space-border items-center justify-center active:opacity-75"
 						>
 							<Text className="text-slate-300 font-extrabold text-base">Novo</Text>
 						</Pressable>
@@ -261,6 +282,27 @@ export default function CaixasScreen() {
 				/>
 			</View>
 		</ScreenContainer>
+	);
+}
+
+function StepButton({
+	label,
+	accessibilityLabel,
+	onPress,
+}: {
+	label: string;
+	accessibilityLabel: string;
+	onPress: () => void;
+}) {
+	return (
+		<Pressable
+			onPress={onPress}
+			accessibilityRole="button"
+			accessibilityLabel={accessibilityLabel}
+			className="flex-1 bg-space-surface border border-space-border py-3.5 rounded-2xl items-center justify-center active:opacity-75"
+		>
+			<Text className="text-slate-100 font-extrabold text-lg">{label}</Text>
+		</Pressable>
 	);
 }
 

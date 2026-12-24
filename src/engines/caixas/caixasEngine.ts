@@ -1,14 +1,17 @@
 /**
- * Caixas: empilhamento com um construtor no chão. As caixas são todas iguais
- * (uma casa cada), caem em colunas sorteadas e descem uma casa por vez. O
- * construtor anda de lado e, com o botão de pegar, arrasta a caixa que está na
- * coluna dele — a caixa continua caindo, nunca sobe. Linha cheia some.
+ * Caixas: empilhamento com um construtor dentro do poço. As caixas são todas
+ * iguais (uma casa cada), caem em colunas sorteadas e descem uma casa por vez.
+ * O construtor ocupa uma casa do poço, anda de lado — caindo quando sai da
+ * pilha — e sobe uma casa por vez para andar em cima das caixas. Com o botão de
+ * pegar, ele arrasta a caixa que está acima dele na própria coluna.
  *
  * O motor é puro: recebe o tempo do quadro e devolve o estado novo, sem React.
  */
 
 export const CAIXAS_COLS = 8;
 export const CAIXAS_ROWS = 13;
+/** Última linha: é o chão, onde os pés do construtor param. */
+export const CAIXAS_GROUND_ROW = CAIXAS_ROWS - 1;
 
 export type CaixasStatus = 'idle' | 'running' | 'paused' | 'over';
 
@@ -21,12 +24,17 @@ export interface CaixasBox {
 	col: number;
 }
 
+/** Casa ocupada pelo construtor: os pés ficam no fundo da casa. */
+export interface CaixasBuilder {
+	row: number;
+	col: number;
+}
+
 export interface CaixasState {
 	status: CaixasStatus;
 	board: CaixasBoard;
 	box: CaixasBox | null;
-	/** Coluna do construtor, no chão (0..CAIXAS_COLS-1). */
-	builder: number;
+	builder: CaixasBuilder;
 	/** `true` enquanto o construtor está com a caixa na mão. */
 	grabbed: boolean;
 	score: number;
@@ -74,12 +82,37 @@ export function boxBlocked(board: CaixasBoard, row: number, col: number): boolea
 	return board[row][col] !== 0;
 }
 
+/** Casa livre para o construtor: dentro do poço e sem caixa empilhada. */
+function freeForBuilder(board: CaixasBoard, row: number, col: number): boolean {
+	if (row < 0 || row >= CAIXAS_ROWS) return false;
+	if (col < 0 || col >= CAIXAS_COLS) return false;
+	return board[row][col] === 0;
+}
+
+/** De pé? Chão embaixo dos pés ou caixa na casa de baixo. */
+export function builderSupported(state: CaixasState): boolean {
+	const { row, col } = state.builder;
+	if (row >= CAIXAS_GROUND_ROW) return true;
+	return state.board[row + 1][col] !== 0;
+}
+
+/** Deixa o construtor cair até apoiar: é assim que ele desce da pilha. */
+function settleBuilder(state: CaixasState): CaixasState {
+	let { row, col } = state.builder;
+	let changed = false;
+	while (row < CAIXAS_GROUND_ROW && freeForBuilder(state.board, row + 1, col)) {
+		row += 1;
+		changed = true;
+	}
+	return changed ? { ...state, builder: { row, col } } : state;
+}
+
 export function createCaixasState(): CaixasState {
 	return {
 		status: 'idle',
 		board: emptyCaixasBoard(),
 		box: null,
-		builder: Math.floor(CAIXAS_COLS / 2),
+		builder: { row: CAIXAS_GROUND_ROW, col: Math.floor(CAIXAS_COLS / 2) },
 		grabbed: false,
 		score: 0,
 		lines: 0,
@@ -120,9 +153,9 @@ export function toggleCaixasPause(state: CaixasState): CaixasState {
 }
 
 /**
- * Anda uma coluna por passo. Com a caixa na mão ela vem junto, e o passo é
- * recusado quando a caixa não caberia na coluna de destino — o construtor não
- * atravessa a pilha arrastando a caixa.
+ * Anda uma coluna por passo, com a caixa na mão ela vem junto. Passo recusado:
+ * caixa empilhada na casa de destino, beirada do poço ou — arrastando — caixa
+ * no caminho da própria caixa. Depois de andar ele cai até apoiar.
  */
 export function moveBuilder(state: CaixasState, dx: number): CaixasState {
 	if (state.status !== 'running' || dx === 0) return state;
@@ -130,17 +163,16 @@ export function moveBuilder(state: CaixasState, dx: number): CaixasState {
 	const step = dx > 0 ? 1 : -1;
 	let next = state;
 	for (let index = 0; index < Math.abs(dx); index += 1) {
-		const builder = next.builder + step;
-		if (builder < 0 || builder >= CAIXAS_COLS) break;
+		const { row, col } = next.builder;
+		const target = col + step;
+		if (!freeForBuilder(next.board, row, target)) break;
+		if (next.grabbed && next.box && !freeForBuilder(next.board, next.box.row, target)) break;
 
-		const box = next.box;
-		if (next.grabbed && box && boxBlocked(next.board, box.row, builder)) break;
-
-		next = {
+		next = settleBuilder({
 			...next,
-			builder,
-			box: next.grabbed && box ? { ...box, col: builder } : box,
-		};
+			builder: { row, col: target },
+			box: next.grabbed && next.box ? { ...next.box, col: target } : next.box,
+		});
 	}
 	return next;
 }
@@ -148,16 +180,33 @@ export function moveBuilder(state: CaixasState, dx: number): CaixasState {
 /** Um passo na direção da coluna pedida: o toque na tela chama isto até chegar. */
 export function moveBuilderTo(state: CaixasState, col: number): CaixasState {
 	const target = Math.max(0, Math.min(CAIXAS_COLS - 1, Math.round(col)));
-	if (target === state.builder) return state;
-	return moveBuilder(state, target > state.builder ? 1 : -1);
+	if (target === state.builder.col) return state;
+	return moveBuilder(state, target > state.builder.col ? 1 : -1);
 }
 
-/** Pega a caixa que está na coluna do construtor, ou solta a que está na mão. */
+/**
+ * Sobe uma casa: é o pulo dele para o topo da pilha. No ar ele não sobe de
+ * novo — o apoio vem do passo que dá em cima da caixa —, e com a caixa na mão
+ * o pulo é recusado (caixa não sobe).
+ */
+export function climbBuilder(state: CaixasState): CaixasState {
+	if (state.status !== 'running') return state;
+	if (state.grabbed) return { ...state, lastAction: 'Solte a caixa para subir.' };
+
+	const { row, col } = state.builder;
+	if (row <= 0) return { ...state, lastAction: 'Teto da obra.' };
+	if (!freeForBuilder(state.board, row - 1, col)) return { ...state, lastAction: 'Tem caixa em cima.' };
+
+	return { ...state, builder: { row: row - 1, col }, lastAction: 'Subiu uma casa.' };
+}
+
+/** Pega a caixa que está acima dele na própria coluna, ou solta a que tem na mão. */
 export function toggleGrab(state: CaixasState): CaixasState {
 	if (state.status !== 'running' || !state.box) return state;
 	if (state.grabbed) return { ...state, grabbed: false, lastAction: 'Caixa solta.' };
-	if (state.box.col !== state.builder) {
-		return { ...state, lastAction: 'Fique embaixo da caixa para pegá-la.' };
+
+	if (state.box.col !== state.builder.col || state.box.row >= state.builder.row) {
+		return { ...state, lastAction: 'Fique embaixo da caixa, na coluna dela, para pegá-la.' };
 	}
 	return { ...state, grabbed: true, lastAction: 'Caixa na mão: ande para arrastar.' };
 }
@@ -197,7 +246,7 @@ function lockBox(state: CaixasState, random: () => number): CaixasState {
 			? 'Caixa encaixada.'
 			: `${fullRows.length} linha${fullRows.length === 1 ? '' : 's'} limpa${fullRows.length === 1 ? '' : 's'}!`;
 
-	const locked: CaixasState = {
+	const locked: CaixasState = settleBuilder({
 		...state,
 		board: cleaned,
 		box: null,
@@ -207,7 +256,7 @@ function lockBox(state: CaixasState, random: () => number): CaixasState {
 		level,
 		dropTimer: 0,
 		lastAction: cleared,
-	};
+	});
 
 	// Caixa encaixada na primeira linha sem completá-la: a pilha chegou no teto.
 	if (cleaned[0].some((cell) => cell !== 0)) {

@@ -104,12 +104,12 @@ export function caixasFieldMetrics(width: number) {
 	return { cell, gridWidth, padding: PADDING, cardWidth: gridWidth + PADDING * 2 };
 }
 
-/** Poço de caixas com o construtor no chão, alinhado com as colunas. */
+/** Poço de caixas com o construtor dentro dele, alinhado com as colunas. */
 export function CaixasField({ state, width }: { state: CaixasState; width: number }) {
 	const { cell, gridWidth, cardWidth } = caixasFieldMetrics(width);
 	const gridHeight = cell * CAIXAS_ROWS;
-	const floorHeight = Math.round(cell * 1.35);
-	const builderSize = Math.round(floorHeight * 0.95);
+	const builderSize = Math.round(cell * 1.35);
+	const { row: builderRow, col: builderCol } = state.builder;
 
 	const landing = landingRow(state);
 	const box = state.box;
@@ -174,29 +174,25 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 					<View
 						style={{
 							position: 'absolute',
-							left: state.builder * cell + cell / 2 - 1,
+							left: builderCol * cell + cell / 2 - 1,
 							top: box.row * cell + cell,
 							width: 2,
-							height: (CAIXAS_ROWS - box.row) * cell + floorHeight,
+							height: Math.max(0, (builderRow - box.row - 1) * cell),
 							backgroundColor: CAIXAS_FALLING_COLOR,
 							opacity: 0.35,
 						}}
 					/>
 				) : null}
-			</View>
 
-			<View
-				style={{ width: gridWidth, height: floorHeight, marginBottom: PADDING }}
-				className="justify-center border-t border-space-border bg-space-surface rounded-b-xl"
-			>
+				{/* O construtor fica na frente das caixas: é ele que anda no poço. */}
 				<View
 					testID="caixas-builder"
 					style={{
 						position: 'absolute',
-						left: state.builder * cell + (cell - builderSize) / 2,
-						bottom: 2,
-						width: builderSize,
-						height: builderSize,
+						left: builderCol * cell,
+						top: builderRow * cell,
+						width: cell,
+						height: cell,
 						alignItems: 'center',
 						justifyContent: 'flex-end',
 					}}
@@ -204,6 +200,8 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 					<BuilderFigure size={builderSize} />
 				</View>
 			</View>
+
+			<View style={{ height: PADDING }} />
 		</View>
 	);
 }

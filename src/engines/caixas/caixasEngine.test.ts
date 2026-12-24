@@ -1,9 +1,12 @@
 import {
 	CAIXAS_COLS,
+	CAIXAS_GROUND_ROW,
 	CAIXAS_LINE_POINTS,
 	CAIXAS_ROWS,
 	CaixasState,
+	builderSupported,
 	boxBlocked,
+	climbBuilder,
 	createCaixasState,
 	emptyCaixasBoard,
 	fallMs,
@@ -27,7 +30,7 @@ function seeded(seed: number): () => number {
 	};
 }
 
-/** Estado já rodando, com a caixa onde o teste precisa. */
+/** Estado já rodando, com a caixa e o construtor onde o teste precisa. */
 function running(overrides: Partial<CaixasState> = {}): CaixasState {
 	return {
 		...createCaixasState(),
@@ -48,6 +51,15 @@ function boardWithGap(count: number, gap: number): number[][] {
 	return board;
 }
 
+/** Tabuleiro com uma pilha de `height` caixas na coluna `col`. */
+function boardWithStack(col: number, height: number): number[][] {
+	const board = emptyCaixasBoard();
+	for (let row = CAIXAS_ROWS - height; row < CAIXAS_ROWS; row += 1) {
+		board[row][col] = 1;
+	}
+	return board;
+}
+
 /** Roda o relógio até a caixa encaixar (ou até 60 passos, o que vier antes). */
 function dropUntilLocked(state: CaixasState, random = seeded(7)): CaixasState {
 	let next = state;
@@ -59,11 +71,12 @@ function dropUntilLocked(state: CaixasState, random = seeded(7)): CaixasState {
 }
 
 describe('caixasEngine', () => {
-	it('começa parado, com o construtor no meio e sem caixa', () => {
+	it('começa parado, com o construtor no chão do meio e sem caixa', () => {
 		const state = createCaixasState();
 		expect(state.status).toBe('idle');
 		expect(state.box).toBeNull();
-		expect(state.builder).toBe(Math.floor(CAIXAS_COLS / 2));
+		expect(state.builder).toEqual({ row: CAIXAS_GROUND_ROW, col: Math.floor(CAIXAS_COLS / 2) });
+		expect(builderSupported(state)).toBe(true);
 		expect(state.board.every((row) => row.every((cell) => cell === 0))).toBe(true);
 	});
 
@@ -117,60 +130,116 @@ describe('caixasEngine', () => {
 	});
 
 	it('o construtor anda uma coluna por passo e para nas beiradas', () => {
-		const state = running({ builder: 0 });
-		expect(moveBuilder(state, -1).builder).toBe(0);
+		const state = running({ builder: { row: CAIXAS_GROUND_ROW, col: 0 } });
+		expect(moveBuilder(state, -1).builder.col).toBe(0);
 
 		const right = moveBuilder(state, 3);
-		expect(right.builder).toBe(3);
+		expect(right.builder.col).toBe(3);
 
-		const edge = moveBuilder(running({ builder: CAIXAS_COLS - 1 }), 1);
-		expect(edge.builder).toBe(CAIXAS_COLS - 1);
+		const edge = moveBuilder(running({ builder: { row: CAIXAS_GROUND_ROW, col: CAIXAS_COLS - 1 } }), 1);
+		expect(edge.builder.col).toBe(CAIXAS_COLS - 1);
 	});
 
 	it('o toque na tela leva o construtor na direção da coluna pedida', () => {
-		const state = running({ builder: 2 });
-		expect(moveBuilderTo(state, 5).builder).toBe(3);
-		expect(moveBuilderTo(state, 0).builder).toBe(1);
-		expect(moveBuilderTo(state, 99).builder).toBe(3);
-		expect(moveBuilderTo(state, 2).builder).toBe(2);
+		const state = running({ builder: { row: CAIXAS_GROUND_ROW, col: 2 } });
+		expect(moveBuilderTo(state, 5).builder.col).toBe(3);
+		expect(moveBuilderTo(state, 0).builder.col).toBe(1);
+		expect(moveBuilderTo(state, 99).builder.col).toBe(3);
+		expect(moveBuilderTo(state, 2).builder.col).toBe(2);
 	});
 
-	it('só pega a caixa que está na coluna do construtor', () => {
-		const longe = toggleGrab(running({ builder: 1, box: { row: 2, col: 5 } }));
+	it('o construtor sobe uma casa por vez e para no teto', () => {
+		const up = climbBuilder(running({ builder: { row: CAIXAS_GROUND_ROW, col: 2 } }));
+		expect(up.builder.row).toBe(CAIXAS_GROUND_ROW - 1);
+
+		const ceiling = climbBuilder(running({ builder: { row: 0, col: 2 } }));
+		expect(ceiling.builder.row).toBe(0);
+		expect(ceiling.lastAction).toBe('Teto da obra.');
+	});
+
+	it('o construtor sobe na pilha vizinha e anda em cima dela', () => {
+		const board = boardWithStack(4, 3);
+		const state = running({ board, builder: { row: CAIXAS_GROUND_ROW, col: 3 } });
+
+		// Sobe três casas na coluna vazia e entra na coluna da pilha.
+		let next = state;
+		for (let step = 0; step < 3; step += 1) next = climbBuilder(next);
+		next = moveBuilder(next, 1);
+
+		expect(next.builder).toEqual({ row: CAIXAS_ROWS - 4, col: 4 });
+		expect(builderSupported(next)).toBe(true);
+	});
+
+	it('sem chão embaixo o construtor cai até apoiar', () => {
+		const board = boardWithStack(4, 3);
+		const onTop = running({ board, builder: { row: CAIXAS_ROWS - 4, col: 4 } });
+		expect(builderSupported(onTop)).toBe(true);
+
+		const off = moveBuilder(onTop, 1);
+		expect(off.builder).toEqual({ row: CAIXAS_GROUND_ROW, col: 5 });
+	});
+
+	it('caixa empilhada barra o passo do construtor', () => {
+		const board = boardWithStack(4, 2);
+		const state = running({ board, builder: { row: CAIXAS_GROUND_ROW, col: 3 } });
+
+		expect(moveBuilder(state, 1).builder.col).toBe(3);
+	});
+
+	it('só pega a caixa que está acima dele na própria coluna', () => {
+		const ground = { row: CAIXAS_GROUND_ROW, col: 5 };
+
+		const longe = toggleGrab(running({ builder: { ...ground, col: 1 }, box: { row: 2, col: 5 } }));
 		expect(longe.grabbed).toBe(false);
 
-		const perto = toggleGrab(running({ builder: 5, box: { row: 2, col: 5 } }));
+		const abaixo = toggleGrab(running({ builder: ground, box: { row: CAIXAS_GROUND_ROW, col: 5 } }));
+		expect(abaixo.grabbed).toBe(false);
+
+		const perto = toggleGrab(running({ builder: ground, box: { row: 2, col: 5 } }));
 		expect(perto.grabbed).toBe(true);
 
 		expect(toggleGrab(perto).grabbed).toBe(false);
 	});
 
 	it('com a caixa na mão, o construtor a arrasta na horizontal', () => {
-		const grabbed = toggleGrab(running({ builder: 3, box: { row: 4, col: 3 } }));
+		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
+		const grabbed = toggleGrab(running({ builder, box: { row: 4, col: 3 } }));
 		const dragged = moveBuilder(grabbed, 2);
 
-		expect(dragged.builder).toBe(5);
+		expect(dragged.builder.col).toBe(5);
 		expect(dragged.box).toEqual({ row: 4, col: 5 });
 	});
 
 	it('o arrasto para no obstáculo e a caixa não muda de linha', () => {
 		const board = emptyCaixasBoard();
 		board[4][5] = 1;
-		const grabbed = toggleGrab(running({ board, builder: 3, box: { row: 4, col: 3 } }));
+		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
+		const grabbed = toggleGrab(running({ board, builder, box: { row: 4, col: 3 } }));
 
 		// A coluna 4 está livre: anda um passo e trava antes da coluna 5.
 		const partial = moveBuilder(grabbed, 2);
-		expect(partial.builder).toBe(4);
+		expect(partial.builder.col).toBe(4);
 		expect(partial.box).toEqual({ row: 4, col: 4 });
 
 		// Obstáculo colado: o construtor não sai do lugar.
 		const stuck = moveBuilder(partial, 1);
-		expect(stuck.builder).toBe(4);
+		expect(stuck.builder.col).toBe(4);
 		expect(stuck.box).toEqual({ row: 4, col: 4 });
 	});
 
+	it('com a caixa na mão o construtor não sobe', () => {
+		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
+		const grabbed = toggleGrab(running({ builder, box: { row: 4, col: 3 } }));
+		const climb = climbBuilder(grabbed);
+
+		expect(climb.builder).toEqual(builder);
+		expect(climb.grabbed).toBe(true);
+		expect(climb.lastAction).toBe('Solte a caixa para subir.');
+	});
+
 	it('a caixa arrastada continua caindo', () => {
-		const grabbed = toggleGrab(running({ builder: 3, box: { row: 0, col: 3 } }));
+		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
+		const grabbed = toggleGrab(running({ builder, box: { row: 0, col: 3 } }));
 		const fallen = stepCaixas(grabbed, fallMs(grabbed.level), seeded(13));
 
 		expect(fallen.box?.row).toBe(1);
@@ -178,8 +247,10 @@ describe('caixasEngine', () => {
 	});
 
 	it('ao encaixar, a caixa sai da mão', () => {
-		const grabbed = toggleGrab(running({ builder: 3, box: { row: CAIXAS_ROWS - 1, col: 3 } }));
-		const locked = stepCaixas(grabbed, fallMs(grabbed.level), seeded(17));
+		const builder = { row: CAIXAS_GROUND_ROW, col: 3 };
+		const grabbed = toggleGrab(running({ builder, box: { row: CAIXAS_ROWS - 2, col: 3 } }));
+		// Dois intervalos: um para descer até o chão, outro para encaixar.
+		const locked = stepCaixas(grabbed, fallMs(grabbed.level) * 2, seeded(17));
 
 		expect(locked.grabbed).toBe(false);
 		expect(locked.board[CAIXAS_ROWS - 1][3]).toBe(1);

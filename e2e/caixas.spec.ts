@@ -29,6 +29,18 @@ test.describe('Caixas', () => {
 		await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 	});
 
+	test('o construtor fica dentro do poço, no chão', async ({ page }) => {
+		await page.goto('/caixas');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		const field = await page.getByTestId('caixas-field').boundingBox();
+		const builder = await page.getByTestId('caixas-builder').boundingBox();
+		if (!field || !builder) throw new Error('campo ou construtor não medido');
+
+		expect(builder.y).toBeGreaterThan(field.y);
+		expect(builder.y + builder.height).toBeLessThanOrEqual(field.y + field.height + 1);
+	});
+
 	test('a caixa cai sozinha e encaixa pontuando', async ({ page }) => {
 		await page.goto('/caixas');
 		await page.getByRole('button', { name: 'Jogar' }).click();
@@ -77,6 +89,25 @@ test.describe('Caixas', () => {
 
 		await page.getByRole('button', { name: 'Soltar' }).click();
 		await expect(page.getByRole('button', { name: 'Pegar' })).toBeVisible();
+	});
+
+	test('subir uma casa e andar sem apoio: o construtor volta para o chão', async ({ page }) => {
+		await page.goto('/caixas');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		const before = await page.getByTestId('caixas-builder').boundingBox();
+		if (!before) throw new Error('construtor não medido');
+
+		await page.getByRole('button', { name: 'Cima' }).click();
+		const up = await page.getByTestId('caixas-builder').boundingBox();
+		if (!up) throw new Error('construtor não medido');
+		expect(up.y).toBeLessThan(before.y - 4);
+
+		// No ar ele não fica: o primeiro passo de lado o derruba no chão.
+		await page.keyboard.press('ArrowRight');
+		const dropped = await page.getByTestId('caixas-builder').boundingBox();
+		if (!dropped) throw new Error('construtor não medido');
+		expect(dropped.y).toBeGreaterThan(up.y + 4);
 	});
 
 	test('o teclado move o construtor e pega a caixa', async ({ page }) => {
