@@ -1,0 +1,278 @@
+import { BackButton } from '@/components/BackButton';
+import { CAIXAS_FALLING_COLOR, CaixasField, caixasFieldMetrics } from '@/components/CaixasField';
+import { ScreenContainer } from '@/components/ScreenContainer';
+import { TurnBanner } from '@/components/TurnBanner';
+import { VictoryModal } from '@/components/VictoryModal';
+import {
+	CAIXAS_COLS,
+	CAIXAS_ROWS,
+	CaixasState,
+	createCaixasState,
+	fallMs,
+	moveBuilder,
+	moveBuilderTo,
+	startCaixas,
+	stepCaixas,
+	toggleCaixasPause,
+	toggleGrab,
+} from '@/engines/caixas/caixasEngine';
+import { useViewportSize } from '@/hooks/useViewportSize';
+import { readRecords, recordSoloScore } from '@/storage/records';
+import { colors } from '@/theme/colors';
+import { useEffect, useRef, useState } from 'react';
+import { GestureResponderEvent, Platform, Pressable, Text, View } from 'react-native';
+
+/** Um quadro do relógio: 50 ms é curto o bastante para a queda parecer contínua. */
+const TICK_MS = 50;
+/** Ritmo do passo do construtor quando o alvo vem do toque na tela. */
+const WALK_MS = 90;
+const ACCENT = CAIXAS_FALLING_COLOR;
+
+export default function CaixasScreen() {
+	const { width, height } = useViewportSize();
+	const [game, setGame] = useState<CaixasState>(() => createCaixasState());
+	const [best, setBest] = useState(0);
+	const [newRecord, setNewRecord] = useState(false);
+
+	/** Coluna pedida no toque; o construtor anda um passo por vez até chegar. */
+	const targetCol = useRef<number | null>(null);
+
+	const over = game.status === 'over';
+	const running = game.status === 'running';
+	/** Largura do poço: cabe na altura da tela, já que o tabuleiro é alto. */
+	const fieldWidth = Math.max(150, Math.min(width - 56, (height * 0.46) / (CAIXAS_ROWS / CAIXAS_COLS), 300));
+
+	useEffect(() => {
+		if (!running) return;
+		const timer = setInterval(() => setGame((state) => stepCaixas(state, TICK_MS)), TICK_MS);
+		return () => clearInterval(timer);
+	}, [running]);
+
+	useEffect(() => {
+		if (!running) return;
+		const timer = setInterval(() => {
+			const target = targetCol.current;
+			if (target === null) return;
+			setGame((state) => moveBuilderTo(state, target));
+		}, WALK_MS);
+		return () => clearInterval(timer);
+	}, [running]);
+
+	useEffect(() => {
+		let alive = true;
+		readRecords()
+			.then((records) => {
+				if (alive) setBest(records.caixas ?? 0);
+			})
+			.catch(() => {});
+		return () => {
+			alive = false;
+		};
+	}, []);
+
+	useEffect(() => {
+		if (!over) return;
+		let alive = true;
+		recordSoloScore('caixas', game.score)
+			.then((result) => {
+				if (!alive) return;
+				setBest(result.best);
+				setNewRecord(result.isNew);
+			})
+			.catch(() => {});
+		return () => {
+			alive = false;
+		};
+	}, [over, game.score]);
+
+	function startMatch() {
+		targetCol.current = null;
+		setNewRecord(false);
+		setGame(startCaixas(createCaixasState()));
+	}
+
+	function toggleRun() {
+		targetCol.current = null;
+		setGame((state) =>
+			state.status === 'running' || state.status === 'paused' ? toggleCaixasPause(state) : startCaixas(state)
+		);
+	}
+
+	/**
+	 * Toque em qualquer ponto da área do jogo: o construtor vai para essa
+	 * coluna. A coluna sai do `pageX` do toque contra a posição do campo na
+	 * janela (o cartão fica centralizado) — `locationX` muda conforme o
+	 * elemento tocado (célula, chão, cartão) e não serve para achar a coluna.
+	 */
+	function handlePress(event: GestureResponderEvent) {
+		if (!running) {
+			if (game.status === 'idle') startMatch();
+			return;
+		}
+
+		const pageX = event.nativeEvent.pageX;
+		if (typeof pageX !== 'number') return;
+
+		const metrics = caixasFieldMetrics(fieldWidth);
+		const gridLeft = (width - metrics.cardWidth) / 2 + metrics.padding;
+		const col = Math.floor((pageX - gridLeft) / metrics.cell);
+		targetCol.current = Math.max(0, Math.min(CAIXAS_COLS - 1, col));
+	}
+
+	// Teclado no navegador: setas andam, espaço pega/solta, P pausa e Enter começa.
+	useEffect(() => {
+		if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+
+		function handleKeyDown(event: KeyboardEvent) {
+			const key = event.key;
+			if (!['ArrowLeft', 'ArrowRight', ' ', 'p', 'P', 'Enter'].includes(key)) return;
+			event.preventDefault();
+
+			if (key === 'Enter') {
+				setGame((state) => (state.status === 'running' || state.status === 'paused' ? state : startCaixas(state)));
+				return;
+			}
+			if (key === 'p' || key === 'P') {
+				setGame((state) => toggleCaixasPause(state));
+				return;
+			}
+			if (key === ' ') {
+				setGame((state) => toggleGrab(state));
+				return;
+			}
+
+			targetCol.current = null;
+			setGame((state) => moveBuilder(state, key === 'ArrowLeft' ? -1 : 1));
+		}
+
+		window.addEventListener('keydown', handleKeyDown);
+		return () => window.removeEventListener('keydown', handleKeyDown);
+	}, []);
+
+	const banner = (() => {
+		if (over) {
+			return { label: 'Fim de obra', color: colors.loss, hint: game.lastAction, kicker: 'FIM DE JOGO' };
+		}
+		if (game.status === 'paused') {
+			return {
+				label: 'Pausado',
+				color: colors.pastelPeach,
+				hint: 'Toque em Continuar para voltar ao canteiro.',
+				kicker: 'PAUSADO',
+			};
+		}
+		if (game.status === 'idle') {
+			return {
+				label: 'Pronto para começar',
+				color: ACCENT,
+				hint: 'Toque em Jogar: as caixas caem e o construtor as arrasta.',
+				kicker: 'PRONTO',
+			};
+		}
+		return {
+			label: game.grabbed ? 'Caixa na mão' : 'Você está jogando',
+			color: ACCENT,
+			hint: game.lastAction,
+			kicker: `NÍVEL ${game.level} · ${fallMs(game.level)} MS`,
+		};
+	})();
+
+	const runLabel = over ? 'Reiniciar' : running ? 'Pausar' : game.status === 'paused' ? 'Continuar' : 'Jogar';
+	const runAction = over || game.status === 'idle' ? startMatch : toggleRun;
+
+	return (
+		<ScreenContainer className="flex-1 bg-space-bg items-center">
+			<View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-6 justify-between">
+				<View className="flex-row items-center justify-between">
+					<BackButton />
+					<Text className="text-slate-100 text-xl font-extrabold">Caixas</Text>
+					<View className="items-center w-16">
+						<Text className="text-slate-400 font-extrabold text-[9px]">COLUNA</Text>
+						<Text testID="caixas-column" className="text-lg font-black mt-0.5" style={{ color: ACCENT }}>
+							{game.builder + 1}
+						</Text>
+					</View>
+				</View>
+
+				<View className="flex-row w-full gap-2 mt-2">
+					<ScoreBox label="Pontos" value={game.score} color={ACCENT} testID="caixas-score" />
+					<ScoreBox label="Linhas" value={game.lines} color={colors.textSecondary} testID="caixas-lines" />
+					<ScoreBox label="Nível" value={game.level} color={colors.pastelLavender} testID="caixas-level" />
+					<ScoreBox label="Recorde" value={best} color={colors.pastelPeach} testID="caixas-best" />
+				</View>
+
+				<TurnBanner
+					className="mt-2"
+					color={banner.color}
+					icon={over ? '★' : undefined}
+					label={banner.label}
+					hint={banner.hint}
+					kicker={banner.kicker}
+					muted={over || game.status === 'paused'}
+				/>
+
+				{/* A área toda responde ao toque: o construtor anda até a coluna tocada. */}
+				<Pressable
+					testID="caixas-tap-area"
+					onPress={handlePress}
+					className="flex-1 w-full items-center justify-center mt-2"
+				>
+					<View>
+						<CaixasField state={game} width={fieldWidth} />
+					</View>
+				</Pressable>
+
+				<View className="mt-3">
+					<View className="flex-row gap-2">
+						<Pressable
+							onPress={() => setGame((state) => toggleGrab(state))}
+							accessibilityRole="button"
+							accessibilityLabel={game.grabbed ? 'Soltar' : 'Pegar'}
+							className="flex-1 bg-space-surface border border-space-border py-4 rounded-2xl items-center active:opacity-75"
+						>
+							<Text className="text-slate-100 font-extrabold text-base">{game.grabbed ? 'Soltar' : 'Pegar'}</Text>
+						</Pressable>
+						<Pressable
+							onPress={runAction}
+							accessibilityRole="button"
+							className="flex-1 bg-pastel-mint py-4 rounded-2xl items-center active:opacity-85"
+						>
+							<Text className="text-space-deep font-extrabold text-base">{runLabel}</Text>
+						</Pressable>
+						<Pressable
+							onPress={startMatch}
+							accessibilityRole="button"
+							className="px-4 py-4 rounded-2xl border border-space-border items-center justify-center active:opacity-75"
+						>
+							<Text className="text-slate-300 font-extrabold text-base">Novo</Text>
+						</Pressable>
+					</View>
+				</View>
+
+				<VictoryModal
+					visible={over}
+					outcome="loss"
+					accentColor={newRecord ? colors.pastelPeach : undefined}
+					kicker={newRecord ? 'NOVO RECORDE' : 'FIM DE JOGO'}
+					title={newRecord ? 'Novo recorde!' : `Você fez ${game.score} ponto${game.score === 1 ? '' : 's'}`}
+					subtitle={`${game.lines} linha${game.lines === 1 ? '' : 's'} · nível ${game.level}${newRecord ? '' : ` · recorde ${best}`}`}
+					detail={game.lastAction}
+					onPrimary={startMatch}
+				/>
+			</View>
+		</ScreenContainer>
+	);
+}
+
+function ScoreBox({ label, value, color, testID }: { label: string; value: number; color: string; testID: string }) {
+	return (
+		<View className="flex-1 bg-space-surface border border-space-border rounded-2xl p-2 items-center">
+			<Text className="text-slate-400 font-extrabold text-[9px]" numberOfLines={1}>
+				{label.toUpperCase()}
+			</Text>
+			<Text testID={testID} className="text-lg font-black mt-0.5" style={{ color }}>
+				{value}
+			</Text>
+		</View>
+	);
+}

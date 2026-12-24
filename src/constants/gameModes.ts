@@ -96,6 +96,7 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
         cobrinha: ['solo', 'bot', 'versus'],
         ovni: ['bot'],
         blocos: ['solo'],
+        caixas: ['solo'],
         stop: ['solo', 'versus'],
 };
 

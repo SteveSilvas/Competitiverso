@@ -193,6 +193,17 @@ export const GAMES_CATALOG: GameItem[] = [
 		image: require('../../assets/images/games/stop.png'),
 	},
 	{
+		id: 'caixas',
+		title: 'Caixas',
+		subtitle: 'Empilhe as caixas com o construtor',
+		players: '1 jogador',
+		accentColor: '#FBBF24',
+		emoji: '📦',
+		route: '/caixas',
+		available: true,
+		image: require('../../assets/images/games/caixas.png'),
+	},
+	{
 		id: 'memoria',
 		title: 'Jogo da Memória',
 		subtitle: 'Ache os pares antes do adversário',
