@@ -310,7 +310,7 @@ export default function OvniScreen() {
                                 <View className="flex-row items-center justify-between">
                                         <BackButton />
                                         <View className="flex-row items-center gap-2.5">
-                                                <GameModeSelector gameId="ovni" mode="bot" variant="hex" compact />
+                                                <GameModeSelector gameId="ovni" mode="bot" />
                                                 {/* Nave e modo são vizinhos no topo, no mesmo formato: hexágono com o nome embaixo. */}
                                                 <Pressable
                                                         onPress={openSetup}

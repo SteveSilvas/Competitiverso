@@ -68,6 +68,43 @@ test.describe('Layout da tela jogável', () => {
 	});
 });
 
+test.describe('Hexágono do modo de jogo', () => {
+        // O mesmo botão em toda tela: hexágono sem retângulo, com o nome do modo embaixo.
+        const ROTAS = ['/damas', '/velha', '/xadrez', '/cobrinha', '/memoria', '/truco', '/tranca', '/ludo', '/domino', '/pife', '/cartas-e-cores', '/vinte-um', '/batalha-naval'];
+
+        for (const rota of ROTAS) {
+                test(`${rota} usa o hexágono com o nome embaixo`, async ({ page }) => {
+                        await page.goto(rota);
+
+                        const botao = page.getByRole('button', { name: /Modo de jogo/ });
+                        await expect(botao).toBeVisible();
+
+                        // `page.evaluate` busca o nó na hora: telas que se redesenham
+                        // deixariam um handle do `locator.evaluate` fora do documento,
+                        // e `getComputedStyle` de nó solto volta vazio.
+                        const medidas = await page.evaluate(() => {
+                                const el = document.querySelector('[aria-label^="Modo de jogo"]');
+                                if (!el) return null;
+                                const estilo = getComputedStyle(el);
+                                const forma = el.querySelector('svg polygon')!.getBoundingClientRect();
+                                const caixa = el.getBoundingClientRect();
+                                return {
+                                        poligonos: el.querySelectorAll('svg polygon').length,
+                                        raio: estilo.borderTopLeftRadius,
+                                        fundo: estilo.backgroundColor,
+                                        borda: estilo.borderTopWidth,
+                                        sobraEmbaixo: Math.round(caixa.bottom - forma.bottom),
+                                };
+                        });
+
+                        expect(medidas).toMatchObject({ poligonos: 1, raio: '0px', fundo: 'rgba(0, 0, 0, 0)', borda: '0px' });
+                        // O rótulo do modo fica abaixo da forma, não dentro dela.
+                        if (!medidas) throw new Error('botão do modo sem forma na tela');
+                        expect(medidas.sobraEmbaixo).toBeGreaterThanOrEqual(10);
+                });
+        }
+});
+
 test.describe('APK na home', () => {
 	test('no cabeçalho largo vira hexágono ao lado do modo de jogo', async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });

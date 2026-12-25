@@ -211,7 +211,6 @@ export default function HomeScreen() {
 						<GameModeSelector
 							mode={gameMode}
 							onChange={handleModeChange}
-							variant="hex"
 							compact={isHeaderNarrow}
 						/>
 						{/* O APK troca de formato por CSS (`.apk-wide`/`.apk-narrow`): o HTML pré-renderizado

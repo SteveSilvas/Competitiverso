@@ -18,68 +18,40 @@ import { Modal, Pressable, Text, View } from 'react-native';
 interface GameModeButtonProps {
         mode: GameMode;
         onPress: () => void;
-        /** `hex` é o botão compacto da home; `wide` ocupa a largura toda; `pill` cabe no topo da partida. */
-        variant?: 'pill' | 'wide' | 'hex';
-        /** Diminui o hexágono no cabeçalho estreito da home. */
+        /** `compact` é o hexágono de 42 px do topo das partidas; o da home cresce em tela larga. */
         compact?: boolean;
 }
 
-/** Botão de ícone + texto que abre a escolha do modo de jogo. */
-export function GameModeButton({ mode, onPress, variant = 'pill', compact = false }: GameModeButtonProps) {
+/**
+ * Hexágono do modo de jogo com o nome da opção embaixo. É o botão padrão de
+ * todas as telas — home, partida local e sala — para o controle ter o mesmo
+ * desenho em qualquer jogo.
+ */
+export function GameModeButton({ mode, onPress, compact = true }: GameModeButtonProps) {
         const option = modeOption(mode);
-        const wide = variant === 'wide';
-
-        if (variant === 'hex') {
-                return (
-                        <Pressable
-                                onPress={onPress}
-                                accessibilityRole="button"
-                                accessibilityLabel={`Modo de jogo: ${option.title}. Toque para trocar.`}
-                                className="items-center active:opacity-75"
-                                style={{ width: compact ? 50 : 60 }}
-                        >
-                                <Hexagon width={compact ? 42 : 50} color={option.color} fillOpacity={0.16} strokeWidth={1.4}>
-                                        <MaterialCommunityIcons
-                                                name={option.icon}
-                                                size={compact ? 19 : 23}
-                                                color={option.color}
-                                        />
-                                </Hexagon>
-                                <Text
-                                        numberOfLines={1}
-                                        className={`font-bold mt-1 ${option.textClass}`}
-                                        style={{ fontSize: compact ? 9 : 10 }}
-                                >
-                                        {option.label}
-                                </Text>
-                        </Pressable>
-                );
-        }
 
         return (
                 <Pressable
                         onPress={onPress}
                         accessibilityRole="button"
                         accessibilityLabel={`Modo de jogo: ${option.title}. Toque para trocar.`}
-                        className={`bg-space-surface border ${option.borderClass} rounded-xl active:opacity-75 flex-row items-center ${wide ? 'w-full px-4 py-3 gap-3' : 'px-3 py-2 gap-1.5'
-                                }`}
+                        className="items-center active:opacity-75"
+                        style={{ width: compact ? 50 : 60 }}
                 >
-                        <Hexagon width={wide ? 38 : 24} color={option.color} fillOpacity={0.16} strokeWidth={1.2}>
-                                <MaterialCommunityIcons name={option.icon} size={wide ? 20 : 13} color={option.color} />
+                        <Hexagon width={compact ? 42 : 50} color={option.color} fillOpacity={0.16} strokeWidth={1.4}>
+                                <MaterialCommunityIcons
+                                        name={option.icon}
+                                        size={compact ? 19 : 23}
+                                        color={option.color}
+                                />
                         </Hexagon>
-
-                        <View className="flex-1">
-                                {wide && (
-                                        <Text className="text-slate-500 text-[10px] font-bold tracking-widest">
-                                                MODO DE JOGO
-                                        </Text>
-                                )}
-                                <Text className={`font-extrabold ${option.textClass} ${wide ? 'text-sm' : 'text-xs'}`}>
-                                        {wide ? option.title : option.label}
-                                </Text>
-                        </View>
-
-                        <MaterialCommunityIcons name="chevron-down" size={wide ? 18 : 14} color={option.color} />
+                        <Text
+                                numberOfLines={1}
+                                className={`font-bold mt-1 ${option.textClass}`}
+                                style={{ fontSize: compact ? 9 : 10 }}
+                        >
+                                {option.label}
+                        </Text>
                 </Pressable>
         );
 }
@@ -204,12 +176,11 @@ interface GameModeSelectorProps {
         /** Slug do jogo (`damas`). Sem ele, a escolha vale para qualquer jogo (home). */
         gameId?: string;
         onChange?: (mode: GameMode) => void;
-        variant?: 'pill' | 'wide' | 'hex';
         compact?: boolean;
 }
 
 /** Botão + modal do modo de jogo. Os modos de rede entram pela rota `/online` do jogo. */
-export function GameModeSelector({ mode, gameId, onChange, variant = 'pill', compact }: GameModeSelectorProps) {
+export function GameModeSelector({ mode, gameId, onChange, compact }: GameModeSelectorProps) {
         const [open, setOpen] = useState(false);
         const { selectTransport } = useRoom();
 
@@ -227,7 +198,7 @@ export function GameModeSelector({ mode, gameId, onChange, variant = 'pill', com
 
         return (
                 <>
-                        <GameModeButton mode={mode} variant={variant} compact={compact} onPress={() => setOpen(true)} />
+                        <GameModeButton mode={mode} compact={compact} onPress={() => setOpen(true)} />
                         <GameModeModal
                                 visible={open}
                                 gameId={gameId}
