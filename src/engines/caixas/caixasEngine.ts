@@ -124,6 +124,27 @@ function freeForBuilder(board: CaixasBoard, row: number, col: number): boolean {
 	return board[row][col] === 0;
 }
 
+/**
+ * Casa onde ele pode entrar: livre no tabuleiro e sem caixa no ar. Caixa caindo
+ * não é parede — ele pode passar por baixo dela —, mas ele não entra **dentro**
+ * dela: quem entra fica na casa da caixa, sem ter caído nada na cabeça, e a
+ * caixa explodiria em cima dele no tique seguinte.
+ */
+function canStepInto(state: CaixasState, row: number, col: number): boolean {
+	if (!freeForBuilder(state.board, row, col)) return false;
+	return !airBoxAt(state, row, col);
+}
+
+/**
+ * A caixa está na cabeça dele? Vale a casa dele (caixa que nasceu em cima) e a
+ * de cima (a que desce e vai entrar). Caixa na mesma coluna mas abaixo dele não
+ * é ameaça: ela vai encaixar no que tem embaixo.
+ */
+function boxOnBuilder(state: CaixasState, box: CaixasBox | null): boolean {
+	if (!box) return false;
+	return box.col === state.builder.col && box.row >= state.builder.row - 1 && box.row <= state.builder.row;
+}
+
 /** De pé? Chão embaixo dos pés ou caixa na casa de baixo. */
 export function builderSupported(state: CaixasState): boolean {
 	const { row, col } = state.builder;
@@ -204,7 +225,7 @@ export function moveBuilder(state: CaixasState, dx: number): CaixasState {
 	for (let index = 0; index < Math.abs(dx); index += 1) {
 		const { row, col } = next.builder;
 		const target = col + step;
-		if (!freeForBuilder(next.board, row, target)) {
+		if (!canStepInto(next, row, target)) {
 			if (next.facing !== step) next = { ...next, facing: step };
 			break;
 		}
@@ -229,7 +250,7 @@ export function climbBuilder(state: CaixasState): CaixasState {
 
 	const { row, col } = state.builder;
 	if (row <= 0) return { ...state, lastAction: 'Teto da obra.' };
-	if (!freeForBuilder(state.board, row - 1, col)) return { ...state, lastAction: 'Tem caixa em cima.' };
+	if (!canStepInto(state, row - 1, col)) return { ...state, lastAction: 'Tem caixa em cima.' };
 
 	return { ...state, builder: { row: row - 1, col }, lastAction: 'Subiu uma casa.' };
 }
@@ -432,7 +453,7 @@ function stepPushed(state: CaixasState): CaixasState {
 	const pushed = state.pushed;
 	if (!pushed) return state;
 
-	if (pushed.col === state.builder.col && pushed.row + 1 >= state.builder.row) {
+	if (boxOnBuilder(state, pushed)) {
 		return {
 			...state,
 			box: null,
@@ -461,7 +482,7 @@ function dropStep(state: CaixasState, random: () => number): { state: CaixasStat
 	// Sem caixa do teto, a empurrada continua descendo no próximo tique.
 	if (!box) return { state: pushed, again: true };
 	// A caixa entra na casa do construtor: explode e a obra acaba.
-	if (box.col === pushed.builder.col && box.row + 1 >= pushed.builder.row) {
+	if (boxOnBuilder(pushed, box)) {
 		return {
 			state: {
 				...pushed,

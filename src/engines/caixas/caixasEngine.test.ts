@@ -185,6 +185,42 @@ describe('caixasEngine', () => {
 		expect(next.explosion).toEqual({ row: CAIXAS_GROUND_ROW, col: 4 });
 	});
 
+	it('não entra na casa da caixa que está no ar', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_GROUND_ROW][2] = 1;
+		// Ele está em cima de uma caixa, na mesma altura da caixa que cai ao lado.
+		const state = running({
+			board,
+			box: { row: CAIXAS_GROUND_ROW - 1, col: 3 },
+			builder: { row: CAIXAS_GROUND_ROW - 1, col: 2 },
+		});
+
+		const stepped = moveBuilder(state, 1);
+
+		// Passo recusado, como numa caixa empilhada: ele vira a cara e fica onde está.
+		expect(stepped.builder).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 2 });
+		expect(stepped.facing).toBe(1);
+		// Sem a caixa na casa dele, o tique seguinte não explode nada.
+		expect(stepCaixas(stepped, fallMs(stepped.level), seeded(3)).status).toBe('running');
+	});
+
+	it('passa por baixo da caixa que cai, que explode ao chegar na cabeça', () => {
+		const state = running({ box: { row: CAIXAS_GROUND_ROW - 3, col: 4 }, builder: { row: CAIXAS_GROUND_ROW, col: 3 } });
+
+		const under = moveBuilder(state, 1);
+		expect(under.builder).toEqual({ row: CAIXAS_GROUND_ROW, col: 4 });
+
+		// Duas descidas: a caixa chega na casa de cima dele e ainda não explodiu.
+		let next = stepCaixas(under, fallMs(under.level), seeded(9));
+		next = stepCaixas(next, fallMs(next.level), seeded(9));
+		expect(next.status).toBe('running');
+
+		// A terceira é a caixa entrando na casa dele.
+		const hit = stepCaixas(next, fallMs(next.level), seeded(9));
+		expect(hit.status).toBe('over');
+		expect(hit.explosion).toEqual({ row: CAIXAS_GROUND_ROW, col: 4 });
+	});
+
 	it('em outra coluna a caixa cai normal', () => {
 		const state = running({ box: { row: 0, col: 3 } });
 		const next = stepCaixas(state, fallMs(state.level), seeded(4));
