@@ -13,6 +13,7 @@ import {
         CobrinhaSeat,
         CobrinhaWalls,
         chooseBotDirection,
+        cobrinhaSpeedLevel,
         cobrinhaTickMs,
         createCobrinhaSoloState,
         createCobrinhaState,
@@ -279,7 +280,7 @@ export default function CobrinhaScreen() {
                                                                 ? 'PAUSADO'
                                                                 : game.status === 'idle'
                                                                         ? 'PRONTO'
-                                                                        : 'PARTIDA'
+                                                                        : `NÍVEL ${cobrinhaSpeedLevel(game)} · ${tickMs} MS`
                                         }
                                         muted={Boolean(over) || game.status === 'paused'}
                                 />

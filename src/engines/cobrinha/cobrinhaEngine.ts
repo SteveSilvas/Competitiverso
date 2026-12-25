@@ -61,10 +61,16 @@ export const COBRINHA_FOOD_SCORE = 10;
 /** Nome da cor de cada assento, usado nas mensagens do banner. */
 export const COBRINHA_SEAT_LABELS: [string, string] = ['Coral', 'Sky'];
 
-const BASE_TICK_MS = 190;
-const MIN_TICK_MS = 95;
-/** Cada maçã comida acelera a partida até o limite. */
-const TICK_STEP_MS = 6;
+/** Intervalo da largada: uma casa a cada 250 ms, o ritmo de quem ainda está achando o caminho. */
+const BASE_TICK_MS = 250;
+/** Piso da aceleração: mesmo numa partida longa a cobra não passa de uma casa a cada 150 ms. */
+const MIN_TICK_MS = 150;
+/**
+ * Tiques por milissegundo ganho. Com ~250 ms por tique, são ~7 s para encurtar
+ * 1 ms: a velocidade dobra só depois de minutos, e a subida não aparece de um
+ * tique para o outro.
+ */
+const TICKS_PER_STEP = 30;
 
 const VECTORS: Record<CobrinhaDirection, { col: number; row: number }> = {
         up: { col: 0, row: -1 },
@@ -211,10 +217,22 @@ export function pauseCobrinha(state: CobrinhaState): CobrinhaState {
         return state;
 }
 
-/** Intervalo entre tiques: começa lento e acelera conforme as maçãs somem. */
+/**
+ * Nível de velocidade: 1 na largada e sobe a cada `TICKS_PER_STEP` tiques.
+ * A conta é a mesma do `cobrinhaTickMs`, para os dois nunca divergirem.
+ */
+export function cobrinhaSpeedLevel(state: CobrinhaState): number {
+        return 1 + Math.floor(state.tick / TICKS_PER_STEP);
+}
+
+/**
+ * Intervalo entre tiques: começa lento e encurta **com o tempo de partida**, não
+ * com a pontuação — a maçã já vale pontos, e acelerar por comida premiava quem
+ * tivesse sorte com o sorteio. `state.tick` é o relógio do jogo (cada passo soma
+ * um), então pausar a partida também para a aceleração.
+ */
 export function cobrinhaTickMs(state: CobrinhaState): number {
-        const apples = (state.snakes[0].score + state.snakes[1].score) / COBRINHA_FOOD_SCORE;
-        return Math.max(MIN_TICK_MS, Math.round(BASE_TICK_MS - apples * TICK_STEP_MS));
+        return Math.max(MIN_TICK_MS, BASE_TICK_MS - (cobrinhaSpeedLevel(state) - 1));
 }
 
 function deathMessage(seat: CobrinhaSeat, reason: 'wall' | 'self' | 'other' | 'head-on'): string {

@@ -6,6 +6,7 @@ import {
         CobrinhaState,
         CobrinhaWalls,
         chooseBotDirection,
+        cobrinhaSpeedLevel,
         cobrinhaTickMs,
         createCobrinhaSoloState,
         createCobrinhaState,
@@ -136,14 +137,35 @@ describe('cobrinhaEngine', () => {
         });
 
         describe('cobrinhaTickMs', () => {
-                it('acelera a cada maçã e trava no mínimo', () => {
-                        const withScore = (score: number) =>
-                                custom(snake([idx(5, 7)], 'right', score));
+                const at = (tick: number, score = 0) => ({
+                        ...custom(snake([idx(5, 7)], 'right', score)),
+                        tick,
+                });
 
-                        expect(cobrinhaTickMs(withScore(0))).toBe(190);
-                        expect(cobrinhaTickMs(withScore(COBRINHA_FOOD_SCORE))).toBe(184);
-                        expect(cobrinhaTickMs(withScore(40))).toBe(166);
-                        expect(cobrinhaTickMs(withScore(300))).toBe(95);
+                it('começa devagar e encurta um passo a cada 30 tiques', () => {
+                        expect(cobrinhaTickMs(at(0))).toBe(250);
+                        expect(cobrinhaTickMs(at(29))).toBe(250);
+                        expect(cobrinhaTickMs(at(30))).toBe(249);
+                        expect(cobrinhaTickMs(at(600))).toBe(230);
+                });
+
+                it('a maçã não apressa a partida: quem acelera é o relógio', () => {
+                        expect(cobrinhaTickMs(at(0, 300))).toBe(cobrinhaTickMs(at(0)));
+                        expect(cobrinhaTickMs(at(90, 0))).toBe(cobrinhaTickMs(at(90, 200)));
+                });
+
+                it('trava no mínimo depois de muitos minutos', () => {
+                        // 100 passos de 1 ms: o piso chega com ~2.500 tiques (~10 min).
+                        expect(cobrinhaTickMs(at(30 * 100))).toBe(150);
+                        expect(cobrinhaTickMs(at(30 * 5000))).toBe(150);
+                });
+
+                it('o nível de velocidade acompanha o relógio', () => {
+                        expect(cobrinhaSpeedLevel(at(0))).toBe(1);
+                        expect(cobrinhaSpeedLevel(at(30))).toBe(2);
+                        expect(cobrinhaSpeedLevel(at(90))).toBe(4);
+                        // O intervalo é 250 ms menos um por nível acima do primeiro.
+                        expect(cobrinhaTickMs(at(90))).toBe(250 - (cobrinhaSpeedLevel(at(90)) - 1));
                 });
         });
 

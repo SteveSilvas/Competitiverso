@@ -25,6 +25,8 @@ test.describe('Cobrinha', () => {
 
                 await expect(page.getByText('Você está jogando')).toBeVisible();
                 await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+                // A largada é lenta e o banner mostra o ritmo: 250 ms por casa no nível 1.
+                await expect(page.getByText('NÍVEL 1 · 250 MS')).toBeVisible();
         });
 
         test('toque parado no centro do direcional não vira a cobra', async ({ page }) => {
