@@ -43,14 +43,53 @@ test.describe('Caixas', () => {
 		// O movimento é o direcional da cobrinha: os botões de passo não existem mais.
 		await expect(page.getByTestId('caixas-joystick')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Cima' })).toHaveCount(0);
-		// A queda acelerada tem botão próprio, à esquerda do direcional.
+		// A queda acelerada tem hexágono próprio, à direita do direcional.
 		await expect(page.getByTestId('caixas-soft-drop')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Descer' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Empurrar' })).toBeDisabled();
 
 		await page.getByRole('button', { name: 'Jogar' }).click();
 
 		await expect(page.getByText('Você está jogando')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+	});
+
+	test('o direcional fica à esquerda e as duas ações em hexágonos à direita', async ({ page }) => {
+		await page.goto('/caixas');
+
+		const joystick = await page.getByTestId('caixas-joystick').boundingBox();
+		const descer = await page.getByTestId('caixas-soft-drop').boundingBox();
+		const empurrar = await page.getByTestId('caixas-push').boundingBox();
+		if (!joystick || !descer || !empurrar) throw new Error('controles não medidos');
+
+		// Direcional à esquerda; os dois hexágonos na mesma linha à direita dele.
+		expect(joystick.x + joystick.width).toBeLessThan(descer.x);
+		expect(Math.abs(descer.y - empurrar.y)).toBeLessThan(2);
+		expect(empurrar.x).toBeGreaterThan(descer.x + descer.width - 2);
+
+		// Pequenos e no padrão do resto do app: hexágono sem retângulo, nome embaixo.
+		for (const testId of ['caixas-soft-drop', 'caixas-push']) {
+			const medidas = await page.evaluate((id) => {
+				const el = document.querySelector(`[data-testid="${id}"]`);
+				if (!el) return null;
+				const estilo = getComputedStyle(el);
+				const forma = el.querySelector('svg polygon')!.getBoundingClientRect();
+				const caixa = el.getBoundingClientRect();
+				return {
+					poligonos: el.querySelectorAll('svg polygon').length,
+					raio: estilo.borderTopLeftRadius,
+					fundo: estilo.backgroundColor,
+					borda: estilo.borderTopWidth,
+					largura: Math.round(caixa.width),
+					sobraEmbaixo: Math.round(caixa.bottom - forma.bottom),
+				};
+			}, testId);
+
+			expect(medidas).toMatchObject({ poligonos: 1, raio: '0px', fundo: 'rgba(0, 0, 0, 0)', borda: '0px' });
+			if (!medidas) throw new Error('hexágono não encontrado');
+			expect(medidas.largura).toBeLessThanOrEqual(60);
+			expect(medidas.sobraEmbaixo).toBeGreaterThanOrEqual(10);
+		}
 	});
 
 	test('o construtor fica dentro do poço, no chão', async ({ page }) => {

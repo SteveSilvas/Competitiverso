@@ -1,5 +1,6 @@
 import { BackButton } from '@/components/BackButton';
 import { CAIXAS_EXPLOSION_MS, CAIXAS_FALLING_COLOR, CaixasField, caixasFieldMetrics } from '@/components/CaixasField';
+import { HexActionButton } from '@/components/HexActionButton';
 import { Joystick, JoystickDirection } from '@/components/Joystick';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
@@ -24,7 +25,6 @@ import { useViewportSize } from '@/hooks/useViewportSize';
 import { readRecords, recordSoloScore } from '@/storage/records';
 import { colors } from '@/theme/colors';
 import { useEffect, useRef, useState } from 'react';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GestureResponderEvent, Platform, Pressable, Text, View } from 'react-native';
 
 /** Um quadro do relógio: 50 ms é curto o bastante para a queda parecer contínua. */
@@ -314,22 +314,8 @@ export default function CaixasScreen() {
 				</Pressable>
 
 				<View className="mt-3 gap-2">
-					<View className="flex-row items-center gap-3">
-						{/* Seta para baixo: um toque desce a caixa na hora; segurar repete o passo. */}
-						<Pressable
-							testID="caixas-soft-drop"
-							onPress={pressSoftDrop}
-							onPressIn={() => setDropping(true)}
-							onPressOut={() => setDropping(false)}
-							disabled={!running}
-							accessibilityRole="button"
-							accessibilityLabel="Descer"
-							className={`w-14 items-center justify-center gap-0.5 rounded-2xl border border-space-border bg-space-surface active:opacity-75 ${running ? '' : 'opacity-40'}`}
-							style={{ height: Math.round(joystickSize * 0.62) }}
-						>
-							<MaterialCommunityIcons name="arrow-down-bold" size={24} color={ACCENT} />
-							<Text className="text-slate-300 font-extrabold text-[9px]">Descer</Text>
-						</Pressable>
+					{/* Direcional à esquerda; as duas ações da caixa ficam à direita, em hexágonos. */}
+					<View className="flex-row items-center justify-between">
 						<Joystick
 							size={joystickSize}
 							testID="caixas-joystick"
@@ -339,14 +325,27 @@ export default function CaixasScreen() {
 							disabled={!running}
 							onDirection={handleDirection}
 						/>
-						<Pressable
+						<View className="flex-row items-center gap-1">
+							{/* Queda acelerada: um toque desce uma casa; segurar repete o passo. */}
+							<HexActionButton
+								testID="caixas-soft-drop"
+								icon="arrow-down-bold"
+								label="Descer"
+								color={ACCENT}
+								onPress={pressSoftDrop}
+								onPressIn={() => setDropping(true)}
+								onPressOut={() => setDropping(false)}
+								disabled={!running}
+							/>
+							<HexActionButton
+								testID="caixas-push"
+								icon="hand-back-right-outline"
+								label="Empurrar"
+								color={ACCENT}
 								onPress={pressPush}
-								accessibilityRole="button"
-								accessibilityLabel="Empurrar"
-							className="flex-1 bg-space-surface border border-space-border py-5 rounded-2xl items-center justify-center active:opacity-75"
-						>
-							<Text className="text-slate-100 font-extrabold text-base">Empurrar</Text>
-						</Pressable>
+								disabled={!running}
+							/>
+						</View>
 					</View>
 					<View className="flex-row gap-2">
 						<Pressable
