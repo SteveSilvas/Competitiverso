@@ -1,8 +1,10 @@
+import { APK_DOWNLOAD_URL } from '@/constants/appLinks';
 import { GAMES_CATALOG, GameItem } from '@/constants/games';
 import { useState } from 'react';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import {
+	Linking,
 	Platform,
 	Pressable,
 	ScrollView,
@@ -281,6 +283,23 @@ export default function HomeScreen() {
 					)}
 				</View>
 				<RoomGameBanner />
+
+				{/* No navegador o app também existe como APK: é o mesmo link do readme. */}
+				{isWeb && (
+					<Pressable
+						onPress={() => void Linking.openURL(APK_DOWNLOAD_URL)}
+						accessibilityRole="link"
+						accessibilityLabel="Baixar o APK do Android"
+						testID="baixar-apk"
+						className="mb-4 self-start flex-row items-center gap-3 bg-space-surface border border-pastel-mint/50 rounded-xl px-3.5 py-2.5 active:opacity-75"
+					>
+						<Text className="text-base">📲</Text>
+						<View>
+							<Text className="text-slate-100 text-xs font-extrabold">Baixar o APK (Android)</Text>
+							<Text className="text-slate-500 text-[10px] mt-0.5">Última versão, APK universal — ~130 MB</Text>
+						</View>
+					</Pressable>
+				)}
 
 				{/* Grid Responsiva de Jogos */}
 				{Platform.OS === 'web' ? (

@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const APP_FILE = 'app.json';
-const README_FILE = 'readme.md';
 const BUMPS = new Set(['patch', 'minor', 'major']);
 
 const args = process.argv.slice(2);
@@ -39,11 +38,6 @@ if (!dryRun) {
         app.expo.version = nextVersion;
         app.expo.android.versionCode = nextCode;
         writeFileSync(APP_FILE, `${JSON.stringify(app, null, 2)}\n`);
-
-        const readme = readFileSync(README_FILE, 'utf8')
-                .replaceAll(`competitiverso-${oldVersion}.apk`, `competitiverso-${nextVersion}.apk`)
-                .replaceAll(`android-v${oldVersion}`, `android-v${nextVersion}`);
-        writeFileSync(README_FILE, readme);
 }
 
 console.log(`version=${nextVersion}`);

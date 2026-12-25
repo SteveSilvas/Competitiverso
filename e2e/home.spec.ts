@@ -40,6 +40,27 @@ test.describe('Home', () => {
                 expect(box.width).toBeLessThan(viewport.width * 0.6);
         });
 
+        test('a home no navegador oferece o APK no link fixo do release', async ({ page }) => {
+                await openHome(page);
+
+                // `Linking.openURL` no react-native-web termina em `window.open`: dá para
+                // conferir a URL sem sair da página.
+                await page.evaluate(() => {
+                        (window as unknown as { __opened: string[] }).__opened = [];
+                        window.open = ((url: string) => {
+                                (window as unknown as { __opened: string[] }).__opened.push(url);
+                                return null;
+                        }) as typeof window.open;
+                });
+
+                await page.getByTestId('baixar-apk').click();
+
+                const opened = await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
+                expect(opened).toEqual([
+                        'https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso.apk',
+                ]);
+        });
+
         test('abre os detalhes de um jogo e fecha', async ({ page }) => {
                 await openHome(page);
 

@@ -108,6 +108,8 @@ jobs:
         run: |
           APK="competitiverso-${VERSION}.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          # Nome fixo: é o link de `releases/latest/download/` usado no readme e na home.
+          cp "$APK" competitiverso.apk
           echo "APK=${APK}" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
@@ -122,7 +124,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app.json readme.md
+          git add app.json
           if git diff --cached --quiet; then
             echo "Nenhuma alteração de versão para commitar." >&2
             exit 1
@@ -137,7 +139,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "android-v${VERSION}" "$APK" \
+          gh release create "android-v${VERSION}" "$APK" competitiverso.apk \
             --target main \
             --title "Competitiverso ${VERSION} — Android (APK)" \
             --generate-notes \

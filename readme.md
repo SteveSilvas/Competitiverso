@@ -8,11 +8,11 @@ São **dezessete jogos** — doze deles também com sala local: Bluetooth (Nearb
 
 ## 📲 Baixar o app (Android)
 
-[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso-1.5.0.apk)
+[![Baixar o APK](https://img.shields.io/badge/APK-baixar-2ea44f?logo=android&logoColor=white)](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso.apk)
 
-**Download direto:** [competitiverso-1.5.0.apk](https://github.com/SteveSilvas/Competitiverso/releases/download/android-v1.5.0/competitiverso-1.5.0.apk) (~110 MB, APK universal)
+**Download direto:** [competitiverso.apk](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso.apk) (~130 MB, APK universal)
 
-Todas as versões ficam na página de [Releases](https://github.com/SteveSilvas/Competitiverso/releases).
+O APK sai do release com este nome fixo (`competitiverso.apk`), então o link baixa sempre a última versão — a home do app no navegador tem o mesmo botão. Todas as versões ficam na página de [Releases](https://github.com/SteveSilvas/Competitiverso/releases).
 
 Como instalar:
 
@@ -220,7 +220,7 @@ A versão do app fica em `app.json` (`version` + `android.versionCode`). Para pr
 npm run version:bump patch
 ```
 
-Para publicar, use **Actions → Release Android APK → Run workflow**, escolha `patch`, `minor` ou `major` e rode a partir da `main`. O workflow incrementa a versão, atualiza os links deste readme, roda TypeScript e lint, gera o projeto Android, compila o APK, commita a versão e publica a release `android-v<versão>` com o APK anexado.
+Para publicar, use **Actions → Release Android APK → Run workflow**, escolha `patch`, `minor` ou `major` e rode a partir da `main`. O workflow incrementa a versão no `app.json`, roda TypeScript e lint, gera o projeto Android, compila o APK, commita a versão e publica a release `android-v<versão>` com o APK anexado em dois nomes: `competitiverso-<versão>.apk` (histórico) e `competitiverso.apk` (link fixo usado pelo readme e pelo botão da home).
 
 ---
 
