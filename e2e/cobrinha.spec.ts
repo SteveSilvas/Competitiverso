@@ -68,6 +68,28 @@ test.describe('Cobrinha', () => {
                 await expect(page.getByText(/Bordas duras: bater na borda encerra a partida/)).toBeVisible();
         });
 
+        test('a borda escolhida continua valendo ao fechar e voltar no jogo', async ({ page }) => {
+                await page.goto('/cobrinha');
+
+                await page.getByRole('button', { name: /Modo de jogo/ }).click();
+                await page.getByTestId('bordas-wrap').click();
+                await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+                await expect(page.getByText(/Bordas atravessáveis/)).toBeVisible();
+
+                // Recarregar joga fora o estado do React: só a preferência salva pode trazer a escolha de volta.
+                await page.reload();
+                await expect(page.getByText(/Bordas atravessáveis: sai de um lado e volta pelo outro/)).toBeVisible();
+
+                await page.getByRole('button', { name: /Modo de jogo/ }).click();
+                await expect(page.getByRole('button', { name: /Bordas atravessáveis, em uso/ })).toBeVisible();
+                await page.getByTestId('bordas-solid').click();
+                await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+
+                // A volta também é lembrada: nada de ficar preso na borda atravessável.
+                await page.reload();
+                await expect(page.getByText(/Bordas duras: bater na borda encerra a partida/)).toBeVisible();
+        });
+
         test('com borda atravessável a cobra sai de um lado e volta pelo outro', async ({ page }) => {
                 await page.goto('/cobrinha?mode=solo');
 

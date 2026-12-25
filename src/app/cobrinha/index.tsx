@@ -21,6 +21,7 @@ import {
         stepCobrinha,
         turnCobrinha,
 } from '@/engines/cobrinha/cobrinhaEngine';
+import { setCobrinhaWalls, useCobrinhaWalls } from '@/hooks/useCobrinhaWalls';
 import { resolveLocalMode, setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { readRecords, recordSoloScore } from '@/storage/records';
 import { useViewportSize } from '@/hooks/useViewportSize';
@@ -35,8 +36,8 @@ export default function CobrinhaScreen() {
         const mode = resolveLocalMode('cobrinha', modeParam, useGameModePreference());
         const solo = mode === 'solo';
         const vsBot = mode === 'bot';
-        /** Borda escolhida no modal de configuração; vale para toda partida desta visita. */
-        const [walls, setWalls] = useState<CobrinhaWalls>('solid');
+        /** Borda escolhida no modal de configuração, lembrada entre visitas e aberturas do app. */
+        const walls = useCobrinhaWalls();
         const newGame = (border: CobrinhaWalls = walls) =>
                 solo ? createCobrinhaSoloState(undefined, { walls: border }) : createCobrinhaState(undefined, { walls: border });
 
@@ -130,10 +131,10 @@ export default function CobrinhaScreen() {
                 setGame(next === 'solo' ? createCobrinhaSoloState(undefined, { walls }) : createCobrinhaState(undefined, { walls }));
         }
 
-        /** Trocar a borda recomeça o tabuleiro: a escolha vale para a partida seguinte. */
+        /** Troca a borda, guarda a escolha e recomeça o tabuleiro: a regra é da partida, não do meio dela. */
         function handleWallsChange(next: CobrinhaWalls) {
                 if (next === walls) return;
-                setWalls(next);
+                setCobrinhaWalls(next);
                 setCountdown(null);
                 setNewRecord(false);
                 setGame(newGame(next));

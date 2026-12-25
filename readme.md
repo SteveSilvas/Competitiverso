@@ -40,7 +40,7 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 | Cartas e Cores | bot ou dois jogadores | ✅ |
 | 21 (Blackjack) | você contra o dealer | ✅ |
 | Jogo da Memória | bot ou dois jogadores, 6 a 15 pares | ✅ |
-| Cobrinha | solo (uma cobra, com recorde), bot ou dois jogadores na mesma tela; bordas duras ou atravessáveis | — |
+| Cobrinha | solo (uma cobra, com recorde), bot ou dois jogadores na mesma tela; bordas duras ou atravessáveis, lembradas no aparelho | — |
 | Ovni | um jogador: segure a tela para subir e desvie das crateras; escolha a nave antes de decolar | — |
 | Blocos | solo: encaixe as peças, limpe linhas e bata o recorde | — |
 | Caixas | solo: as caixas caem e o construtor sobe nelas e empurra as caixas (para o vazio, a caixa desce e encaixa); linha cheia some e a caixa que cai na cabeça dele explode | — |
