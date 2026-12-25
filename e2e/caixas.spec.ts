@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { dragFrom } from './helpers';
 
 /** Coluna do construtor mostrada no cabeçalho (1..8). */
 async function builderColumn(page: Page): Promise<number> {
@@ -39,6 +40,9 @@ test.describe('Caixas', () => {
 		await expect(page.getByText('Pronto para começar')).toBeVisible();
 		await expect(page.getByTestId('caixas-field')).toBeVisible();
 		await expect(page.getByTestId('caixas-builder')).toBeVisible();
+		// O movimento é o direcional da cobrinha: os botões de passo não existem mais.
+		await expect(page.getByTestId('caixas-joystick')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Cima' })).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Jogar' }).click();
 
@@ -138,7 +142,7 @@ test.describe('Caixas', () => {
 		const before = await page.getByTestId('caixas-builder').boundingBox();
 		if (!before) throw new Error('construtor não medido');
 
-		await page.getByRole('button', { name: 'Cima' }).click();
+		await dragFrom(page, 'caixas-joystick', 0, -60);
 		const up = await page.getByTestId('caixas-builder').boundingBox();
 		if (!up) throw new Error('construtor não medido');
 		expect(up.y).toBeLessThan(before.y - 4);
@@ -148,6 +152,18 @@ test.describe('Caixas', () => {
 		const dropped = await page.getByTestId('caixas-builder').boundingBox();
 		if (!dropped) throw new Error('construtor não medido');
 		expect(dropped.y).toBeGreaterThan(up.y + 4);
+	});
+
+	test('o direcional anda uma casa para cada lado', async ({ page }) => {
+		await page.goto('/caixas');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		const start = await builderColumn(page);
+		await dragFrom(page, 'caixas-joystick', 60, 0);
+		await expect.poll(async () => builderColumn(page)).toBe(start + 1);
+
+		await dragFrom(page, 'caixas-joystick', -60, 0);
+		await expect.poll(async () => builderColumn(page)).toBe(start);
 	});
 
 	test('a caixa que cai no construtor explode e encerra a partida', async ({ page }) => {

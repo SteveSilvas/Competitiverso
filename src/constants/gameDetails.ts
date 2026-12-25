@@ -235,8 +235,8 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 		about:
 			'Um construtor anda dentro do poço, no chão e em cima das caixas, enquanto caixas iguais descem do teto em colunas sorteadas. Ele anda de lado, sobe uma casa por vez e empurra com as mãos a caixa da frente — a que está caindo ou a que já encaixou — uma coluna adiante, avançando junto; uma caixa por empurrão. Linha completa some e rende pontos, e a obra termina quando a pilha chega no teto — ou antes, se uma caixa cair na cabeça do construtor: ela explode e a partida acaba.',
 		rules: [
-			'Toque em qualquer lugar da área do jogo para o construtor andar até essa coluna; no teclado, as setas ← e → fazem o mesmo.',
-			'O botão ↑ (ou a seta ↑ no teclado) sobe uma casa: é assim que ele chega no topo da pilha e anda sobre as caixas. Sem apoio embaixo, o passo de lado o derruba até o chão.',
+			'Toque em qualquer lugar da área do jogo para o construtor andar até essa coluna; no direcional, arraste para ← ou → (um passo por arrasto) e no teclado valem as setas.',
+			'Arraste o direcional para cima (ou aperte a seta ↑) para subir uma casa: é assim que ele chega no topo da pilha e anda sobre as caixas. Sem apoio embaixo, o passo de lado o derruba até o chão.',
 			'Empurrar (ou espaço) empurra a caixa da frente uma coluna e o construtor avança junto: vale para a caixa que está caindo na altura dele e para a que já encaixou no chão ou na pilha.',
 			'Uma caixa por empurrão: se a coluna da frente já tem caixa, o empurrão não acontece.',
 			'Caixa empilhada só sai se for o topo da coluna dela. Empurrada para uma coluna sem apoio embaixo, ela não fica no ar: desce sozinha e encaixa onde parar — e só uma dessas por vez, então espere a primeira descer antes de mandar outra.',

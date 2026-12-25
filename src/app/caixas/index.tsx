@@ -1,5 +1,6 @@
 import { BackButton } from '@/components/BackButton';
 import { CAIXAS_EXPLOSION_MS, CAIXAS_FALLING_COLOR, CaixasField, caixasFieldMetrics } from '@/components/CaixasField';
+import { Joystick, JoystickDirection } from '@/components/Joystick';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
@@ -44,8 +45,11 @@ export default function CaixasScreen() {
 	const over = game.status === 'over';
 	const resultVisible = over && (!game.explosion || explosionDone === game.explosion);
 	const running = game.status === 'running';
-	/** Largura do poço: sobra a altura da tela depois do cabeçalho e dos botões. */
-	const fieldWidth = Math.max(150, Math.min(width - 56, (height - 360) / (CAIXAS_ROWS / CAIXAS_COLS), 300));
+	/** Altura que sobra para o poço, medida no layout: o cabeçalho e o direcional mudam com a fonte. */
+	const [fieldSpace, setFieldSpace] = useState(0);
+	const fieldWidth = Math.max(96, Math.min(width - 56, (fieldSpace || height * 0.45) / (CAIXAS_ROWS / CAIXAS_COLS), 300));
+	/** Direcional de polegar: o mesmo da cobrinha, encolhido em tela baixa para o poço caber. */
+	const joystickSize = Math.max(96, Math.min(124, width * 0.34, height * 0.16));
 
 	useEffect(() => {
 		if (!running) return;
@@ -118,6 +122,13 @@ export default function CaixasScreen() {
 	function pressClimb() {
 		targetCol.current = null;
 		setGame((state) => climbBuilder(state));
+	}
+
+	/** Joystick: esquerda/direita andam uma casa, cima sobe. Descer não existe — a gravidade desce. */
+	function handleDirection(direction: JoystickDirection) {
+		if (direction === 'left') pressStep(-1);
+		else if (direction === 'right') pressStep(1);
+		else if (direction === 'up') pressClimb();
 	}
 
 	/** Empurrão: a caixa da frente desliza uma coluna e ele avança junto. */
@@ -253,6 +264,7 @@ export default function CaixasScreen() {
 				<Pressable
 					testID="caixas-tap-area"
 					onPress={handlePress}
+					onLayout={(event) => setFieldSpace(Math.round(event.nativeEvent.layout.height))}
 					className="flex-1 w-full items-center justify-center mt-2"
 				>
 					<View>
@@ -261,15 +273,21 @@ export default function CaixasScreen() {
 				</Pressable>
 
 				<View className="mt-3 gap-2">
-					<View className="flex-row gap-2">
-						<StepButton label="←" accessibilityLabel="Esquerda" onPress={() => pressStep(-1)} />
-						<StepButton label="↑" accessibilityLabel="Cima" onPress={pressClimb} />
-						<StepButton label="→" accessibilityLabel="Direita" onPress={() => pressStep(1)} />
+					<View className="flex-row items-center gap-3">
+						<Joystick
+							size={joystickSize}
+							testID="caixas-joystick"
+							label="Construtor"
+							color={ACCENT}
+							directions={['left', 'up', 'right']}
+							disabled={!running}
+							onDirection={handleDirection}
+						/>
 						<Pressable
 								onPress={pressPush}
 								accessibilityRole="button"
 								accessibilityLabel="Empurrar"
-							className="flex-[1.7] bg-space-surface border border-space-border py-3.5 rounded-2xl items-center justify-center active:opacity-75"
+							className="flex-1 bg-space-surface border border-space-border py-5 rounded-2xl items-center justify-center active:opacity-75"
 						>
 							<Text className="text-slate-100 font-extrabold text-base">Empurrar</Text>
 						</Pressable>
@@ -310,27 +328,6 @@ export default function CaixasScreen() {
 				/>
 			</View>
 		</ScreenContainer>
-	);
-}
-
-function StepButton({
-	label,
-	accessibilityLabel,
-	onPress,
-}: {
-	label: string;
-	accessibilityLabel: string;
-	onPress: () => void;
-}) {
-	return (
-		<Pressable
-			onPress={onPress}
-			accessibilityRole="button"
-			accessibilityLabel={accessibilityLabel}
-			className="flex-1 bg-space-surface border border-space-border py-3.5 rounded-2xl items-center justify-center active:opacity-75"
-		>
-			<Text className="text-slate-100 font-extrabold text-lg">{label}</Text>
-		</Pressable>
 	);
 }
 

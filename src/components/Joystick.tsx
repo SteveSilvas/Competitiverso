@@ -5,6 +5,8 @@ import { Animated, GestureResponderEvent, Platform, Text, View } from 'react-nat
 
 export type JoystickDirection = 'up' | 'down' | 'left' | 'right';
 
+const ALL_DIRECTIONS: JoystickDirection[] = ['up', 'down', 'left', 'right'];
+
 /**
  * Direção dominante de um arrasto. Devolve `null` dentro da zona morta, para o
  * dedo parado no centro não virar o objeto sem querer.
@@ -23,13 +25,15 @@ interface Props {
         color: string;
         label: string;
         disabled?: boolean;
+        /** Direções que o jogo usa: as outras não desenham seta nem chamam o handler. */
+        directions?: JoystickDirection[];
         /** Chamado só quando a direção muda, não a cada movimento do dedo. */
         onDirection: (direction: JoystickDirection) => void;
         testID?: string;
 }
 
 /** Direcional de polegar: arraste o círculo de dentro do anel para virar. */
-export function Joystick({ size, color, label, disabled = false, onDirection, testID }: Props) {
+export function Joystick({ size, color, label, disabled = false, directions = ALL_DIRECTIONS, onDirection, testID }: Props) {
         const [offset] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
         const [active, setActive] = useState(false);
         const finger = useRef({ x: 0, y: 0 });
@@ -50,7 +54,7 @@ export function Joystick({ size, color, label, disabled = false, onDirection, te
                 offset.setValue({ x: clamp(dx, travel), y: clamp(dy, travel) });
 
                 const direction = joystickDirection(dx, dy, deadZone);
-                if (direction && direction !== lastDirection.current) {
+                if (direction && direction !== lastDirection.current && directions.includes(direction)) {
                         lastDirection.current = direction;
                         onDirection(direction);
                 }
@@ -84,8 +88,8 @@ export function Joystick({ size, color, label, disabled = false, onDirection, te
                                 onResponderTerminate={release}
                                 testID={testID}
                                 accessibilityRole="adjustable"
-                                accessibilityLabel={`${label}: direcional da cobra`}
-                                accessibilityHint="Arraste o círculo de dentro para virar."
+                                accessibilityLabel={`${label}: direcional`}
+                                accessibilityHint="Arraste o círculo de dentro para a direção."
                                 style={{
                                         width: size,
                                         height: size,
@@ -98,10 +102,10 @@ export function Joystick({ size, color, label, disabled = false, onDirection, te
                                         opacity: disabled ? 0.4 : 1,
                                 }}
                         >
-                                {chevron('chevron-up', { top: size * 0.05, left: 0, right: 0, alignItems: 'center' })}
-                                {chevron('chevron-down', { bottom: size * 0.05, left: 0, right: 0, alignItems: 'center' })}
-                                {chevron('chevron-left', { left: size * 0.05, top: 0, bottom: 0, justifyContent: 'center' })}
-                                {chevron('chevron-right', { right: size * 0.05, top: 0, bottom: 0, justifyContent: 'center' })}
+                                {directions.includes('up') && chevron('chevron-up', { top: size * 0.05, left: 0, right: 0, alignItems: 'center' })}
+                                {directions.includes('down') && chevron('chevron-down', { bottom: size * 0.05, left: 0, right: 0, alignItems: 'center' })}
+                                {directions.includes('left') && chevron('chevron-left', { left: size * 0.05, top: 0, bottom: 0, justifyContent: 'center' })}
+                                {directions.includes('right') && chevron('chevron-right', { right: size * 0.05, top: 0, bottom: 0, justifyContent: 'center' })}
 
                                 <Animated.View style={{ transform: offset.getTranslateTransform() }}>
                                         <View
