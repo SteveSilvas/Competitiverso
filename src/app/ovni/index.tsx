@@ -16,14 +16,18 @@ import {
 } from '@/engines/ovni/ovniEngine';
 import { OVNI_SHIPS, findOvniShip } from '@/constants/ovniShips';
 import { useViewportSize } from '@/hooks/useViewportSize';
+import { clearOvniSave, readOvniSave, writeOvniSave } from '@/storage/ovniSave';
+import { isResumableOvni, type OvniSave } from '@/storage/ovniSaveTypes';
 import { colors } from '@/theme/colors';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GestureResponderEvent, Image, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { AppState, GestureResponderEvent, Image, Modal, Platform, Pressable, Text, View } from 'react-native';
 
 /** Quadro do jogo: 30 por segundo já é liso e gasta menos que o rAF no celular. */
 const FRAME_MS = 33;
 /** Cada toque segura o motor por este tempo, então toques rápidos mantêm o disco subindo. */
 const MIN_THRUST_MS = 240;
+/** De quanto em quanto tempo a partida em andamento vai para o aparelho. */
+const SAVE_MS = 2000;
 
 export default function OvniScreen() {
         const { width, height } = useViewportSize();
@@ -33,6 +37,8 @@ export default function OvniScreen() {
         const [shipId, setShipId] = useState(OVNI_SHIPS[0].id);
         const [pickedShipId, setPickedShipId] = useState(OVNI_SHIPS[0].id);
         const [setupVisible, setSetupVisible] = useState(true);
+        /** Partida encontrada no aparelho: só o modal de entrada oferece continuar. */
+        const [savedGame, setSavedGame] = useState<OvniSave | null>(null);
         const resumeAfterSetup = useRef(false);
         const ship = findOvniShip(shipId);
 
@@ -51,6 +57,59 @@ export default function OvniScreen() {
                         setGame((state) => stepOvni(state, dt));
                 }, FRAME_MS);
                 return () => clearInterval(timer);
+        }, [game.status]);
+
+        /** A partida guardada entra na tela como pausada, atrás do modal de entrada. */
+        useEffect(() => {
+                let alive = true;
+                void readOvniSave().then((saved) => {
+                        if (!alive || !saved) return;
+                        const savedShip = findOvniShip(saved.shipId);
+                        setSavedGame(saved);
+                        setShipId(savedShip.id);
+                        setPickedShipId(savedShip.id);
+                        setGame(saved.state);
+                });
+                return () => {
+                        alive = false;
+                };
+        }, []);
+
+        /**
+         * Gravação da partida em curso. O laço roda a 30 quadros por segundo, então
+         * quem grava é um relógio próprio, que lê o estado mais recente pelo ref.
+         */
+        const gameRef = useRef(game);
+        const shipIdRef = useRef(shipId);
+        useEffect(() => {
+                gameRef.current = game;
+        }, [game]);
+        useEffect(() => {
+                shipIdRef.current = shipId;
+        }, [shipId]);
+
+        useEffect(() => {
+                const persist = () => {
+                        const state = gameRef.current;
+                        if (!isResumableOvni(state)) return;
+                        void writeOvniSave({ state, shipId: shipIdRef.current, at: Date.now() });
+                };
+                const timer = setInterval(persist, SAVE_MS);
+                // Trocar de aba ou sair do app é o momento mais provável de nunca voltar.
+                const subscription = AppState.addEventListener('change', (next) => {
+                        if (next !== 'active') persist();
+                });
+                return () => {
+                        clearInterval(timer);
+                        subscription.remove();
+                        persist();
+                };
+        }, []);
+
+        /** Partida encerrada não se retoma: o disco caiu (ou a fase acabou), a próxima começa do zero. */
+        useEffect(() => {
+                if (game.status !== 'over') return;
+                void clearOvniSave();
         }, [game.status]);
 
         const releaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -116,10 +175,36 @@ export default function OvniScreen() {
                 [pickedShipId],
         );
 
+        /**
+         * Fecha o modal de entrada ficando com a partida guardada. Ela já está na tela
+         * como `paused`; `resume` devolve o voo, e o "continuar depois" deixa o disco
+         * parado até o jogador apertar Continuar.
+         */
+        const closeEntry = useCallback((resume: boolean) => {
+                setSavedGame(null);
+                setSetupVisible(false);
+                if (!resume) return;
+                setGame((state) => (state.status === 'paused' ? toggleOvniPause(state) : state));
+        }, []);
+
+        /** Descarta a partida guardada e começa outra com a nave escolhida no carrossel. */
+        const startNewGame = useCallback(() => {
+                clearRelease();
+                pressing.current = false;
+                thrustUntil.current = 0;
+                resumeAfterSetup.current = false;
+                void clearOvniSave();
+                setSavedGame(null);
+                setShipId(pickedShipId);
+                setSetupVisible(false);
+                setGame(createOvniState());
+        }, [clearRelease, pickedShipId]);
+
         const restart = useCallback(() => {
                 clearRelease();
                 pressing.current = false;
                 thrustUntil.current = 0;
+                void clearOvniSave();
                 setGame(createOvniState());
         }, [clearRelease]);
 
@@ -249,11 +334,12 @@ export default function OvniScreen() {
                                                 </Pressable>
                                         </View>
                                         <View className="flex-row w-full gap-3">
-                                                <ScoreBox label="Pontos" value={game.score} color={colors.pastelMint} />
+                                                <ScoreBox label="Pontos" value={game.score} color={colors.pastelMint} testID="ovni-pontos" />
                                                 <ScoreBox
                                                         label="Crateras"
                                                         value={`${game.passed}/${phase.goal}`}
                                                         color={colors.pastelLavender}
+                                                        testID="ovni-crateras"
                                                 />
                                         </View>
                                 </View>
@@ -400,24 +486,50 @@ export default function OvniScreen() {
                 <GameSetupModal
                         visible={setupVisible}
                         kicker="ANTES DE DECOLAR"
-                        title="Escolha a sua nave"
-                        subtitle="A cor fica travada para esta e para as próximas partidas. Toque na nave desejada e trave a escolha."
+                        title={savedGame ? 'Continuar de onde parou?' : 'Escolha a sua nave'}
+                        subtitle={
+                                savedGame
+                                        ? `${savedSummary(savedGame.state)}. Continuar devolve o disco ao ponto em que você parou; começar do zero descarta essa partida.`
+                                        : 'A cor fica travada para esta e para as próximas partidas. Toque na nave desejada e trave a escolha.'
+                        }
                         options={OVNI_SHIPS}
                         selectedId={pickedShipId}
                         onSelect={setPickedShipId}
-                        confirmLabel="Travar esta nave"
-                        onConfirm={() => finishSetup(true)}
-                        onDismiss={() => finishSetup(false)}
-                        dismissLabel="Jogar com a nave atual"
+                        resume={
+                                savedGame
+                                        ? { label: 'Continuar último jogo', onPress: () => closeEntry(true), testID: 'ovni-continuar' }
+                                        : undefined
+                        }
+                        confirmLabel={savedGame ? 'Começar novo jogo' : 'Travar esta nave'}
+                        onConfirm={savedGame ? startNewGame : () => finishSetup(true)}
+                        onDismiss={savedGame ? () => closeEntry(false) : () => finishSetup(false)}
+                        dismissLabel={savedGame ? 'Continuar depois' : 'Jogar com a nave atual'}
                         testID="ovni-setup"
                 />
                 </ScreenContainer>
         );
 }
 
-function ScoreBox({ label, value, color }: { label: string; value: string | number; color: string }) {
+/** Linha do modal de entrada: onde a partida guardada parou. */
+function savedSummary(state: OvniState): string {
+        const savedPhase = currentPhase(state);
+        const pontos = state.score === 1 ? '1 ponto' : `${state.score} pontos`;
+        return `Fase ${savedPhase.id} · ${savedPhase.name} · ${pontos}`;
+}
+
+function ScoreBox({
+        label,
+        value,
+        color,
+        testID,
+}: {
+        label: string;
+        value: string | number;
+        color: string;
+        testID: string;
+}) {
         return (
-                <View className="flex-1 bg-space-surface border border-space-border rounded-2xl p-3 items-center">
+                <View testID={testID} className="flex-1 bg-space-surface border border-space-border rounded-2xl p-3 items-center">
                         <Text className="text-slate-400 font-extrabold text-[10px]" numberOfLines={1}>
                                 {label.toUpperCase()}
                         </Text>

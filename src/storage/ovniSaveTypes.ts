@@ -1,0 +1,115 @@
+import { OVNI_PHASES, type OvniObstacle, type OvniState, type OvniStatus } from '@/engines/ovni/ovniEngine';
+
+/**
+ * Partida do Ovni guardada para continuar depois. O estado do motor já é JSON
+ * puro, então o trabalho aqui é desconfiar do arquivo: partida de outra versão,
+ * campo corrompido ou partida que já acabou não podem virar "continuar".
+ */
+
+export interface OvniSave {
+        state: OvniState;
+        shipId: string;
+        /** Quando foi gravado (ms desde 1970). */
+        at: number;
+}
+
+/** O motor mantém poucos obstáculos na tela; acima disso o arquivo está estragado. */
+const MAX_OBSTACLES = 24;
+const MAX_COUNT = 10_000_000;
+
+function finite(value: unknown, fallback: number): number {
+        return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function clamp(value: number, min: number, max: number): number {
+        return Math.min(max, Math.max(min, value));
+}
+
+function count(value: unknown): number | null {
+        if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+        const rounded = Math.floor(value);
+        if (rounded < 0 || rounded > MAX_COUNT) return null;
+        return rounded;
+}
+
+function cleanObstacle(value: unknown): OvniObstacle | null {
+        if (!value || typeof value !== 'object') return null;
+
+        const raw = value as Partial<OvniObstacle>;
+        const id = count(raw.id);
+        const width = finite(raw.width, 0);
+        if (id === null || width <= 0 || width > 1) return null;
+
+        return {
+                id,
+                x: clamp(finite(raw.x, 2), -1, 2),
+                width,
+                gapCenter: clamp(finite(raw.gapCenter, 0.5), 0, 1),
+                gapSize: clamp(finite(raw.gapSize, 0.3), 0.05, 1),
+                passed: raw.passed === true,
+        };
+}
+
+/**
+ * Estado retomável. A partida encerrada é recusada (o resultado já saiu, recomeçar
+ * da fase é papel do botão de reiniciar) e o status volta como `paused`: gravado
+ * no meio do voo, o disco não pode começar a cair sozinho enquanto a tela abre.
+ */
+export function normalizeOvniState(value: unknown): OvniState | null {
+        if (!value || typeof value !== 'object') return null;
+
+        const raw = value as Partial<OvniState>;
+        if (raw.status === 'over' || raw.result === 'crash' || raw.result === 'clear') return null;
+
+        const phaseIndex = count(raw.phaseIndex);
+        const score = count(raw.score);
+        const passed = count(raw.passed);
+        const nextId = count(raw.nextId);
+        if (phaseIndex === null || phaseIndex >= OVNI_PHASES.length) return null;
+        if (score === null || passed === null || nextId === null) return null;
+
+        const status: OvniStatus = raw.status === 'idle' ? 'idle' : 'paused';
+        const obstacles = Array.isArray(raw.obstacles)
+                ? raw.obstacles
+                                .slice(0, MAX_OBSTACLES)
+                                .map(cleanObstacle)
+                                .filter((obstacle): obstacle is OvniObstacle => obstacle !== null)
+                : [];
+
+        return {
+                phaseIndex,
+                status,
+                y: clamp(finite(raw.y, 0.4), 0, 1),
+                vy: clamp(finite(raw.vy, 0), -1, 1),
+                thrust: false,
+                distance: Math.max(0, finite(raw.distance, 0)),
+                obstacles,
+                nextId: Math.max(1, nextId),
+                spawnIn: Math.max(0, finite(raw.spawnIn, 0.9)),
+                passed,
+                score,
+                result: null,
+                lastAction: typeof raw.lastAction === 'string' ? raw.lastAction : 'Partida retomada.',
+        };
+}
+
+/** Sem estado válido não há partida: devolve `null` e a tela abre como se fosse a primeira vez. */
+export function normalizeOvniSave(value: unknown): OvniSave | null {
+        if (!value || typeof value !== 'object') return null;
+
+        const raw = value as Partial<OvniSave>;
+        const state = normalizeOvniState(raw.state);
+        if (!state) return null;
+
+        return {
+                state,
+                shipId: typeof raw.shipId === 'string' ? raw.shipId : '',
+                at: Math.max(0, finite(raw.at, 0)),
+        };
+}
+
+/** Vale oferecer "continuar": a partida decolou (ou pontuou) e não terminou. */
+export function isResumableOvni(state: OvniState): boolean {
+        if (state.status === 'over' || state.result !== null) return false;
+        return state.distance > 0 || state.passed > 0 || state.score > 0;
+}

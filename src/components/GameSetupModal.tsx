@@ -38,6 +38,11 @@ type GameSetupModalProps = {
 	/** Sem `onDismiss` o modal só sai pelo botão de confirmar. */
 	onDismiss?: () => void;
 	dismissLabel?: string;
+	/**
+	 * Ação principal acima do confirmar, quando há partida guardada: o confirmar
+	 * vira a opção secundária ("começar do zero").
+	 */
+	resume?: { label: string; onPress: () => void; color?: string; testID?: string };
 	accentColor?: string;
 	testID?: string;
 };
@@ -61,6 +66,7 @@ export function GameSetupModal({
 	confirmLabel = 'Travar escolha',
 	onDismiss,
 	dismissLabel = 'Deixar como está',
+	resume,
 	accentColor,
 	testID = 'game-setup',
 }: GameSetupModalProps) {
@@ -203,14 +209,28 @@ export function GameSetupModal({
 						})}
 					</View>
 
+					{resume ? (
+						<Pressable
+							onPress={resume.onPress}
+							accessibilityRole="button"
+							testID={resume.testID ?? `${testID}-resume`}
+							className="w-full mt-4 py-3.5 rounded-2xl items-center active:opacity-85"
+							style={{ backgroundColor: resume.color ?? colors.pastelMint }}
+						>
+							<Text className="text-space-deep font-extrabold text-sm">{resume.label}</Text>
+						</Pressable>
+					) : null}
+
 					<Pressable
 						onPress={onConfirm}
 						accessibilityRole="button"
 						testID={`${testID}-confirm`}
-						className="w-full mt-4 py-3.5 rounded-2xl items-center active:opacity-85"
-						style={{ backgroundColor: accent }}
-					>
-						<Text className="text-space-deep font-extrabold text-sm">{confirmLabel}</Text>
+						className={`w-full py-3.5 rounded-2xl items-center active:opacity-85 ${resume ? 'mt-2' : 'mt-4'}`}
+						style={resume ? { borderWidth: 1.5, borderColor: accent } : { backgroundColor: accent }}
+						>
+						<Text className={`font-extrabold text-sm ${resume ? 'text-slate-200' : 'text-space-deep'}`}>
+							{confirmLabel}
+						</Text>
 					</Pressable>
 
 					{onDismiss ? (

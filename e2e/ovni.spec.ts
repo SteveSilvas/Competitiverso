@@ -18,6 +18,37 @@ async function abrirOvni(page: import('@playwright/test').Page) {
         await expect(page.getByTestId('ovni-setup')).toBeHidden();
 }
 
+/**
+ * Partida guardada no formato em que a tela grava, para testar a retomada sem
+ * depender de passar por crateras na mão.
+ */
+const PARTIDA_SALVA = {
+        state: {
+                phaseIndex: 2,
+                status: 'running',
+                y: 0.42,
+                vy: 0.05,
+                thrust: true,
+                distance: 12.5,
+                obstacles: [{ id: 3, x: 1.1, width: 0.15, gapCenter: 0.5, gapSize: 0.34, passed: false }],
+                nextId: 4,
+                spawnIn: 0.4,
+                passed: 5,
+                score: 50,
+                result: null,
+                lastAction: 'Segure para subir.',
+        },
+        shipId: 'neon',
+        at: Date.now(),
+};
+
+/** Deixa a partida da constante no `localStorage` antes do app carregar. */
+async function guardarPartida(page: import('@playwright/test').Page) {
+        await page.addInitScript((save) => {
+                localStorage.setItem('competitiverso:ovni', JSON.stringify(save));
+        }, PARTIDA_SALVA);
+}
+
 test.describe('Ovni', () => {
         test('a configuração abre antes de decolar com as naves no carrossel', async ({ page }) => {
                 await page.goto('/ovni');
@@ -132,6 +163,74 @@ test.describe('Ovni', () => {
                 await expect(page.getByText(/^Motor ligado$/)).toBeVisible();
                 await page.mouse.up();
                 await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+        });
+
+        test('guarda o voo e oferece continuar quando a tela abre de novo', async ({ page }) => {
+                await abrirOvni(page);
+                await page.getByRole('button', { name: 'Decolar' }).click();
+                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+
+                // Sobe um pouco e pausa: pausado o estado fica parado e a gravação acontece.
+                const { x, y } = await centerOf(page, 'ovni-campo');
+                await page.mouse.move(x, y);
+                await page.mouse.down();
+                await page.waitForTimeout(700);
+                await page.mouse.up();
+                await page.getByRole('button', { name: 'Pausar' }).click();
+                await expect(page.getByText('Pausado', { exact: true })).toBeVisible();
+
+                await page.waitForTimeout(2_500);
+                expect(await page.evaluate(() => localStorage.getItem('competitiverso:ovni'))).not.toBeNull();
+
+                await page.reload();
+                await expect(page.getByText('Continuar de onde parou?')).toBeVisible();
+                await expect(page.getByTestId('ovni-continuar')).toBeVisible();
+
+                await page.getByTestId('ovni-continuar').click();
+
+                await expect(page.getByTestId('ovni-setup')).toBeHidden();
+                // Continuar devolve o voo: o disco volta a cair sozinho.
+                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+        });
+
+        test('continuar retoma a fase, o placar e a nave da partida guardada', async ({ page }) => {
+                await guardarPartida(page);
+                await page.goto('/ovni');
+
+                await expect(page.getByText('Continuar de onde parou?')).toBeVisible();
+                await expect(page.getByText(/Fase 3 · Lua do Futuro · 50 pontos/)).toBeVisible();
+
+                await page.getByTestId('ovni-continuar').click();
+
+                await expect(page.getByTestId('ovni-setup')).toBeHidden();
+                await expect(page.getByText(/^FASE 3$/)).toBeVisible();
+                await expect(page.getByTestId('ovni-pontos')).toContainText('50');
+                await expect(page.getByTestId('ovni-crateras')).toContainText('5/18');
+                await expect(page.getByTestId('ovni-nave')).toContainText('Neon');
+        });
+
+        test('continuar depois deixa a partida guardada parada na tela', async ({ page }) => {
+                await guardarPartida(page);
+                await page.goto('/ovni');
+
+                await page.getByTestId('ovni-setup-dismiss').click();
+
+                await expect(page.getByTestId('ovni-setup')).toBeHidden();
+                await expect(page.getByText('Pausado', { exact: true })).toBeVisible();
+                await expect(page.getByTestId('ovni-pontos')).toContainText('50');
+        });
+
+        test('começar novo jogo descarta a partida guardada', async ({ page }) => {
+                await guardarPartida(page);
+                await page.goto('/ovni');
+
+                await page.getByTestId('ovni-setup-confirm').click();
+
+                await expect(page.getByTestId('ovni-setup')).toBeHidden();
+                await expect(page.getByText('Pronto para decolar')).toBeVisible();
+                await expect(page.getByText(/^FASE 1$/)).toBeVisible();
+                await expect(page.getByTestId('ovni-pontos')).toContainText('0');
+                await expect.poll(() => page.evaluate(() => localStorage.getItem('competitiverso:ovni'))).toBeNull();
         });
 
         test('o seletor avisa que o jogo é só contra o bot', async ({ page }) => {
