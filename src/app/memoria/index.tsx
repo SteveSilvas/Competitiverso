@@ -196,14 +196,17 @@ export default function MemoriaScreen() {
 					muted={Boolean(over) || botPlaying}
 				/>
 
-				<MemoriaBoard
-					cards={game.cards}
-					open={game.open}
-					lastPair={game.lastPair}
-					interactive={!over && !botPlaying && !game.pending}
-					size={boardSize}
-					onCardPress={handleCardPress}
-				/>
+				{/* `self-center`: o tabuleiro tem largura própria e, sem isso, fica colado à esquerda da coluna. */}
+				<View className="self-center">
+					<MemoriaBoard
+						cards={game.cards}
+						open={game.open}
+						lastPair={game.lastPair}
+						interactive={!over && !botPlaying && !game.pending}
+						size={boardSize}
+						onCardPress={handleCardPress}
+					/>
+				</View>
 
 				<Pressable
 					onPress={() => startMatch()}

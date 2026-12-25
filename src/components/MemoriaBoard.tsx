@@ -47,6 +47,7 @@ export function MemoriaBoard({ cards, open, lastPair, interactive, size, onCardP
 
 	return (
 		<View
+			testID="memoria-board"
 			style={size ? { width: size, height } : undefined}
 			className={`${size ? '' : 'w-full'} bg-space-surface border border-space-border rounded-3xl`}
 		>

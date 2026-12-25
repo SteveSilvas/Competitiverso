@@ -33,6 +33,7 @@ export function CobrinhaBoard({ state, size }: Props) {
 
         return (
                 <View
+                        testID="cobrinha-board"
                         style={{ width: size, height: boardHeight + PADDING * 2 }}
                         className="bg-space-surface border border-space-border rounded-3xl items-center justify-center"
                 >

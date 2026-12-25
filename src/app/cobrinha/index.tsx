@@ -272,7 +272,8 @@ export default function CobrinhaScreen() {
                                         muted={Boolean(over) || game.status === 'paused'}
                                 />
 
-                                <View className="relative">
+                                {/* `self-center`: o tabuleiro tem largura própria e, sem isso, fica colado à esquerda da coluna. */}
+                                <View className="relative self-center">
                                         <CobrinhaBoard state={game} size={boardSize} />
                                         {countdown !== null && (
                                                 <View className="absolute inset-0 items-center justify-center bg-space-deep/70 rounded-3xl">
