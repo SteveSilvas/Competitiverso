@@ -9,6 +9,8 @@
  * casa dele explode — com animação na tela — e a partida acaba.
  *
  * O motor é puro: recebe o tempo do quadro e devolve o estado novo, sem React.
+ * Quem não quer esperar a gravidade usa `softDropCaixas` (a seta para baixo):
+ * a caixa desce uma casa na hora, com as mesmas regras da queda normal.
  */
 
 export const CAIXAS_COLS = 8;
@@ -424,6 +426,40 @@ function stepPushed(state: CaixasState): CaixasState {
 }
 
 /**
+ * Um passo de queda: a caixa empurrada desce primeiro e depois a do teto.
+ * `again` diz se o compasso pode repetir no mesmo quadro — a caixa que encaixou
+ * chama outra, que nasce no topo e não pode descer de novo no mesmo tique.
+ */
+function dropStep(state: CaixasState, random: () => number): { state: CaixasState; again: boolean } {
+	const pushed = stepPushed(state);
+	if (pushed.status !== 'running') return { state: pushed, again: false };
+
+	const box = pushed.box;
+	// Sem caixa do teto, a empurrada continua descendo no próximo tique.
+	if (!box) return { state: pushed, again: true };
+	// A caixa entra na casa do construtor: explode e a obra acaba.
+	if (box.col === pushed.builder.col && box.row + 1 >= pushed.builder.row) {
+		return {
+			state: {
+				...pushed,
+				box: null,
+				pushed: null,
+				status: 'over',
+				explosion: { row: pushed.builder.row, col: box.col },
+				lastAction: 'A caixa caiu em cima do construtor e explodiu.',
+			},
+			again: false,
+		};
+	}
+	if (boxBlocked(pushed.board, box.row + 1, box.col)) return { state: lockBox(pushed, random), again: false };
+	// A empurrada está na casa de baixo: espera ela descer ou encaixar.
+	if (pushed.pushed !== null && pushed.pushed.row === box.row + 1 && pushed.pushed.col === box.col) {
+		return { state: pushed, again: true };
+	}
+	return { state: { ...pushed, box: { ...box, row: box.row + 1 } }, again: true };
+}
+
+/**
  * Relógio do jogo: acumula o tempo do quadro e desce uma casa a cada
  * `fallMs(level)` — a caixa do teto e a que ele empurrou, no mesmo compasso.
  * Um quadro longo processa no máximo 40 passos.
@@ -438,31 +474,21 @@ export function stepCaixas(state: CaixasState, dtMs: number, random: () => numbe
 		if (next.dropTimer < interval) break;
 		next = { ...next, dropTimer: next.dropTimer - interval };
 
-		next = stepPushed(next);
-		if (next.status !== 'running') return next;
-
-		const box = next.box;
-		// Sem caixa do teto, a empurrada continua descendo no próximo tique.
-		if (!box) continue;
-		// A caixa entra na casa do construtor: explode e a obra acaba.
-		if (box.col === next.builder.col && box.row + 1 >= next.builder.row) {
-			return {
-				...next,
-				box: null,
-				pushed: null,
-				status: 'over',
-				explosion: { row: next.builder.row, col: box.col },
-				lastAction: 'A caixa caiu em cima do construtor e explodiu.',
-			};
-		}
-		if (boxBlocked(next.board, box.row + 1, box.col)) {
-			next = lockBox(next, random);
-			break;
-		}
-		// A empurrada está na casa de baixo: espera ela descer ou encaixar.
-		if (next.pushed !== null && next.pushed.row === box.row + 1 && next.pushed.col === box.col) continue;
-		next = { ...next, box: { ...box, row: box.row + 1 } };
+		const dropped = dropStep(next, random);
+		next = dropped.state;
+		if (!dropped.again) break;
 	}
 
 	return next;
+}
+
+/**
+ * Seta para baixo: a caixa do teto desce uma casa na hora, sem esperar o
+ * relógio (segurar o botão repete o passo). Bateu no chão ou na pilha, encaixa e
+ * a próxima entra como na queda normal; na casa do construtor ela explode. A
+ * caixa empurrada desce junto, no mesmo passo.
+ */
+export function softDropCaixas(state: CaixasState, random: () => number = Math.random): CaixasState {
+	if (state.status !== 'running' || (!state.box && !state.pushed)) return state;
+	return dropStep(state, random).state;
 }

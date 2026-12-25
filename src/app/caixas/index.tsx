@@ -14,6 +14,7 @@ import {
 	fallMs,
 	moveBuilder,
 	moveBuilderTo,
+	softDropCaixas,
 	startCaixas,
 	stepCaixas,
 	pushBox,
@@ -23,12 +24,15 @@ import { useViewportSize } from '@/hooks/useViewportSize';
 import { readRecords, recordSoloScore } from '@/storage/records';
 import { colors } from '@/theme/colors';
 import { useEffect, useRef, useState } from 'react';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GestureResponderEvent, Platform, Pressable, Text, View } from 'react-native';
 
 /** Um quadro do relógio: 50 ms é curto o bastante para a queda parecer contínua. */
 const TICK_MS = 50;
 /** Ritmo do passo do construtor quando o alvo vem do toque na tela. */
 const WALK_MS = 90;
+/** Ritmo da queda acelerada: segurar a seta para baixo desce uma casa por tique. */
+const SOFT_DROP_MS = 70;
 const ACCENT = CAIXAS_FALLING_COLOR;
 
 export default function CaixasScreen() {
@@ -41,6 +45,8 @@ export default function CaixasScreen() {
 
 	/** Coluna pedida no toque; o construtor anda um passo por vez até chegar. */
 	const targetCol = useRef<number | null>(null);
+	/** Seta para baixo pressionada: a caixa desce uma casa por tique. */
+	const [dropping, setDropping] = useState(false);
 
 	const over = game.status === 'over';
 	const resultVisible = over && (!game.explosion || explosionDone === game.explosion);
@@ -66,6 +72,14 @@ export default function CaixasScreen() {
 		}, WALK_MS);
 		return () => clearInterval(timer);
 	}, [running]);
+
+	// Segurar a seta repete o passo: a caixa desce no ritmo do botão, sem esperar
+	// o relógio da gravidade.
+	useEffect(() => {
+		if (!running || !dropping) return;
+		const timer = setInterval(() => setGame((state) => softDropCaixas(state)), SOFT_DROP_MS);
+		return () => clearInterval(timer);
+	}, [running, dropping]);
 
 	useEffect(() => {
 		let alive = true;
@@ -102,12 +116,15 @@ export default function CaixasScreen() {
 
 	function startMatch() {
 		targetCol.current = null;
+		// Partida nova nunca começa com a seta ainda apertada.
+		setDropping(false);
 		setNewRecord(false);
 		setGame(startCaixas(createCaixasState()));
 	}
 
 	function toggleRun() {
 		targetCol.current = null;
+		setDropping(false);
 		setGame((state) =>
 			state.status === 'running' || state.status === 'paused' ? toggleCaixasPause(state) : startCaixas(state)
 		);
@@ -124,7 +141,7 @@ export default function CaixasScreen() {
 		setGame((state) => climbBuilder(state));
 	}
 
-	/** Joystick: esquerda/direita andam uma casa, cima sobe. Descer não existe — a gravidade desce. */
+	/** Joystick: esquerda/direita andam uma casa, cima sobe. Descer tem botão próprio. */
 	function handleDirection(direction: JoystickDirection) {
 		if (direction === 'left') pressStep(-1);
 		else if (direction === 'right') pressStep(1);
@@ -135,6 +152,12 @@ export default function CaixasScreen() {
 	function pressPush() {
 		targetCol.current = null;
 		setGame((state) => pushBox(state));
+	}
+
+	/** Um toque na seta para baixo desce a caixa uma casa; segurar repete no efeito. */
+	function pressSoftDrop() {
+		targetCol.current = null;
+		setGame((state) => softDropCaixas(state));
 	}
 
 	/**
@@ -164,7 +187,7 @@ export default function CaixasScreen() {
 
 		function handleKeyDown(event: KeyboardEvent) {
 			const key = event.key;
-			if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', ' ', 'p', 'P', 'Enter'].includes(key)) return;
+			if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'p', 'P', 'Enter'].includes(key)) return;
 			event.preventDefault();
 
 			if (key === 'Enter') {
@@ -184,6 +207,10 @@ export default function CaixasScreen() {
 			targetCol.current = null;
 			if (key === 'ArrowUp') {
 				setGame((state) => climbBuilder(state));
+				return;
+			}
+			if (key === 'ArrowDown') {
+				setGame((state) => softDropCaixas(state));
 				return;
 			}
 			setGame((state) => moveBuilder(state, key === 'ArrowLeft' ? -1 : 1));
@@ -274,6 +301,21 @@ export default function CaixasScreen() {
 
 				<View className="mt-3 gap-2">
 					<View className="flex-row items-center gap-3">
+						{/* Seta para baixo: um toque desce a caixa na hora; segurar repete o passo. */}
+						<Pressable
+							testID="caixas-soft-drop"
+							onPress={pressSoftDrop}
+							onPressIn={() => setDropping(true)}
+							onPressOut={() => setDropping(false)}
+							disabled={!running}
+							accessibilityRole="button"
+							accessibilityLabel="Descer"
+							className={`w-14 items-center justify-center gap-0.5 rounded-2xl border border-space-border bg-space-surface active:opacity-75 ${running ? '' : 'opacity-40'}`}
+							style={{ height: Math.round(joystickSize * 0.62) }}
+						>
+							<MaterialCommunityIcons name="arrow-down-bold" size={24} color={ACCENT} />
+							<Text className="text-slate-300 font-extrabold text-[9px]">Descer</Text>
+						</Pressable>
 						<Joystick
 							size={joystickSize}
 							testID="caixas-joystick"

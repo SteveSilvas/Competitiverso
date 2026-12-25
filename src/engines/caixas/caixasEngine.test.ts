@@ -17,6 +17,7 @@ import {
 	moveBuilderTo,
 	pushBox,
 	pushableBox,
+	softDropCaixas,
 	startCaixas,
 	stepCaixas,
 	toggleCaixasPause,
@@ -97,6 +98,50 @@ describe('caixasEngine', () => {
 
 		const after = stepCaixas(state, interval + 10);
 		expect(after.box?.row).toBe(1);
+	});
+
+	it('a seta para baixo desce a caixa uma casa sem esperar o relógio', () => {
+		const state = running();
+		const dropped = softDropCaixas(state, seeded(4));
+
+		expect(dropped.box?.row).toBe(1);
+		expect(dropped.status).toBe('running');
+		// O relógio da gravidade não foi consumido: quem desceu foi o botão.
+		expect(dropped.dropTimer).toBe(state.dropTimer);
+	}	);
+
+	it('a seta para baixo leva junto a caixa que ele empurrou', () => {
+		const state = running({ pushed: { row: 2, col: 1 } });
+		const dropped = softDropCaixas(state, seeded(4));
+
+		expect(dropped.box?.row).toBe(1);
+		expect(dropped.pushed).toEqual({ row: 3, col: 1 });
+	});
+
+	it('no chão a seta para baixo encaixa, pontua e chama a próxima', () => {
+		const state = running({ box: { row: CAIXAS_ROWS - 1, col: 2 } });
+		const locked = softDropCaixas(state, seeded(5));
+
+		expect(locked.board[CAIXAS_ROWS - 1][2]).toBe(1);
+		expect(locked.score).toBe(1);
+		expect(locked.box?.row).toBe(0);
+	});
+
+	it('a seta para baixo na casa do construtor explode a partida', () => {
+		const state = running({ box: { row: CAIXAS_GROUND_ROW - 1, col: 4 } });
+		const next = softDropCaixas(state, seeded(3));
+
+		expect(next.status).toBe('over');
+		expect(next.explosion).toEqual({ row: CAIXAS_GROUND_ROW, col: 4 });
+		expect(next.board[CAIXAS_GROUND_ROW][4]).toBe(0);
+	});
+
+	it('parada ou pausada, a seta para baixo não mexe em nada', () => {
+		const idle = createCaixasState();
+		expect(softDropCaixas(idle)).toBe(idle);
+
+		const paused = running({ status: 'paused' });
+		expect(softDropCaixas(paused)).toBe(paused);
 	});
 
 	it('no chão a caixa encaixa, pontua e a próxima entra no topo', () => {

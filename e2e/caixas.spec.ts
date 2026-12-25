@@ -43,6 +43,9 @@ test.describe('Caixas', () => {
 		// O movimento é o direcional da cobrinha: os botões de passo não existem mais.
 		await expect(page.getByTestId('caixas-joystick')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Cima' })).toHaveCount(0);
+		// A queda acelerada tem botão próprio, à esquerda do direcional.
+		await expect(page.getByTestId('caixas-soft-drop')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Descer' })).toBeDisabled();
 
 		await page.getByRole('button', { name: 'Jogar' }).click();
 
@@ -196,6 +199,45 @@ test.describe('Caixas', () => {
 		await expect(page.getByText('Você está jogando')).toBeVisible();
 	});
 
+	test('um toque na seta para baixo desce a caixa uma casa', async ({ page }) => {
+		await page.goto('/caixas');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		const field = await page.getByTestId('caixas-field').boundingBox();
+		if (!field) throw new Error('campo não medido');
+		const cell = field.height / 13;
+
+		const before = await page.getByTestId('caixas-box').boundingBox();
+		if (!before) throw new Error('caixa não medida');
+
+		await page.getByTestId('caixas-soft-drop').click();
+
+		const after = await page.getByTestId('caixas-box').boundingBox();
+		if (!after) throw new Error('caixa não medida');
+		// Uma casa na hora, sem esperar os 520 ms da gravidade do nível 1.
+		expect(after.y - before.y).toBeGreaterThan(cell * 0.8);
+	});
+
+	test('segurar a seta para baixo derruba a caixa bem antes da gravidade', async ({ page }) => {
+		await page.goto('/caixas');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		// Sai de baixo da caixa: na cabeça do construtor ela explodiria.
+		await desviarDaCaixa(page);
+
+		const button = await page.getByTestId('caixas-soft-drop').boundingBox();
+		if (!button) throw new Error('botão não medido');
+
+		// Do topo ao chão são 12 casas: com a gravidade do nível 1 (520 ms) isso
+		// levaria mais de 6 s; segurado, o botão encaixa a caixa em ~1 s.
+		await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+		await page.mouse.down();
+		await expect
+			.poll(async () => Number(await page.getByTestId('caixas-score').textContent()), { timeout: 4000 })
+			.toBeGreaterThan(0);
+		await page.mouse.up();
+	});
+
 	test('o teclado move o construtor e empurra a caixa', async ({ page }) => {
 		await page.goto('/caixas');
 
@@ -218,6 +260,13 @@ test.describe('Caixas', () => {
 			await page.keyboard.press(distance > 0 ? 'ArrowRight' : 'ArrowLeft');
 			await page.waitForTimeout(150);
 		}
+
+		// A seta para baixo apressa a queda sem parar a partida.
+		const above = await page.getByTestId('caixas-box').boundingBox();
+		await page.keyboard.press('ArrowDown');
+		const below = await page.getByTestId('caixas-box').boundingBox();
+		if (!above || !below) throw new Error('caixa não medida');
+		expect(below.y).toBeGreaterThan(above.y);
 
 		// Espaço empurra em vez de pausar: a partida segue rodando.
 		await page.keyboard.press(' ');
