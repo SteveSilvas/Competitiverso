@@ -10,6 +10,8 @@ import {
 } from '@/engines/blocos/blocosEngine';
 import { View } from 'react-native';
 
+import { LineCut } from './LineCut';
+
 /** Uma cor por peça, na mesma ordem de `BLOCOS_KINDS`. */
 export const BLOCOS_COLORS: Record<BlocosKind, string> = {
 	I: '#67E8F9',
@@ -54,8 +56,20 @@ function BlockCell({ size, color, ghost, faded }: { size: number; color: string;
 	);
 }
 
-/** Tabuleiro do poço: peças fixadas, a peça da vez e a sombra de onde ela cai. */
-export function BlocosBoard({ state, width }: { state: BlocosState; width: number }) {
+/**
+ * Tabuleiro do poço: peças fixadas, a peça da vez e a sombra de onde ela cai.
+ * `cutRows` desenha a animação de corte por cima da linha que vai sair — quem
+ * chama passa o quadro do encaixe em `state` enquanto ela roda.
+ */
+export function BlocosBoard({
+	state,
+	width,
+	cutRows,
+}: {
+	state: BlocosState;
+	width: number;
+	cutRows?: number[];
+}) {
 	const cell = Math.max(6, Math.floor((width - PADDING * 2) / BLOCOS_COLS));
 	const boardWidth = cell * BLOCOS_COLS;
 	const boardHeight = cell * BLOCOS_ROWS;
@@ -115,6 +129,10 @@ export function BlocosBoard({ state, width }: { state: BlocosState; width: numbe
 						})}
 					</View>
 				))}
+
+				{cutRows && cutRows.length > 0 ? (
+					<LineCut rows={cutRows} cell={cell} width={boardWidth} testID="blocos-cut" />
+				) : null}
 			</View>
 		</View>
 	);

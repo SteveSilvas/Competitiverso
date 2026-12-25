@@ -5,6 +5,8 @@
  * teste de verdade.
  */
 
+import { LINE_CLEAR_MS } from '@/constants/lineClear';
+
 export const BLOCOS_COLS = 10;
 export const BLOCOS_ROWS = 20;
 
@@ -30,6 +32,16 @@ export interface BlocosCell {
 	col: number;
 }
 
+/**
+ * Linhas cheias que acabaram de sair. O `board` é o quadro do encaixe, com as
+ * linhas ainda no lugar: a tela desenha a animação de corte nele e só depois
+ * troca pelo `board` de verdade, que já caiu.
+ */
+export interface BlocosClear {
+	rows: number[];
+	board: BlocosBoard;
+}
+
 export interface BlocosState {
 	status: BlocosStatus;
 	board: BlocosBoard;
@@ -43,6 +55,10 @@ export interface BlocosState {
 	level: number;
 	/** Tempo acumulado até a próxima queda automática. */
 	dropTimer: number;
+	/** Limpeza que acabou de acontecer, só para a animação; `null` no resto do tempo. */
+	cleared: BlocosClear | null;
+	/** Tempo que falta para a linha sair: enquanto é maior que zero, o jogo está parado. */
+	clearTimer: number;
 	lastAction: string;
 }
 
@@ -186,6 +202,8 @@ export function createBlocosState(random: () => number = Math.random): BlocosSta
 		lines: 0,
 		level: 1,
 		dropTimer: 0,
+		cleared: null,
+		clearTimer: 0,
 		lastAction: 'Toque em Jogar para começar a empilhar.',
 	};
 }
@@ -222,7 +240,7 @@ export function toggleBlocosPause(state: BlocosState): BlocosState {
 }
 
 export function moveBlocos(state: BlocosState, dx: number): BlocosState {
-	if (state.status !== 'running' || !state.piece || dx === 0) return state;
+	if (state.status !== 'running' || !state.piece || dx === 0 || state.cleared) return state;
 
 	// Anda casa por casa: o arrasto grande para na parede em vez de ser recusado.
 	const direction = dx > 0 ? 1 : -1;
@@ -242,7 +260,7 @@ export function moveBlocos(state: BlocosState, dx: number): BlocosState {
  * lado (o "wall kick"): sem isso a peça ficaria travada virada para o lado.
  */
 export function rotateBlocos(state: BlocosState, direction: 1 | -1 = 1): BlocosState {
-	if (state.status !== 'running' || !state.piece) return state;
+	if (state.status !== 'running' || !state.piece || state.cleared) return state;
 	const rotation = (state.piece.rotation + (direction === 1 ? 1 : 3)) % 4;
 
 	for (const offset of [0, 1, -1, 2, -2]) {
@@ -287,7 +305,7 @@ function lockPiece(state: BlocosState, random: () => number): BlocosState {
 	const lines = state.lines + fullRows.length;
 	const score = state.score + LINE_POINTS[fullRows.length] * state.level;
 	const level = levelFor(lines);
-	const cleared =
+	const action =
 		fullRows.length === 0
 			? 'Peça encaixada.'
 			: fullRows.length === 4
@@ -295,14 +313,25 @@ function lockPiece(state: BlocosState, random: () => number): BlocosState {
 				: `${fullRows.length} linha${fullRows.length === 1 ? '' : 's'} limpa${fullRows.length === 1 ? '' : 's'}.`;
 
 	return spawnPiece(
-		{ ...state, board: cleaned, piece: null, lines, score, level, lastAction: cleared },
+		{
+			...state,
+			board: cleaned,
+			piece: null,
+			lines,
+			score,
+			level,
+			// O quadro do encaixe fica guardado: é nele que a tela anima o corte.
+			cleared: fullRows.length > 0 ? { rows: fullRows, board } : null,
+			clearTimer: fullRows.length > 0 ? LINE_CLEAR_MS : 0,
+			lastAction: action,
+		},
 		random
 	);
 }
 
 /** Desce uma linha; sem espaço, a peça encaixa. */
 export function softDropBlocos(state: BlocosState, random: () => number = Math.random): BlocosState {
-	if (state.status !== 'running' || !state.piece) return state;
+	if (state.status !== 'running' || !state.piece || state.cleared) return state;
 	const dropped = { ...state.piece, row: state.piece.row + 1 };
 	if (collides(state.board, dropped)) return lockPiece(state, random);
 	return { ...state, piece: dropped, score: state.score + SOFT_DROP_POINTS };
@@ -310,7 +339,7 @@ export function softDropBlocos(state: BlocosState, random: () => number = Math.r
 
 /** Queda instantânea até o fundo, com pontos por linha percorrida. */
 export function hardDropBlocos(state: BlocosState, random: () => number = Math.random): BlocosState {
-	if (state.status !== 'running' || !state.piece) return state;
+	if (state.status !== 'running' || !state.piece || state.cleared) return state;
 	let piece = state.piece;
 	let distance = 0;
 	while (!collides(state.board, { ...piece, row: piece.row + 1 })) {
@@ -324,9 +353,20 @@ export function hardDropBlocos(state: BlocosState, random: () => number = Math.r
  * Relógio do jogo: acumula o tempo do quadro e desce uma linha a cada
  * `gravityMs(level)`. Um quadro longo (aba em segundo plano) não atravessa o
  * poço inteiro de uma vez: processa no máximo 40 passos por chamada.
+ *
+ * Enquanto uma linha está saindo, o relógio só gasta o tempo do corte: é o
+ * intervalo em que o jogo fica parado, com a linha piscando na tela.
  */
 export function stepBlocos(state: BlocosState, dtMs: number, random: () => number = Math.random): BlocosState {
-	if (state.status !== 'running' || !state.piece) return state;
+	// O corte termina mesmo sem partida rodando: a peça nova pode não caber
+	// justamente no encaixe que limpou linha, e a tela ficaria presa na animação.
+	if (state.cleared) {
+		const left = state.clearTimer - Math.max(0, dtMs);
+		return left > 0 ? { ...state, clearTimer: left } : { ...state, clearTimer: 0, cleared: null };
+	}
+
+	if (state.status !== 'running') return state;
+	if (!state.piece) return state;
 
 	let next: BlocosState = { ...state, dropTimer: state.dropTimer + Math.max(0, dtMs) };
 	const interval = gravityMs(next.level);

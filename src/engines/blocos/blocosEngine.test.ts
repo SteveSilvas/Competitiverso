@@ -1,3 +1,4 @@
+import { LINE_CLEAR_MS } from '@/constants/lineClear';
 import {
 	BLOCOS_COLS,
 	BLOCOS_KINDS,
@@ -182,6 +183,74 @@ describe('linhas, pontos e nível', () => {
 		// A linha cheia sai e a metade de cima da peça (linha 18) desce para o fundo.
 		expect(dropped.board[BLOCOS_ROWS - 1][1]).toBe(2);
 		expect(dropped.board[BLOCOS_ROWS - 1][2]).toBe(0);
+	});
+
+	it('guarda o quadro do encaixe com a linha ainda no lugar para a animação', () => {
+		const state = running({
+			board: boardWithGapAtBottom(1),
+			piece: { kind: 'O', rotation: 0, row: BLOCOS_ROWS - 2, col: 0 },
+		});
+		const dropped = hardDropBlocos(state);
+
+		expect(dropped.cleared).not.toBeNull();
+		expect(dropped.cleared?.rows).toEqual([BLOCOS_ROWS - 1]);
+		// No quadro guardado a linha cheia continua inteira; no de verdade ela já saiu.
+		expect(dropped.cleared?.board[BLOCOS_ROWS - 1].every((cell) => cell !== 0)).toBe(true);
+		expect(dropped.board[BLOCOS_ROWS - 1][1]).toBe(2);
+		expect(dropped.clearTimer).toBe(LINE_CLEAR_MS);
+	});
+
+	it('fica parado enquanto a linha sai e volta a cair depois do corte', () => {
+		const state = running({
+			board: boardWithGapAtBottom(1),
+			piece: { kind: 'O', rotation: 0, row: BLOCOS_ROWS - 2, col: 0 },
+		});
+		const dropped = hardDropBlocos(state);
+
+		// Meio do corte: nada anda, nem a peça nova que já nasceu.
+		const middle = stepBlocos(dropped, LINE_CLEAR_MS / 2);
+		expect(middle.cleared).not.toBeNull();
+		expect(middle.piece).toEqual(dropped.piece);
+		expect(middle.dropTimer).toBe(dropped.dropTimer);
+
+		// Fim do corte: a linha sai do estado e o relógio volta a correr.
+		const done = stepBlocos(middle, LINE_CLEAR_MS);
+		expect(done.cleared).toBeNull();
+		expect(done.clearTimer).toBe(0);
+	});
+
+	it('a linha sai mesmo quando a partida acaba no mesmo encaixe', () => {
+		const state = running({
+			board: boardWithGapAtBottom(1),
+			piece: { kind: 'O', rotation: 0, row: BLOCOS_ROWS - 2, col: 0 },
+		});
+		const dropped = hardDropBlocos(state);
+		// A peça nova pode não caber justo no encaixe que limpou linha: o corte
+		// não pode ficar preso na tela por causa disso.
+		const over = { ...dropped, status: 'over' as const };
+
+		expect(stepBlocos(over, LINE_CLEAR_MS).cleared).toBeNull();
+	});
+
+	it('os controles não respondem durante o corte', () => {
+		const state = running({
+			board: boardWithGapAtBottom(1),
+			piece: { kind: 'O', rotation: 0, row: BLOCOS_ROWS - 2, col: 0 },
+		});
+		const dropped = hardDropBlocos(state);
+
+		expect(moveBlocos(dropped, -1)).toBe(dropped);
+		expect(rotateBlocos(dropped)).toBe(dropped);
+		expect(softDropBlocos(dropped)).toBe(dropped);
+		expect(hardDropBlocos(dropped)).toBe(dropped);
+	});
+
+	it('encaixe sem linha cheia não guarda corte', () => {
+		const state = running({ piece: { kind: 'O', rotation: 0, row: BLOCOS_ROWS - 2, col: 4 } });
+		const dropped = hardDropBlocos(state);
+
+		expect(dropped.cleared).toBeNull();
+		expect(dropped.clearTimer).toBe(0);
 	});
 
 	it('quatro linhas de uma vez valem o teto da tabela', () => {

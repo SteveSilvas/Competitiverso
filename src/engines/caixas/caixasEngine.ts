@@ -13,6 +13,8 @@
  * a caixa desce uma casa na hora, com as mesmas regras da queda normal.
  */
 
+import { LINE_CLEAR_MS } from '@/constants/lineClear';
+
 export const CAIXAS_COLS = 8;
 export const CAIXAS_ROWS = 13;
 /** Última linha: é o chão, onde os pés do construtor param. */
@@ -44,6 +46,17 @@ export interface CaixasExplosion {
 	col: number;
 }
 
+/**
+ * Linhas cheias que acabaram de sair. O `board` e o `builder` são o quadro do
+ * encaixe, antes de o tabuleiro cair: a tela anima o corte neles e só depois
+ * troca pelo estado de verdade.
+ */
+export interface CaixasClear {
+	rows: number[];
+	board: CaixasBoard;
+	builder: CaixasBuilder;
+}
+
 export interface CaixasState {
 	status: CaixasStatus;
 	board: CaixasBoard;
@@ -60,6 +73,10 @@ export interface CaixasState {
 	dropTimer: number;
 	/** Casa da explosão que encerrou a partida; `null` enquanto ninguém explodiu. */
 	explosion: CaixasExplosion | null;
+	/** Limpeza que acabou de acontecer, só para a animação; `null` no resto do tempo. */
+	cleared: CaixasClear | null;
+	/** Tempo que falta para a linha sair: enquanto é maior que zero, a obra está parada. */
+	clearTimer: number;
 	lastAction: string;
 }
 
@@ -138,6 +155,8 @@ export function createCaixasState(): CaixasState {
 		level: 1,
 		dropTimer: 0,
 		explosion: null,
+		cleared: null,
+		clearTimer: 0,
 		lastAction: 'Toque em Jogar: ande, suba e empurre as caixas da frente.',
 	};
 }
@@ -178,7 +197,7 @@ export function toggleCaixasPause(state: CaixasState): CaixasState {
  * ele cai até apoiar.
  */
 export function moveBuilder(state: CaixasState, dx: number): CaixasState {
-	if (state.status !== 'running' || dx === 0) return state;
+	if (state.status !== 'running' || dx === 0 || state.cleared) return state;
 
 	const step = dx > 0 ? 1 : -1;
 	let next = state;
@@ -206,7 +225,7 @@ export function moveBuilderTo(state: CaixasState, col: number): CaixasState {
  * novo — o apoio vem do passo que dá em cima da caixa.
  */
 export function climbBuilder(state: CaixasState): CaixasState {
-	if (state.status !== 'running') return state;
+	if (state.status !== 'running' || state.cleared) return state;
 
 	const { row, col } = state.builder;
 	if (row <= 0) return { ...state, lastAction: 'Teto da obra.' };
@@ -268,7 +287,7 @@ function airBoxAt(state: CaixasState, row: number, col: number): boolean {
  * por vez, como a que desce do teto.
  */
 export function pushBox(state: CaixasState): CaixasState {
-	if (state.status !== 'running') return state;
+	if (state.status !== 'running' || state.cleared) return state;
 
 	const push = pushableBox(state);
 	if (!push) {
@@ -351,6 +370,9 @@ function clearLines(state: CaixasState): CaixasState {
 		lines,
 		level: levelFor(lines),
 		score: state.score + fullRows.length * CAIXAS_LINE_POINTS * state.level,
+		// O quadro do encaixe fica guardado: é nele que a tela anima o corte.
+		cleared: { rows: fullRows, board: state.board, builder: state.builder },
+		clearTimer: LINE_CLEAR_MS,
 		lastAction: `${fullRows.length} linha${plural} limpa${plural}!`,
 	};
 }
@@ -364,6 +386,7 @@ function lockIntoBoard(state: CaixasState, box: CaixasBox): CaixasState {
 		clearLines({
 			...state,
 			board,
+			cleared: null,
 			score: state.score + CAIXAS_BOX_POINTS,
 			lastAction: 'Caixa encaixada.',
 		}),
@@ -465,7 +488,16 @@ function dropStep(state: CaixasState, random: () => number): { state: CaixasStat
  * Um quadro longo processa no máximo 40 passos.
  */
 export function stepCaixas(state: CaixasState, dtMs: number, random: () => number = Math.random): CaixasState {
-	if (state.status !== 'running' || (!state.box && !state.pushed)) return state;
+	// Linha saindo: o relógio só gasta o tempo do corte, com a obra parada.
+	// Vale também sem partida rodando: a caixa nova pode não caber no encaixe
+	// que limpou linha, e a tela ficaria presa na animação.
+	if (state.cleared) {
+		const left = state.clearTimer - Math.max(0, dtMs);
+		return left > 0 ? { ...state, clearTimer: left } : { ...state, clearTimer: 0, cleared: null };
+	}
+
+	if (state.status !== 'running') return state;
+	if (!state.box && !state.pushed) return state;
 
 	let next: CaixasState = { ...state, dropTimer: state.dropTimer + Math.max(0, dtMs) };
 	const interval = fallMs(next.level);
@@ -489,6 +521,6 @@ export function stepCaixas(state: CaixasState, dtMs: number, random: () => numbe
  * caixa empurrada desce junto, no mesmo passo.
  */
 export function softDropCaixas(state: CaixasState, random: () => number = Math.random): CaixasState {
-	if (state.status !== 'running' || (!state.box && !state.pushed)) return state;
+	if (state.status !== 'running' || state.cleared || (!state.box && !state.pushed)) return state;
 	return dropStep(state, random).state;
 }

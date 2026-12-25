@@ -82,6 +82,40 @@ test.describe('Blocos', () => {
 		expect(geometry.bleed).toBeLessThanOrEqual(0);
 	});
 
+	test('a linha pisca e é cortada antes de sair do poço', async ({ page }) => {
+		// Peças determinísticas: com o sorteio zerado o saco vira sempre T, S, Z, J, L…,
+		// e dá para fechar a linha de baixo em quatro quedas.
+		await page.addInitScript(() => {
+			Math.random = () => 0;
+		});
+		await page.goto('/blocos');
+
+		await expect(async () => {
+			await page.keyboard.press('Enter');
+			await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible({ timeout: 1_000 });
+		}).toPass({ timeout: 15_000 });
+
+		// T na coluna 2, S na 0, Z na 4 e J na 7: a linha de baixo fecha na quarta peça.
+		const jogadas = [
+			{ esquerda: 1, direita: 0 },
+			{ esquerda: 3, direita: 0 },
+			{ esquerda: 0, direita: 1 },
+			{ esquerda: 0, direita: 4 },
+		];
+
+		for (const [indice, jogada] of jogadas.entries()) {
+			for (let passo = 0; passo < jogada.esquerda; passo += 1) await page.keyboard.press('ArrowLeft');
+			for (let passo = 0; passo < jogada.direita; passo += 1) await page.keyboard.press('ArrowRight');
+
+			// A promessa é criada antes da queda: o corte dura menos de meio segundo.
+			const corte = expect(page.getByTestId('blocos-cut')).toBeVisible({ timeout: 10_000 });
+			await page.keyboard.press('Space');
+			if (indice === jogadas.length - 1) await corte;
+		}
+
+		await expect(page.getByTestId('blocos-lines')).toHaveText('1');
+		await expect(page.getByTestId('blocos-cut')).toBeHidden();
+	});
 	test('o teclado joga no navegador', async ({ page }) => {
 		await page.goto('/blocos');
 

@@ -3,6 +3,8 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 
+import { LineCut } from './LineCut';
+
 /** Madeira clara do caixote e o destaque de quem está caindo. */
 export const CAIXAS_BOX_COLOR = '#D9A066';
 export const CAIXAS_FALLING_COLOR = '#FBBF24';
@@ -265,8 +267,20 @@ export function caixasFieldMetrics(width: number) {
 	return { cell, gridWidth, padding: PADDING, cardWidth: gridWidth + PADDING * 2 };
 }
 
-/** Poço de caixas com o construtor dentro dele, alinhado com as colunas. */
-export function CaixasField({ state, width }: { state: CaixasState; width: number }) {
+/**
+ * Poço de caixas com o construtor dentro dele, alinhado com as colunas.
+ * `cutRows` desenha a animação de corte por cima da linha que vai sair — quem
+ * chama passa o quadro do encaixe em `state` enquanto ela roda.
+ */
+export function CaixasField({
+	state,
+	width,
+	cutRows,
+}: {
+	state: CaixasState;
+	width: number;
+	cutRows?: number[];
+}) {
 	const { cell, gridWidth, cardWidth } = caixasFieldMetrics(width);
 	const gridHeight = cell * CAIXAS_ROWS;
 	const builderSize = Math.round(cell * 1.35);
@@ -375,6 +389,10 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 						<BuilderFigure size={builderSize} />
 					</View>
 				</View>
+
+				{cutRows && cutRows.length > 0 ? (
+					<LineCut rows={cutRows} cell={cell} width={gridWidth} testID="caixas-cut" />
+				) : null}
 
 				{explosion ? <Explosion row={explosion.row} col={explosion.col} cell={cell} /> : null}
 			</Animated.View>

@@ -49,7 +49,7 @@ export default function CaixasScreen() {
 	const [dropping, setDropping] = useState(false);
 
 	const over = game.status === 'over';
-	const resultVisible = over && (!game.explosion || explosionDone === game.explosion);
+	const resultVisible = over && game.cleared === null && (!game.explosion || explosionDone === game.explosion);
 	const running = game.status === 'running';
 	/** Altura que sobra para o poço, medida no layout: o cabeçalho e o direcional mudam com a fonte. */
 	const [fieldSpace, setFieldSpace] = useState(0);
@@ -58,10 +58,12 @@ export default function CaixasScreen() {
 	const joystickSize = Math.max(96, Math.min(124, width * 0.34, height * 0.16));
 
 	useEffect(() => {
-		if (!running) return;
+		// O tique também roda com a obra parada enquanto o corte existe: é ele que
+		// fecha a limpeza e devolve o poço caído.
+		if (!running && !game.cleared) return;
 		const timer = setInterval(() => setGame((state) => stepCaixas(state, TICK_MS)), TICK_MS);
 		return () => clearInterval(timer);
-	}, [running]);
+	}, [running, game.cleared]);
 
 	useEffect(() => {
 		if (!running) return;
@@ -295,7 +297,19 @@ export default function CaixasScreen() {
 					className="flex-1 w-full items-center justify-center mt-2"
 				>
 					<View>
-						<CaixasField state={game} width={fieldWidth} />
+						{/*
+							 * Enquanto a linha está saindo, o motor segura a obra e o poço
+							 * desenha o quadro do encaixe: é lá que a linha ainda está.
+							 */}
+						<CaixasField
+							state={
+								game.cleared
+									? { ...game, board: game.cleared.board, builder: game.cleared.builder, box: null, pushed: null }
+									: game
+							}
+							width={fieldWidth}
+							cutRows={game.cleared?.rows}
+						/>
 					</View>
 				</Pressable>
 

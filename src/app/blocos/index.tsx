@@ -35,10 +35,12 @@ export default function BlocosScreen() {
 	const running = game.status === 'running';
 
 	useEffect(() => {
-		if (!running) return;
+		// O tique também roda com o jogo parado enquanto o corte existe: é ele que
+		// fecha a limpeza e devolve o tabuleiro caído.
+		if (!running && !game.cleared) return;
 		const timer = setInterval(() => setGame((state) => stepBlocos(state, TICK_MS)), TICK_MS);
 		return () => clearInterval(timer);
-	}, [running]);
+	}, [running, game.cleared]);
 
 	useEffect(() => {
 		let alive = true;
@@ -175,7 +177,15 @@ export default function BlocosScreen() {
 				/>
 
 				<View className="items-center mt-2">
-					<BlocosBoard state={game} width={boardWidth} />
+					{/*
+						 * Enquanto a linha está saindo, o motor segura o jogo e o tabuleiro
+						 * desenha o quadro do encaixe: é lá que a linha ainda está.
+						 */}
+					<BlocosBoard
+						state={game.cleared ? { ...game, board: game.cleared.board } : game}
+						width={boardWidth}
+						cutRows={game.cleared?.rows}
+					/>
 				</View>
 
 				<View className="mt-3">
@@ -225,7 +235,7 @@ export default function BlocosScreen() {
 				</View>
 
 				<VictoryModal
-					visible={over}
+					visible={over && game.cleared === null}
 					outcome="loss"
 					accentColor={newRecord ? colors.pastelPeach : undefined}
 					kicker={newRecord ? 'NOVO RECORDE' : 'FIM DE JOGO'}

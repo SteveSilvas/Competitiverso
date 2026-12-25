@@ -1,3 +1,4 @@
+import { LINE_CLEAR_MS } from '@/constants/lineClear';
 import {
 	CAIXAS_COLS,
 	CAIXAS_GROUND_ROW,
@@ -223,6 +224,62 @@ describe('caixasEngine', () => {
 		expect(locked.lines).toBe(1);
 		expect(locked.score).toBe(1 + CAIXAS_LINE_POINTS);
 		expect(locked.board[CAIXAS_ROWS - 1].every((cell) => cell === 0)).toBe(true);
+	});
+
+	it('guarda o quadro do encaixe com a linha ainda no lugar para a animação', () => {
+		const board = boardWithGap(1, 5);
+		const state = running({ board, box: { row: CAIXAS_ROWS - 1, col: 5 } });
+
+		const locked = stepCaixas(state, fallMs(state.level), seeded(11));
+
+		expect(locked.cleared?.rows).toEqual([CAIXAS_ROWS - 1]);
+		expect(locked.cleared?.board[CAIXAS_ROWS - 1].every((cell) => cell !== 0)).toBe(true);
+		expect(locked.cleared?.builder).toEqual(state.builder);
+		expect(locked.clearTimer).toBe(LINE_CLEAR_MS);
+	});
+
+	it('a obra fica parada enquanto a linha sai e volta depois do corte', () => {
+		const board = boardWithGap(1, 5);
+		const state = running({ board, box: { row: CAIXAS_ROWS - 1, col: 5 } });
+		const locked = stepCaixas(state, fallMs(state.level), seeded(11));
+
+		const middle = stepCaixas(locked, LINE_CLEAR_MS / 2);
+		expect(middle.cleared).not.toBeNull();
+		// A caixa nova já nasceu no topo, mas não desce durante o corte.
+		expect(middle.box).toEqual(locked.box);
+		expect(middle.dropTimer).toBe(locked.dropTimer);
+
+		const done = stepCaixas(middle, LINE_CLEAR_MS);
+		expect(done.cleared).toBeNull();
+		expect(done.clearTimer).toBe(0);
+	});
+
+	it('a linha sai mesmo quando a partida acaba no mesmo encaixe', () => {
+		const board = boardWithGap(1, 5);
+		const state = running({ board, box: { row: CAIXAS_ROWS - 1, col: 5 } });
+		const locked = stepCaixas(state, fallMs(state.level), seeded(11));
+		const over = { ...locked, status: 'over' as const };
+
+		expect(stepCaixas(over, LINE_CLEAR_MS).cleared).toBeNull();
+	});
+
+	it('os controles não respondem durante o corte', () => {
+		const board = boardWithGap(1, 5);
+		const state = running({ board, box: { row: CAIXAS_ROWS - 1, col: 5 } });
+		const locked = stepCaixas(state, fallMs(state.level), seeded(11));
+
+		expect(moveBuilder(locked, 1)).toBe(locked);
+		expect(climbBuilder(locked)).toBe(locked);
+		expect(pushBox(locked)).toBe(locked);
+		expect(softDropCaixas(locked)).toBe(locked);
+	});
+
+	it('encaixe sem linha cheia não guarda corte', () => {
+		const state = running({ box: { row: CAIXAS_ROWS - 1, col: 3 } });
+		const locked = stepCaixas(state, fallMs(state.level), seeded(11));
+
+		expect(locked.cleared).toBeNull();
+		expect(locked.clearTimer).toBe(0);
 	});
 
 	it('o construtor anda uma coluna por passo e para nas beiradas', () => {
