@@ -12,7 +12,7 @@ São **dezessete jogos** — doze deles também com sala local: Bluetooth (Nearb
 
 **Download direto:** [competitiverso.apk](https://github.com/SteveSilvas/Competitiverso/releases/latest/download/competitiverso.apk) (~130 MB, APK universal)
 
-O APK sai do release com este nome fixo (`competitiverso.apk`), então o link baixa sempre a última versão — a home do app no navegador tem o mesmo botão. Todas as versões ficam na página de [Releases](https://github.com/SteveSilvas/Competitiverso/releases).
+O APK sai do release com este nome fixo (`competitiverso.apk`), então o link baixa sempre a última versão — a home do app no navegador tem o mesmo link: no desktop é um hexágono ao lado do modo de jogo, com o robô do Android e "Baixar APK" embaixo; no celular é um card largo com o tamanho do arquivo. Todas as versões ficam na página de [Releases](https://github.com/SteveSilvas/Competitiverso/releases).
 
 Como instalar:
 
@@ -48,7 +48,7 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 
 Cada card da home abre a partida e tem um botão **Ver detalhes** com o resumo das regras e um link externo. As partidas têm placar, aviso de turno e modal de vitória com revanche.
 
-O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de hexágonos (na Cobrinha a borda do tabuleiro, duras ou atravessáveis, fica no botão ao lado e tem modal próprio): **🤖 Contra o bot**, **🐍 Solo** (uma cobra só na Cobrinha, um poço só nos Blocos e nas Caixas, uma pessoa no Stop), **👥 Versus** (duas pessoas no mesmo aparelho), **📶 Sala Bluetooth** e **📶 Rede local** (mesmo Wi-Fi, um anfitrião e os convidados entram pelo IP). Na home o seletor e o perfil ficam em dois hexágonos no canto superior direito; o seletor é o da esquerda (ícone do modo e nome curto embaixo) e o perfil é o da direita (iniciais e apelido truncado). A escolha da home vale para qualquer jogo do catálogo — escolhendo sala Bluetooth ou rede local, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby local, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
+O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de hexágonos (na Cobrinha a borda do tabuleiro, duras ou atravessáveis, fica no botão ao lado e tem modal próprio): **🤖 Contra o bot**, **🐍 Solo** (uma cobra só na Cobrinha, um poço só nos Blocos e nas Caixas, uma pessoa no Stop), **👥 Versus** (duas pessoas no mesmo aparelho), **📶 Sala Bluetooth** e **📶 Rede local** (mesmo Wi-Fi, um anfitrião e os convidados entram pelo IP). Na home o seletor e o perfil ficam em dois hexágonos no canto superior direito; o seletor é o da esquerda (ícone do modo e nome curto embaixo) e o perfil é o da direita (iniciais e apelido truncado). No navegador de desktop há um terceiro hexágono entre os dois, o do APK (`ApkHexButton`), com o ícone de download dentro e o robô verde do Android junto do texto "Baixar APK" embaixo. A escolha da home vale para qualquer jogo do catálogo — escolhendo sala Bluetooth ou rede local, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby local, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
 
 ---
 

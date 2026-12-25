@@ -30,6 +30,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+/** Menor área de tabuleiro que ainda dá para jogar; abaixo disso a tela volta a rolar. */
+const MIN_BOARD_AREA = 180;
+
 export default function CobrinhaScreen() {
         const { width, height } = useViewportSize();
         const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
@@ -50,6 +53,8 @@ export default function CobrinhaScreen() {
         const [countdown, setCountdown] = useState<number | null>(null);
         const [best, setBest] = useState(0);
         const [newRecord, setNewRecord] = useState(false);
+        /** Espaço que sobra para o tabuleiro, medido com `onLayout`. */
+        const [boardArea, setBoardArea] = useState<{ width: number; height: number } | null>(null);
         const over = game.status === 'over';
         const apples = (game.snakes[0].score + game.snakes[1].score) / COBRINHA_FOOD_SCORE;
         const tickMs = cobrinhaTickMs(game);
@@ -200,7 +205,13 @@ export default function CobrinhaScreen() {
                 };
         })();
 
-        const boardSize = Math.max(0, Math.min(width - 48, height * 0.42, 400));
+        // O tabuleiro divide a altura com cabeçalho, placar, banner, direcional e botões.
+        // `height * 0.42` chutava esse miolo e estourava em janela baixa de navegador
+        // (o "Jogar" caía abaixo da dobra); a área medida por `onLayout` é exata.
+        const estimatedBoard = Math.max(0, Math.min(width - 48, height * 0.42, 400));
+        const boardSize = boardArea
+                ? Math.max(0, Math.min(Math.floor(Math.min(boardArea.width, boardArea.height)), 400))
+                : estimatedBoard;
         // Direcional de polegar: sozinho pode ser grande, em dois divide a largura.
         const singlePad = solo || vsBot;
         const joystickSize = singlePad
@@ -272,16 +283,30 @@ export default function CobrinhaScreen() {
                                         muted={Boolean(over) || game.status === 'paused'}
                                 />
 
-                                {/* `self-center`: o tabuleiro tem largura própria e, sem isso, fica colado à esquerda da coluna. */}
-                                <View className="relative self-center">
-                                        <CobrinhaBoard state={game} size={boardSize} />
-                                        {countdown !== null && (
-                                                <View className="absolute inset-0 items-center justify-center bg-space-deep/70 rounded-3xl">
-                                                        <Text className="text-pastel-mint text-6xl font-black">
-                                                                {countdown === 0 ? 'JÁ!' : countdown}
-                                                        </Text>
-                                                </View>
-                                        )}
+                                {/* O miolo é `flex-1`: ele come a sobra da coluna e é o que diz o tamanho do tabuleiro.
+                                    `minHeight: 0` porque, sem isso, o filho com largura fixa impõe a altura mínima. */}
+                                <View
+                                        className="relative flex-1 w-full items-center justify-center"
+                                        style={{ minHeight: MIN_BOARD_AREA }}
+                                        onLayout={(event) => {
+                                                const { width: areaWidth, height: areaHeight } = event.nativeEvent.layout;
+                                                setBoardArea((current) =>
+                                                        current && current.width === areaWidth && current.height === areaHeight
+                                                                ? current
+                                                                : { width: areaWidth, height: areaHeight },
+                                                );
+                                        }}
+                                >
+                                        <View className="relative">
+                                                <CobrinhaBoard state={game} size={boardSize} />
+                                                {countdown !== null && (
+                                                        <View className="absolute inset-0 items-center justify-center bg-space-deep/70 rounded-3xl">
+                                                                <Text className="text-pastel-mint text-6xl font-black">
+                                                                        {countdown === 0 ? 'JÁ!' : countdown}
+                                                                </Text>
+                                                        </View>
+                                                )}
+                                        </View>
                                 </View>
 
                                 <View className="flex-row items-end justify-center gap-5 mt-2">
