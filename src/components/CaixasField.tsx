@@ -1,10 +1,13 @@
 import { CAIXAS_COLS, CAIXAS_ROWS, CaixasState, landingRow } from '@/engines/caixas/caixasEngine';
+import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 
-/** Caixa empilhada (papelão) e caixa que está caindo (destaque). */
+/** Madeira clara do caixote e o destaque de quem está caindo. */
 export const CAIXAS_BOX_COLOR = '#D9A066';
 export const CAIXAS_FALLING_COLOR = '#FBBF24';
+/** Caixote desenhado por `scripts/generate-caixas-crate.py`. */
+const CRATE_SOURCE = require('../../assets/images/caixas/crate.png');
 /** Duração da explosão: a tela espera isso antes de mostrar o resultado. */
 export const CAIXAS_EXPLOSION_MS = 900;
 const PADDING = 6;
@@ -14,32 +17,51 @@ const DEBRIS_COLORS = [CAIXAS_BOX_COLOR, CAIXAS_FALLING_COLOR, '#FCA5A5'];
 /**
  * Uma caixa do poço. O respiro é `padding` dentro da célula, e não `margin`:
  * margem soma em cada coluna e estoura a largura da grade, que corta o excesso.
+ * O caixote é a imagem; `halo` acende o brilho de quem está caindo e `dashed`
+ * deixa só a sombra de onde a caixa vai bater.
  */
 function BoxCell({
 	size,
-	color,
+	halo,
 	dashed,
-	faded,
 	testID,
 }: {
 	size: number;
-	color: string;
+	halo?: boolean;
 	dashed?: boolean;
-	faded?: boolean;
 	testID?: string;
 }) {
 	return (
-		<View testID={testID} style={{ width: size, height: size, padding: 1, opacity: faded ? 0.92 : 1 }}>
-			<View
-				style={{
-					flex: 1,
-					backgroundColor: dashed ? 'transparent' : color,
-					borderColor: dashed ? color : 'rgba(0,0,0,0.4)',
-					borderWidth: dashed ? 2 : 1,
-					borderStyle: dashed ? 'dashed' : 'solid',
-					borderRadius: 4,
-				}}
-			/>
+		<View testID={testID} style={{ width: size, height: size, padding: 1 }}>
+			{dashed ? (
+				<View
+					style={{
+						flex: 1,
+						borderColor: CAIXAS_FALLING_COLOR,
+						borderWidth: 2,
+						borderStyle: 'dashed',
+						borderRadius: 4,
+					}}
+				/>
+			) : (
+				<>
+					{halo && (
+						<View
+							style={{
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								right: 0,
+								bottom: 0,
+								borderRadius: 5,
+								backgroundColor: CAIXAS_FALLING_COLOR,
+								opacity: 0.4,
+							}}
+						/>
+					)}
+					<Image source={CRATE_SOURCE} style={{ flex: 1 }} contentFit="contain" />
+				</>
+			)}
 		</View>
 	);
 }
@@ -288,14 +310,14 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 							const isShadow = !isFalling && !isPushed && landing !== null && box !== null && landing === rowIndex && box.col === colIndex;
 
 							if (cellValue !== 0) {
-								return <BoxCell key={`cell-${rowIndex}-${colIndex}`} size={cell} color={CAIXAS_BOX_COLOR} testID="caixas-stack" />;
+								return <BoxCell key={`cell-${rowIndex}-${colIndex}`} size={cell} testID="caixas-stack" />;
 							}
 							if (isFalling) {
 								return (
 									<BoxCell
 										key={`cell-${rowIndex}-${colIndex}`}
 										size={cell}
-										color={CAIXAS_FALLING_COLOR}
+										halo
 										testID="caixas-box"
 									/>
 								);
@@ -305,7 +327,7 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 									<BoxCell
 										key={`cell-${rowIndex}-${colIndex}`}
 										size={cell}
-										color={CAIXAS_FALLING_COLOR}
+										halo
 										testID="caixas-pushed"
 									/>
 								);
@@ -315,9 +337,8 @@ export function CaixasField({ state, width }: { state: CaixasState; width: numbe
 									<BoxCell
 										key={`cell-${rowIndex}-${colIndex}`}
 										size={cell}
-										color={CAIXAS_FALLING_COLOR}
+										halo
 										dashed
-										faded
 										testID="caixas-shadow"
 									/>
 								);
