@@ -1,6 +1,6 @@
 import { BackButton } from '@/components/BackButton';
 import { COBRINHA_COLORS, CobrinhaBoard } from '@/components/CobrinhaBoard';
-import { CobrinhaBordersPicker } from '@/components/CobrinhaBorders';
+import { CobrinhaBorderChip, CobrinhaBordersModal } from '@/components/CobrinhaBorders';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { Joystick } from '@/components/Joystick';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -27,7 +27,7 @@ import { readRecords, recordSoloScore } from '@/storage/records';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { colors } from '@/theme/colors';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 export default function CobrinhaScreen() {
@@ -42,6 +42,10 @@ export default function CobrinhaScreen() {
                 solo ? createCobrinhaSoloState(undefined, { walls: border }) : createCobrinhaState(undefined, { walls: border });
 
         const [game, setGame] = useState(() => newGame());
+        /** Escolha em andamento no modal das bordas; só vale ao confirmar. */
+        const [pickedWalls, setPickedWalls] = useState<CobrinhaWalls>(walls);
+        const [bordersOpen, setBordersOpen] = useState(false);
+        const resumeAfterBorders = useRef(false);
         // Contagem de largada: sem ela a cobra sai andando antes de o jogador achar o direcional.
         const [countdown, setCountdown] = useState<number | null>(null);
         const [best, setBest] = useState(0);
@@ -131,13 +135,32 @@ export default function CobrinhaScreen() {
                 setGame(next === 'solo' ? createCobrinhaSoloState(undefined, { walls }) : createCobrinhaState(undefined, { walls }));
         }
 
-        /** Troca a borda, guarda a escolha e recomeça o tabuleiro: a regra é da partida, não do meio dela. */
-        function handleWallsChange(next: CobrinhaWalls) {
-                if (next === walls) return;
-                setCobrinhaWalls(next);
-                setCountdown(null);
-                setNewRecord(false);
-                setGame(newGame(next));
+        /** Abre a escolha das bordas com a partida pausada: a cobra não morre atrás do modal. */
+        function openBorders() {
+                setPickedWalls(walls);
+                resumeAfterBorders.current = game.status === 'running';
+                if (resumeAfterBorders.current) setGame((state) => pauseCobrinha(state));
+                setBordersOpen(true);
+        }
+
+        /**
+         * Fecha a escolha: confirmar com outra borda guarda a preferência e recomeça o
+         * tabuleiro (a regra é da partida, não do meio dela); sem troca, a partida
+         * pausada volta de onde parou.
+         */
+        function closeBorders(apply: boolean) {
+                setBordersOpen(false);
+                if (apply && pickedWalls !== walls) {
+                        setCobrinhaWalls(pickedWalls);
+                        setCountdown(null);
+                        setNewRecord(false);
+                        setGame(newGame(pickedWalls));
+                        resumeAfterBorders.current = false;
+                        return;
+                }
+                if (!resumeAfterBorders.current) return;
+                resumeAfterBorders.current = false;
+                setGame((state) => (state.status === 'paused' ? pauseCobrinha(state) : state));
         }
 
         const playerName = (seat: CobrinhaSeat) =>
@@ -207,12 +230,10 @@ export default function CobrinhaScreen() {
                         <View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-6 justify-between">
                                 <View className="flex-row items-center justify-between">
                                         <BackButton />
-        								<GameModeSelector
-									gameId="cobrinha"
-									mode={mode}
-									onChange={handleModeChange}
-									extra={<CobrinhaBordersPicker value={walls} onChange={handleWallsChange} />}
-								/>
+                                <View className="flex-row items-center gap-2">
+                                	<CobrinhaBorderChip walls={walls} onPress={openBorders} />
+                                	<GameModeSelector gameId="cobrinha" mode={mode} onChange={handleModeChange} />
+                                </View>
                                 </View>
 
                                 <View className="items-center mt-2">
@@ -300,7 +321,15 @@ export default function CobrinhaScreen() {
                                         </Pressable>
                                 </View>
 
-                                <VictoryModal
+                        <CobrinhaBordersModal
+                                        visible={bordersOpen}
+                                        selected={pickedWalls}
+                                        onSelect={setPickedWalls}
+                                        onConfirm={() => closeBorders(true)}
+                                        onDismiss={() => closeBorders(false)}
+                        />
+
+                        <VictoryModal
                                         visible={over}
                                         outcome={outcome}
                                         accentColor={

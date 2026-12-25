@@ -49,53 +49,86 @@ test.describe('Cobrinha', () => {
                 await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
         });
 
-        test('o modal deixa escolher as bordas e o banner avisa qual vale', async ({ page }) => {
+        test('o botão das bordas abre a escolha e o banner avisa qual vale', async ({ page }) => {
                 await page.goto('/cobrinha');
 
-                await page.getByRole('button', { name: /Modo de jogo/ }).click();
+                // O modo de jogo não carrega mais as bordas: elas têm modal próprio, ao lado dele.
+                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Duras/);
+
+                await page.getByTestId('cobrinha-bordas').click();
+                await expect(page.getByTestId('cobrinha-bordas-modal')).toBeVisible();
                 await expect(page.getByText('BORDAS DO TABULEIRO')).toBeVisible();
-                await expect(page.getByRole('button', { name: /Bordas duras, em uso/ })).toBeVisible();
 
-                await page.getByTestId('bordas-wrap').click();
-                await expect(page.getByRole('button', { name: /Bordas atravessáveis, em uso/ })).toBeVisible();
+                await page.getByTestId('cobrinha-bordas-modal-option-wrap').click();
+                await page.getByTestId('cobrinha-bordas-modal-confirm').click();
 
-                await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+                await expect(page.getByTestId('cobrinha-bordas-modal')).toHaveCount(0);
+                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Atravessáveis/);
                 await expect(page.getByText(/Bordas atravessáveis: sai de um lado e volta pelo outro/)).toBeVisible();
 
-                await page.getByRole('button', { name: /Modo de jogo/ }).click();
-                await page.getByTestId('bordas-solid').click();
-                await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+                await page.getByTestId('cobrinha-bordas').click();
+                await page.getByTestId('cobrinha-bordas-modal-option-solid').click();
+                await page.getByTestId('cobrinha-bordas-modal-confirm').click();
                 await expect(page.getByText(/Bordas duras: bater na borda encerra a partida/)).toBeVisible();
+        });
+
+        test('abrir a escolha pausa a partida e trocar a borda recomeça o tabuleiro', async ({ page }) => {
+                await page.goto('/cobrinha');
+
+                // Joga com a borda atravessável: a cobra não morre enquanto o teste abre o modal.
+                await page.getByTestId('cobrinha-bordas').click();
+                await page.getByTestId('cobrinha-bordas-modal-option-wrap').click();
+                await page.getByTestId('cobrinha-bordas-modal-confirm').click();
+                await dragFrom(page, 'joystick-0', 0, -60);
+                await expect(page.getByText('Você está jogando')).toBeVisible();
+
+                await page.getByTestId('cobrinha-bordas').click();
+                // `Pausado` também casa com o kicker em maiúsculas: exija o label exato.
+                await expect(page.getByText(/^Pausado$/)).toBeVisible();
+
+                // Manter as atuais devolve a partida de onde ela parou.
+                await page.getByTestId('cobrinha-bordas-modal-dismiss').click();
+                await expect(page.getByText('Você está jogando')).toBeVisible();
+
+                // Confirmar outra borda guarda a escolha e recomeça o tabuleiro.
+                await page.getByTestId('cobrinha-bordas').click();
+                await page.getByTestId('cobrinha-bordas-modal-option-solid').click();
+                await page.getByTestId('cobrinha-bordas-modal-confirm').click();
+                await expect(page.getByText('Pronto para começar')).toBeVisible();
+                await expect(page.getByText(/Bordas duras: bater na borda encerra a partida/)).toBeVisible();
+                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Duras/);
         });
 
         test('a borda escolhida continua valendo ao fechar e voltar no jogo', async ({ page }) => {
                 await page.goto('/cobrinha');
 
-                await page.getByRole('button', { name: /Modo de jogo/ }).click();
-                await page.getByTestId('bordas-wrap').click();
-                await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+                await page.getByTestId('cobrinha-bordas').click();
+                await page.getByTestId('cobrinha-bordas-modal-option-wrap').click();
+                await page.getByTestId('cobrinha-bordas-modal-confirm').click();
                 await expect(page.getByText(/Bordas atravessáveis/)).toBeVisible();
 
                 // Recarregar joga fora o estado do React: só a preferência salva pode trazer a escolha de volta.
                 await page.reload();
                 await expect(page.getByText(/Bordas atravessáveis: sai de um lado e volta pelo outro/)).toBeVisible();
+                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Atravessáveis/);
 
-                await page.getByRole('button', { name: /Modo de jogo/ }).click();
-                await expect(page.getByRole('button', { name: /Bordas atravessáveis, em uso/ })).toBeVisible();
-                await page.getByTestId('bordas-solid').click();
-                await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+                await page.getByTestId('cobrinha-bordas').click();
+                await expect(page.getByTestId('cobrinha-bordas-modal-option-wrap')).toHaveAttribute('aria-label', /escolhida/);
+                await page.getByTestId('cobrinha-bordas-modal-option-solid').click();
+                await page.getByTestId('cobrinha-bordas-modal-confirm').click();
 
                 // A volta também é lembrada: nada de ficar preso na borda atravessável.
                 await page.reload();
                 await expect(page.getByText(/Bordas duras: bater na borda encerra a partida/)).toBeVisible();
+                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Duras/);
         });
 
         test('com borda atravessável a cobra sai de um lado e volta pelo outro', async ({ page }) => {
                 await page.goto('/cobrinha?mode=solo');
 
-                await page.getByRole('button', { name: /Modo de jogo/ }).click();
-                await page.getByTestId('bordas-wrap').click();
-                await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+                await page.getByTestId('cobrinha-bordas').click();
+                await page.getByTestId('cobrinha-bordas-modal-option-wrap').click();
+                await page.getByTestId('cobrinha-bordas-modal-confirm').click();
 
                 const head = () => page.getByTestId('cobrinha-head-0').boundingBox();
                 const start = await head();

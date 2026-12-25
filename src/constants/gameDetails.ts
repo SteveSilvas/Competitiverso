@@ -183,7 +183,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 		rules: [
 			'Arraste o direcional para virar: a cobra não volta de frente para o próprio corpo.',
 			'Coma a maçã para crescer e somar 10 pontos.',
-			'Antes de começar, o modal do modo de jogo deixa escolher as bordas: duras (bater na borda encerra) ou atravessáveis (sai de um lado e volta pelo outro). O tracejado no tabuleiro avisa que a borda atravessa.',
+			'O botão das bordas, ao lado do modo de jogo, abre a escolha: duras (bater na borda encerra) ou atravessáveis (sai de um lado e volta pelo outro). O tracejado no tabuleiro avisa que a borda atravessa, e a escolha fica salva no aparelho.',
 			'Morder o próprio corpo ou bater na outra cobra encerra a partida; na borda dura, encostar nela também.',
 			'Quem continua viva vence; se as duas baterem juntas, ganha quem tiver mais pontos.',
 			'A cada maçã a partida acelera, então o espaço começa a faltar.',

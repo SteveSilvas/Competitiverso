@@ -1,5 +1,5 @@
 import { colors } from '@/theme/colors';
-import { ComponentRef, useEffect, useRef } from 'react';
+import { ComponentRef, ReactNode, useEffect, useRef } from 'react';
 import {
 	Image,
 	ImageSourcePropType,
@@ -16,7 +16,9 @@ export type SetupOption = {
 	id: string;
 	label: string;
 	hint?: string;
-	image: ImageSourcePropType;
+	image?: ImageSourcePropType;
+	/** Desenho no lugar da imagem, para opção que não tem arte pronta (as bordas da Cobrinha). */
+	art?: ReactNode;
 	/** Cor do cartão e do botão quando a opção está escolhida. */
 	accent?: string;
 };
@@ -143,11 +145,23 @@ export function GameSetupModal({
 											backgroundColor: active ? `${tint}1F` : colors.spaceBg,
 										}}
 									>
-										<Image
-											source={option.image}
-											style={{ width: cardWidth - 22, height: Math.round((cardWidth - 22) * 0.6) }}
-											resizeMode="contain"
-										/>
+										<View
+											style={{
+												width: cardWidth - 22,
+												height: Math.round((cardWidth - 22) * 0.6),
+												alignItems: 'center',
+												justifyContent: 'center',
+											}}
+										>
+											{option.art ??
+												(option.image ? (
+													<Image
+														source={option.image}
+														style={{ width: cardWidth - 22, height: Math.round((cardWidth - 22) * 0.6) }}
+														resizeMode="contain"
+													/>
+												) : null)}
+										</View>
 										<Text className="text-[11px] font-extrabold mt-1.5" style={{ color: active ? tint : colors.textPrimary }}>
 											{option.label}
 										</Text>

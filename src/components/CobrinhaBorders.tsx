@@ -1,59 +1,134 @@
+import { COBRINHA_COLORS } from '@/components/CobrinhaBoard';
+import { GameSetupModal, type SetupOption } from '@/components/GameSetupModal';
 import { CobrinhaWalls } from '@/engines/cobrinha/cobrinhaEngine';
+import { colors } from '@/theme/colors';
 import { Pressable, Text, View } from 'react-native';
 
-interface WallsOption {
-        id: CobrinhaWalls;
-        /** Nome curto no cartão; o cabeçalho da seção já diz que são bordas. */
-        label: string;
-        hint: string;
+/**
+ * As duas regras de parede da Cobrinha. O que muda é só o que acontece ao
+ * encostar na borda, então a miniatura mostra exatamente isso: a moldura
+ * (sólida ou tracejada) e a cobra parada nela ou atravessando para o outro lado.
+ */
+type BorderOption = SetupOption & { id: CobrinhaWalls; accent: string };
+
+function BorderArt({ walls }: { walls: CobrinhaWalls }) {
+	const wrap = walls === 'wrap';
+	const accent = wrap ? colors.pastelMint : colors.loss;
+	const cell = 11;
+	const body = {
+		position: 'absolute' as const,
+		width: cell,
+		height: cell,
+		borderRadius: 2.5,
+		backgroundColor: COBRINHA_COLORS[0],
+	};
+
+	return (
+		<View
+			style={{
+				width: '100%',
+				height: '100%',
+				borderRadius: 6,
+				borderWidth: 1.5,
+				borderStyle: wrap ? 'dashed' : 'solid',
+				borderColor: accent,
+				backgroundColor: colors.spaceDeep,
+			}}
+		>
+			{wrap ? (
+				<>
+					{/* Meia célula de cada lado: a cobra sai por uma borda e entra pela outra. */}
+					<View style={[body, { left: -cell / 2, top: '50%', marginTop: -cell / 2 }]} />
+					<View style={[body, { right: -cell / 2, top: '50%', marginTop: -cell / 2 }]} />
+				</>
+			) : (
+				<>
+					<View style={[body, { right: cell + 2, top: '50%', marginTop: -cell / 2 }]} />
+					<View style={[body, { right: 2, top: '50%', marginTop: -cell / 2 }]} />
+				</>
+			)}
+		</View>
+	);
 }
 
-export const COBRINHA_WALLS_OPTIONS: WallsOption[] = [
-        { id: 'solid', label: 'Duras', hint: 'Bater na borda encerra a partida.' },
-        { id: 'wrap', label: 'Atravessáveis', hint: 'Sai de um lado e volta pelo outro.' },
+export const COBRINHA_BORDERS: BorderOption[] = [
+	{
+		id: 'solid',
+		label: 'Duras',
+		hint: 'Bater na borda encerra',
+		accent: colors.loss,
+		art: <BorderArt walls="solid" />,
+	},
+	{
+		id: 'wrap',
+		label: 'Atravessáveis',
+		hint: 'Sai de um lado e volta',
+		accent: colors.pastelMint,
+		art: <BorderArt walls="wrap" />,
+	},
 ];
 
-interface Props {
-        value: CobrinhaWalls;
-        onChange: (walls: CobrinhaWalls) => void;
+export function findCobrinhaBorder(walls: CobrinhaWalls): BorderOption {
+	return COBRINHA_BORDERS.find((option) => option.id === walls) ?? COBRINHA_BORDERS[0];
 }
 
-/** Borda da pista, escolhida no modal de configuração antes da partida. */
-export function CobrinhaBordersPicker({ value, onChange }: Props) {
-        return (
-                <View className="mb-4">
-                        <Text className="text-slate-500 text-[10px] font-bold tracking-widest">BORDAS DO TABULEIRO</Text>
+interface ChipProps {
+	walls: CobrinhaWalls;
+	onPress: () => void;
+}
 
-                        <View className="flex-row gap-2 mt-2">
-                                {COBRINHA_WALLS_OPTIONS.map((option) => {
-                                        const active = option.id === value;
+/** Botão ao lado do modo de jogo: mostra a borda em uso e reabre a escolha. */
+export function CobrinhaBorderChip({ walls, onPress }: ChipProps) {
+	const option = findCobrinhaBorder(walls);
 
-                                        return (
-                                                <Pressable
-                                                        key={option.id}
-                                                        testID={`bordas-${option.id}`}
-                                                        onPress={() => onChange(option.id)}
-                                                        accessibilityRole="button"
-                                                        accessibilityState={{ selected: active }}
-                                                        accessibilityLabel={`Bordas ${option.label.toLowerCase()}${active ? ', em uso' : ''}. ${option.hint}`}
-                                                        className={`flex-1 rounded-xl border px-3 py-2.5 active:opacity-75 ${
-                                                                active ? 'border-pastel-mint bg-pastel-mint/10' : 'border-space-border bg-space-deep'
-                                                        }`}
-                                                >
-                                                        <Text
-                                                                className={`text-xs font-extrabold ${
-                                                                        active ? 'text-pastel-mint' : 'text-slate-300'
-                                                                }`}
-                                                        >
-                                                                {option.label}
-                                                        </Text>
-                                                        <Text className="text-slate-400 text-[10px] leading-[13px] mt-0.5">
-                                                                {option.hint}
-                                                        </Text>
-                                                </Pressable>
-                                        );
-                                })}
-                        </View>
-                </View>
-        );
+	return (
+		<Pressable
+			onPress={onPress}
+			accessibilityRole="button"
+			accessibilityLabel={`Bordas ${option.label.toLowerCase()}. Trocar`}
+			testID="cobrinha-bordas"
+			className="flex-row items-center gap-1.5 bg-space-surface border border-space-border rounded-full pl-2 pr-2.5 py-1 active:opacity-75"
+		>
+			<View
+				style={{
+					width: 13,
+					height: 13,
+					borderRadius: 3,
+					borderWidth: 1.5,
+					borderStyle: walls === 'wrap' ? 'dashed' : 'solid',
+					borderColor: option.accent,
+				}}
+			/>
+			<Text className="text-slate-300 text-[11px] font-extrabold" numberOfLines={1}>
+				{option.label}
+			</Text>
+		</Pressable>
+	);
+}
+
+interface ModalProps {
+	visible: boolean;
+	selected: CobrinhaWalls;
+	onSelect: (walls: CobrinhaWalls) => void;
+	onConfirm: () => void;
+	onDismiss: () => void;
+}
+
+export function CobrinhaBordersModal({ visible, selected, onSelect, onConfirm, onDismiss }: ModalProps) {
+	return (
+		<GameSetupModal
+			visible={visible}
+			kicker="BORDAS DO TABULEIRO"
+			title="Escolha as bordas"
+			subtitle="Duras encerram a partida ao encostar; atravessáveis devolvem a cobra pelo lado oposto. A escolha fica salva no aparelho e recomeça o tabuleiro."
+			options={COBRINHA_BORDERS}
+			selectedId={selected}
+			onSelect={(id) => onSelect(id as CobrinhaWalls)}
+			confirmLabel="Jogar com estas bordas"
+			onConfirm={onConfirm}
+			onDismiss={onDismiss}
+			dismissLabel="Manter as atuais"
+			testID="cobrinha-bordas-modal"
+		/>
+	);
 }

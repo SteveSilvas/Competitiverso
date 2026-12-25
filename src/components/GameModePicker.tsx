@@ -12,7 +12,7 @@ import { colors } from '@/theme/colors';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useRoom } from '@/net/room/roomContext';
-import { ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
 interface GameModeButtonProps {
@@ -91,11 +91,9 @@ interface GameModeModalProps {
         current: GameMode;
         onSelect: (mode: GameMode) => void;
         onClose: () => void;
-        /** Configuração própria do jogo (as bordas da cobrinha), abaixo dos modos. */
-        extra?: ReactNode;
 }
 
-export function GameModeModal({ visible, gameId, current, onSelect, onClose, extra }: GameModeModalProps) {
+export function GameModeModal({ visible, gameId, current, onSelect, onClose }: GameModeModalProps) {
         const available = modesFor(gameId);
         const options = platformModeOptions();
         const { width: viewportWidth } = useViewportSize();
@@ -188,8 +186,6 @@ export function GameModeModal({ visible, gameId, current, onSelect, onClose, ext
                                                 })}
                                         </View>
 
-                                        {extra}
-
                                         <Pressable
                                                 onPress={onClose}
                                                 accessibilityRole="button"
@@ -210,12 +206,10 @@ interface GameModeSelectorProps {
         onChange?: (mode: GameMode) => void;
         variant?: 'pill' | 'wide' | 'hex';
         compact?: boolean;
-        /** Configuração própria do jogo, mostrada dentro do modal. */
-        extra?: ReactNode;
 }
 
 /** Botão + modal do modo de jogo. Os modos de rede entram pela rota `/online` do jogo. */
-export function GameModeSelector({ mode, gameId, onChange, variant = 'pill', compact, extra }: GameModeSelectorProps) {
+export function GameModeSelector({ mode, gameId, onChange, variant = 'pill', compact }: GameModeSelectorProps) {
         const [open, setOpen] = useState(false);
         const { selectTransport } = useRoom();
 
@@ -240,7 +234,6 @@ export function GameModeSelector({ mode, gameId, onChange, variant = 'pill', com
                                 current={mode}
                                 onSelect={handleSelect}
                                 onClose={() => setOpen(false)}
-                                extra={extra}
                         />
                 </>
         );
