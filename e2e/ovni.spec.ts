@@ -233,6 +233,39 @@ test.describe('Ovni', () => {
                 await expect.poll(() => page.evaluate(() => localStorage.getItem('competitiverso:ovni'))).toBeNull();
         });
 
+        test('o topo é modo + nave em hexágonos lado a lado, com o nome embaixo e sem título', async ({ page }) => {
+                await abrirOvni(page);
+
+                // O nome do jogo saiu da tela: o topo agora é só controle.
+                await expect(page.getByText('Ovni', { exact: true })).toHaveCount(0);
+
+                const modo = page.getByRole('button', { name: /Modo de jogo/ });
+                const nave = page.getByTestId('ovni-nave');
+
+                // Os dois são hexágonos: nada de retângulo (fundo, borda ou canto) por trás.
+                for (const botao of [modo, nave]) {
+                        const caixa = await botao.evaluate((el) => {
+                                const style = getComputedStyle(el);
+                                return { raio: style.borderTopLeftRadius, fundo: style.backgroundColor, borda: style.borderTopWidth };
+                        });
+                        expect(caixa).toEqual({ raio: '0px', fundo: 'rgba(0, 0, 0, 0)', borda: '0px' });
+                        await expect(botao.locator('svg polygon')).toHaveCount(1);
+                }
+
+                // Lado a lado: mesma linha, a nave à direita do modo.
+                const caixaModo = await modo.boundingBox();
+                const caixaNave = await nave.boundingBox();
+                if (!caixaModo || !caixaNave) throw new Error('botões sem caixa na tela');
+                expect(Math.abs(caixaModo.y - caixaNave.y)).toBeLessThan(8);
+                expect(caixaNave.x).toBeGreaterThan(caixaModo.x + caixaModo.width - 6);
+
+                // O nome da opção fica abaixo da forma, não dentro dela.
+                const forma = await nave.locator('svg polygon').boundingBox();
+                const nome = await nave.getByText('Prata').boundingBox();
+                if (!forma || !nome) throw new Error('hexágono da nave sem caixa na tela');
+                expect(nome.y).toBeGreaterThan(forma.y + forma.height - 2);
+        });
+
         test('o seletor avisa que o jogo é só contra o bot', async ({ page }) => {
                 await abrirOvni(page);
 

@@ -1,6 +1,7 @@
 import { BackButton } from '@/components/BackButton';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { GameSetupModal } from '@/components/GameSetupModal';
+import { Hexagon } from '@/components/Hexagon';
 import { OvniField } from '@/components/OvniField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
@@ -308,8 +309,28 @@ export default function OvniScreen() {
                         >
                                 <View className="flex-row items-center justify-between">
                                         <BackButton />
-                                        <View className="flex-row items-center gap-2">
-                                                <GameModeSelector gameId="ovni" mode="bot" />
+                                        <View className="flex-row items-center gap-2.5">
+                                                <GameModeSelector gameId="ovni" mode="bot" variant="hex" compact />
+                                                {/* Nave e modo são vizinhos no topo, no mesmo formato: hexágono com o nome embaixo. */}
+                                                <Pressable
+                                                        onPress={openSetup}
+                                                        accessibilityRole="button"
+                                                        accessibilityLabel={`Trocar nave: ${ship.label}`}
+                                                        testID="ovni-nave"
+                                                        className="items-center active:opacity-75"
+                                                        style={{ width: 50 }}
+                                                >
+                                                        <Hexagon width={42} color={ship.accent} fillOpacity={0.16} strokeWidth={1.4}>
+                                                                <Image source={ship.image} style={{ width: 26, height: 16 }} resizeMode="contain" />
+                                                        </Hexagon>
+                                                        <Text
+                                                                numberOfLines={1}
+                                                                className="font-bold mt-1 text-[9px]"
+                                                                style={{ color: ship.accent }}
+                                                        >
+                                                                {ship.label}
+                                                        </Text>
+                                                </Pressable>
                                                 <View className="bg-space-surface border border-space-border rounded-xl px-3 py-1.5 items-end">
                                                         <Text className="text-slate-500 text-[9px] font-black tracking-widest">
                                                                 FASE {phase.id}
@@ -320,19 +341,6 @@ export default function OvniScreen() {
                                 </View>
 
                                 <View className="items-center mt-2">
-                                                                                <View className="flex-row items-center gap-2 mb-3">
-                                                <Text className="text-slate-100 text-2xl font-extrabold">Ovni</Text>
-                                                <Pressable
-                                                        onPress={openSetup}
-                                                        accessibilityRole="button"
-                                                        accessibilityLabel="Trocar nave"
-                                                        testID="ovni-nave"
-                                                        className="flex-row items-center gap-1.5 bg-space-surface border border-space-border rounded-full pl-1.5 pr-2.5 py-1 active:opacity-75"
-                                                >
-                                                        <Image source={ship.image} style={{ width: 30, height: 18 }} resizeMode="contain" />
-                                                        <Text className="text-slate-300 text-[11px] font-extrabold">{ship.label}</Text>
-                                                </Pressable>
-                                        </View>
                                         <View className="flex-row w-full gap-3">
                                                 <ScoreBox label="Pontos" value={game.score} color={colors.pastelMint} testID="ovni-pontos" />
                                                 <ScoreBox
