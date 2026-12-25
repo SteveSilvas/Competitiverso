@@ -32,7 +32,10 @@ test.describe('Cobrinha', () => {
         test('toque parado no centro do direcional não vira a cobra', async ({ page }) => {
                 await page.goto('/cobrinha');
 
-                await page.getByTestId('joystick-0').click();
+                // `dragFrom` com deslocamento zero é um toque parado no centro: o
+                // `page.mouse` não exige que o direcional esteja "estável", e no CI
+                // ele nunca fica (é dimensionado pelo tabuleiro; ver AGENTS.md).
+                await dragFrom(page, 'joystick-0', 0, 0);
 
                 // Zona morta: sem arrasto, a partida continua parada.
                 await expect(page.getByText('Pronto para começar')).toBeVisible();
