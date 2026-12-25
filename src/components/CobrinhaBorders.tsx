@@ -3,6 +3,7 @@ import { GameSetupModal, type SetupOption } from '@/components/GameSetupModal';
 import { CobrinhaWalls } from '@/engines/cobrinha/cobrinhaEngine';
 import { colors } from '@/theme/colors';
 import { Pressable, Text, View } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 
 /**
  * As duas regras de parede da Cobrinha. O que muda é só o que acontece ao
@@ -77,7 +78,39 @@ interface ChipProps {
 	onPress: () => void;
 }
 
-/** Botão ao lado do modo de jogo: mostra a borda em uso e reabre a escolha. */
+/**
+ * Ícone do chip da borda: caixa pontilhada quando a cobra atravessa, caixa com
+ * o zigue-zague do choque quando bater na borda encerra a partida.
+ */
+function BorderIcon({ walls, color, size = 20 }: { walls: CobrinhaWalls; color: string; size?: number }) {
+	return (
+		<Svg width={size} height={size} viewBox="0 0 24 24">
+			<Rect
+				x={2.4}
+				y={2.4}
+				width={19.2}
+				height={19.2}
+				rx={4}
+				fill="none"
+				stroke={color}
+				strokeWidth={1.8}
+				strokeDasharray={walls === 'wrap' ? '3 2.6' : undefined}
+			/>
+			{walls === 'solid' && (
+				<Path
+					d="M13.6 5.4 L9.7 10.7 L14.1 12.2 L10.1 18.6"
+					fill="none"
+					stroke={color}
+					strokeWidth={1.8}
+					strokeLinecap="round"
+					strokeLinejoin="round"
+				/>
+			)}
+		</Svg>
+	);
+}
+
+/** Botão ao lado do modo de jogo: o ícone mostra a borda em uso e reabre a escolha. */
 export function CobrinhaBorderChip({ walls, onPress }: ChipProps) {
 	const option = findCobrinhaBorder(walls);
 
@@ -87,20 +120,13 @@ export function CobrinhaBorderChip({ walls, onPress }: ChipProps) {
 			accessibilityRole="button"
 			accessibilityLabel={`Bordas ${option.label.toLowerCase()}. Trocar`}
 			testID="cobrinha-bordas"
-			className="flex-row items-center gap-1.5 bg-space-surface border border-space-border rounded-full pl-2 pr-2.5 py-1 active:opacity-75"
+			className="items-center active:opacity-75"
 		>
-			<View
-				style={{
-					width: 13,
-					height: 13,
-					borderRadius: 3,
-					borderWidth: 1.5,
-					borderStyle: walls === 'wrap' ? 'dashed' : 'solid',
-					borderColor: option.accent,
-				}}
-			/>
-			<Text className="text-slate-300 text-[11px] font-extrabold" numberOfLines={1}>
-				{option.label}
+			<View className="w-11 h-9 items-center justify-center rounded-xl bg-space-surface border border-space-border">
+				<BorderIcon walls={walls} color={option.accent} />
+			</View>
+			<Text numberOfLines={1} className="text-slate-300 text-[9px] font-bold mt-1">
+				Bordas
 			</Text>
 		</Pressable>
 	);

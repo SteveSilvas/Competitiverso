@@ -1,5 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { dragFrom } from './helpers';
+
+/**
+ * O chip da borda não escreve mais o nome da regra: o ícone é que diz. Caixa
+ * sólida com o zigue-zague do choque = duras; caixa pontilhada = atravessáveis.
+ */
+async function expectBordersChip(page: Page, walls: 'duras' | 'atravessáveis') {
+        const chip = page.getByTestId('cobrinha-bordas');
+        await expect(chip).toHaveAccessibleName(new RegExp(`Bordas ${walls}`, 'i'));
+        await expect(chip.getByText('Bordas')).toBeVisible();
+
+        const dashed = await chip.locator('rect').getAttribute('stroke-dasharray');
+        expect(dashed === null).toBe(walls === 'duras');
+}
 
 test.describe('Cobrinha', () => {
         test('o direcional vira a cobra e começa a partida', async ({ page }) => {
@@ -53,7 +66,7 @@ test.describe('Cobrinha', () => {
                 await page.goto('/cobrinha');
 
                 // O modo de jogo não carrega mais as bordas: elas têm modal próprio, ao lado dele.
-                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Duras/);
+                await expectBordersChip(page, 'duras');
 
                 await page.getByTestId('cobrinha-bordas').click();
                 await expect(page.getByTestId('cobrinha-bordas-modal')).toBeVisible();
@@ -63,7 +76,7 @@ test.describe('Cobrinha', () => {
                 await page.getByTestId('cobrinha-bordas-modal-confirm').click();
 
                 await expect(page.getByTestId('cobrinha-bordas-modal')).toHaveCount(0);
-                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Atravessáveis/);
+                await expectBordersChip(page, 'atravessáveis');
                 await expect(page.getByText(/Bordas atravessáveis: sai de um lado e volta pelo outro/)).toBeVisible();
 
                 await page.getByTestId('cobrinha-bordas').click();
@@ -96,7 +109,7 @@ test.describe('Cobrinha', () => {
                 await page.getByTestId('cobrinha-bordas-modal-confirm').click();
                 await expect(page.getByText('Pronto para começar')).toBeVisible();
                 await expect(page.getByText(/Bordas duras: bater na borda encerra a partida/)).toBeVisible();
-                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Duras/);
+                await expectBordersChip(page, 'duras');
         });
 
         test('a borda escolhida continua valendo ao fechar e voltar no jogo', async ({ page }) => {
@@ -110,7 +123,7 @@ test.describe('Cobrinha', () => {
                 // Recarregar joga fora o estado do React: só a preferência salva pode trazer a escolha de volta.
                 await page.reload();
                 await expect(page.getByText(/Bordas atravessáveis: sai de um lado e volta pelo outro/)).toBeVisible();
-                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Atravessáveis/);
+                await expectBordersChip(page, 'atravessáveis');
 
                 await page.getByTestId('cobrinha-bordas').click();
                 await expect(page.getByTestId('cobrinha-bordas-modal-option-wrap')).toHaveAttribute('aria-label', /escolhida/);
@@ -120,7 +133,7 @@ test.describe('Cobrinha', () => {
                 // A volta também é lembrada: nada de ficar preso na borda atravessável.
                 await page.reload();
                 await expect(page.getByText(/Bordas duras: bater na borda encerra a partida/)).toBeVisible();
-                await expect(page.getByTestId('cobrinha-bordas')).toHaveText(/Duras/);
+                await expectBordersChip(page, 'duras');
         });
 
         test('com borda atravessável a cobra sai de um lado e volta pelo outro', async ({ page }) => {
