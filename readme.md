@@ -40,7 +40,7 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 | Cartas e Cores | bot ou dois jogadores | ✅ |
 | 21 (Blackjack) | você contra o dealer | ✅ |
 | Jogo da Memória | bot ou dois jogadores, 6 a 15 pares | ✅ |
-| Cobrinha | solo (uma cobra, com recorde), bot ou dois jogadores na mesma tela | — |
+| Cobrinha | solo (uma cobra, com recorde), bot ou dois jogadores na mesma tela; bordas duras ou atravessáveis | — |
 | Ovni | um jogador: segure a tela para subir e desvie das crateras; escolha a nave antes de decolar | — |
 | Blocos | solo: encaixe as peças, limpe linhas e bata o recorde | — |
 | Caixas | solo: as caixas caem e o construtor sobe nelas e empurra as caixas (para o vazio, a caixa desce e encaixa); linha cheia some e a caixa que cai na cabeça dele explode | — |
@@ -48,7 +48,7 @@ O APK é assinado com a chave de debug: serve para instalar e testar no aparelho
 
 Cada card da home abre a partida e tem um botão **Ver detalhes** com o resumo das regras e um link externo. As partidas têm placar, aviso de turno e modal de vitória com revanche.
 
-O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de hexágonos: **🤖 Contra o bot**, **🐍 Solo** (uma cobra só na Cobrinha, um poço só nos Blocos e nas Caixas, uma pessoa no Stop), **👥 Versus** (duas pessoas no mesmo aparelho), **📶 Sala Bluetooth** e **📶 Rede local** (mesmo Wi-Fi, um anfitrião e os convidados entram pelo IP). Na home o seletor e o perfil ficam em dois hexágonos no canto superior direito; o seletor é o da esquerda (ícone do modo e nome curto embaixo) e o perfil é o da direita (iniciais e apelido truncado). A escolha da home vale para qualquer jogo do catálogo — escolhendo sala Bluetooth ou rede local, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby local, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
+O modo de jogo é escolhido num único botão, com ícone e texto, que abre um modal de hexágonos (na Cobrinha o mesmo modal traz as bordas do tabuleiro, duras ou atravessáveis): **🤖 Contra o bot**, **🐍 Solo** (uma cobra só na Cobrinha, um poço só nos Blocos e nas Caixas, uma pessoa no Stop), **👥 Versus** (duas pessoas no mesmo aparelho), **📶 Sala Bluetooth** e **📶 Rede local** (mesmo Wi-Fi, um anfitrião e os convidados entram pelo IP). Na home o seletor e o perfil ficam em dois hexágonos no canto superior direito; o seletor é o da esquerda (ícone do modo e nome curto embaixo) e o perfil é o da direita (iniciais e apelido truncado). A escolha da home vale para qualquer jogo do catálogo — escolhendo sala Bluetooth ou rede local, tocar em qualquer card abre o lobby daquele jogo; escolhendo versus, o jogo abre direto em dois jogadores. O mesmo botão aparece no topo de cada partida e também no lobby local, então dá para trocar de modo sem voltar para a home. Modos que o jogo ainda não tem aparecem desligados, com a explicação.
 
 ---
 

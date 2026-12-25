@@ -77,6 +77,7 @@ export function CobrinhaBoard({ state, size }: Props) {
                                                 return (
                                                         <View
                                                                 key={`snake-${seat}-${index}`}
+                                                                testID={isHead ? `cobrinha-head-${seat}` : undefined}
                                                                 style={{
                                                                         position: 'absolute',
                                                                         left: col * cell + inset,
@@ -108,6 +109,25 @@ export function CobrinhaBoard({ state, size }: Props) {
                                                         </View>
                                                 );
                                         })
+                                )}
+
+                                {/* Borda atravessável: o tracejado avisa que o lado oposto emenda aqui. */}
+                                {state.walls === 'wrap' && (
+                                        <View
+                                                style={{
+                                                        position: 'absolute',
+                                                        left: 0,
+                                                        top: 0,
+                                                        right: 0,
+                                                        bottom: 0,
+                                                        borderWidth: 2,
+                                                        borderStyle: 'dashed',
+                                                        borderColor: colors.pastelMint,
+                                                        borderRadius: 12,
+                                                        opacity: 0.6,
+                                                        pointerEvents: 'none',
+                                                }}
+                                        />
                                 )}
                         </View>
                 </View>

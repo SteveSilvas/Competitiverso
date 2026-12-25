@@ -1,7 +1,8 @@
 /**
  * Cobrinha: duas cobras na mesma grade disputam a mesma maçã. Comer cresce e
  * soma pontos; bater na parede, no próprio corpo ou na outra cobra tira a
- * cobra da partida. Sobreviver vale mais que pontuar: quem fica viva vence, e
+ * cobra da partida — menos na borda atravessável (`walls: 'wrap'`), onde ela
+ * sai de um lado e volta pelo outro. Sobreviver vale mais que pontuar: quem fica viva vence, e
  * só quando as duas morrem (ou o tabuleiro enche) o placar decide.
  *
  * No modo solo (`createCobrinhaSoloState`) existe uma cobra só: a partida acaba
@@ -15,6 +16,8 @@
 export type CobrinhaDirection = 'up' | 'down' | 'left' | 'right';
 export type CobrinhaSeat = 0 | 1;
 export type CobrinhaStatus = 'idle' | 'running' | 'paused' | 'over';
+/** Borda sólida mata ao bater; a atravessável emenda um lado no outro. */
+export type CobrinhaWalls = 'solid' | 'wrap';
 export type CobrinhaWinner = CobrinhaSeat | 'DRAW' | null;
 
 export interface CobrinhaSnake {
@@ -40,6 +43,14 @@ export interface CobrinhaState {
         lastAction: string;
         /** Solo: uma cobra só, sem adversário, e a partida acaba quando ela morre. */
         solo: boolean;
+        /** Borda escolhida antes da partida. */
+        walls: CobrinhaWalls;
+}
+
+export interface CobrinhaOptions {
+        cols?: number;
+        rows?: number;
+        walls?: CobrinhaWalls;
 }
 
 export const COBRINHA_COLS = 15;
@@ -79,13 +90,20 @@ function cellCoords(cols: number, index: number): { col: number; row: number } {
         return { col: index % cols, row: Math.floor(index / cols) };
 }
 
-function neighbour(cols: number, rows: number, index: number, direction: CobrinhaDirection): number | null {
-        const { col, row } = cellCoords(cols, index);
+/**
+ * Célula à frente. Devolve `null` ao sair da grade na borda sólida; na
+ * atravessável o passo dá a volta e entra pelo lado oposto.
+ */
+function nextCell(state: CobrinhaState, index: number, direction: CobrinhaDirection): number | null {
+        const { col, row } = cellCoords(state.cols, index);
         const vector = VECTORS[direction];
         const nextCol = col + vector.col;
         const nextRow = row + vector.row;
-        if (nextCol < 0 || nextCol >= cols || nextRow < 0 || nextRow >= rows) return null;
-        return cellIndex(cols, nextCol, nextRow);
+        if (state.walls === 'wrap') {
+                return cellIndex(state.cols, (nextCol + state.cols) % state.cols, (nextRow + state.rows) % state.rows);
+        }
+        if (nextCol < 0 || nextCol >= state.cols || nextRow < 0 || nextRow >= state.rows) return null;
+        return cellIndex(state.cols, nextCol, nextRow);
 }
 
 /** Todas as células com corpo agora. É o que a maçã não pode ocupar. */
@@ -125,11 +143,9 @@ function createSnake(cells: number[], direction: CobrinhaDirection): CobrinhaSna
         return { cells, direction, pending: direction, alive: true, score: 0 };
 }
 
-export function createCobrinhaState(
-        random: () => number = Math.random,
-        cols: number = COBRINHA_COLS,
-        rows: number = COBRINHA_ROWS
-): CobrinhaState {
+export function createCobrinhaState(random: () => number = Math.random, options: CobrinhaOptions = {}): CobrinhaState {
+        const cols = options.cols ?? COBRINHA_COLS;
+        const rows = options.rows ?? COBRINHA_ROWS;
         const middle = Math.floor(rows / 2);
         const startCol = Math.max(1, Math.floor(cols * 0.2));
         const endCol = Math.min(cols - 2, Math.ceil(cols * 0.8));
@@ -154,6 +170,7 @@ export function createCobrinhaState(
                 winner: null,
                 lastAction: 'Toque em Jogar e vire com o direcional.',
                 solo: false,
+                walls: options.walls ?? 'solid',
         };
 
         state.food = spawnFood(state, random) ?? 0;
@@ -161,12 +178,8 @@ export function createCobrinhaState(
 }
 
 /** Solo: a segunda cobra nasce morta e sem corpo, então só a do jogador anda. */
-export function createCobrinhaSoloState(
-        random: () => number = Math.random,
-        cols: number = COBRINHA_COLS,
-        rows: number = COBRINHA_ROWS
-): CobrinhaState {
-        const state = createCobrinhaState(random, cols, rows);
+export function createCobrinhaSoloState(random: () => number = Math.random, options: CobrinhaOptions = {}): CobrinhaState {
+        const state = createCobrinhaState(random, options);
         return {
                 ...state,
                 snakes: [state.snakes[0], { ...state.snakes[1], cells: [], alive: false }],
@@ -238,7 +251,7 @@ export function stepCobrinha(state: CobrinhaState, random: () => number = Math.r
                 { ...state.snakes[1], direction: state.snakes[1].pending },
         ];
         const heads = moved.map((snake) =>
-                snake.alive ? neighbour(state.cols, state.rows, snake.cells[0], snake.direction) : null
+                snake.alive ? nextCell(state, snake.cells[0], snake.direction) : null
         ) as [number | null, number | null];
         const willEat = heads.map((head) => head !== null && head === state.food) as [boolean, boolean];
         const blocked = blockedCells({ ...state, snakes: moved }, willEat);
@@ -331,7 +344,7 @@ function distanceToFood(state: CobrinhaState, start: number, blocked: Set<number
                 const next: number[] = [];
                 for (const cell of frontier) {
                         for (const direction of DIRECTIONS) {
-                                const candidate = neighbour(state.cols, state.rows, cell, direction);
+                                const candidate = nextCell(state, cell, direction);
                                 if (candidate === null || seen.has(candidate) || blocked.has(candidate)) continue;
                                 if (candidate === state.food) return depth;
                                 seen.add(candidate);
@@ -354,7 +367,7 @@ function freeSpace(state: CobrinhaState, start: number, blocked: Set<number>): n
                 const cell = queue.shift() as number;
                 count += 1;
                 for (const direction of DIRECTIONS) {
-                        const candidate = neighbour(state.cols, state.rows, cell, direction);
+                        const candidate = nextCell(state, cell, direction);
                         if (candidate === null || seen.has(candidate) || blocked.has(candidate)) continue;
                         seen.add(candidate);
                         queue.push(candidate);
@@ -391,7 +404,7 @@ export function chooseBotDirection(
 
         for (const direction of DIRECTIONS) {
                 if (OPPOSITE[snake.direction] === direction) continue;
-                const head = neighbour(state.cols, state.rows, snake.cells[0], direction);
+                const head = nextCell(state, snake.cells[0], direction);
                 if (head === null || blocked.has(head)) continue;
 
                 const risky =

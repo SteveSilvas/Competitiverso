@@ -4,6 +4,7 @@ import {
         CobrinhaDirection,
         CobrinhaSnake,
         CobrinhaState,
+        CobrinhaWalls,
         chooseBotDirection,
         cobrinhaTickMs,
         createCobrinhaSoloState,
@@ -25,7 +26,13 @@ function snake(cells: number[], direction: CobrinhaDirection, score = 0): Cobrin
 /** Estado sob medida: cobra 0 controlada e cobra 1 estacionada longe. */
 function custom(
         first: CobrinhaSnake,
-        options: { second?: CobrinhaSnake; food?: number; status?: CobrinhaState['status']; solo?: boolean } = {}
+        options: {
+                second?: CobrinhaSnake;
+                food?: number;
+                status?: CobrinhaState['status'];
+                solo?: boolean;
+                walls?: CobrinhaWalls;
+        } = {}
 ): CobrinhaState {
         const base = createCobrinhaState(() => 0);
 
@@ -33,6 +40,7 @@ function custom(
                 ...base,
                 status: options.status ?? 'running',
                 solo: options.solo ?? false,
+                walls: options.walls ?? 'solid',
                 food: options.food ?? idx(0, 0),
                 snakes: [first, options.second ?? snake([idx(7, 2), idx(6, 2), idx(5, 2)], 'right')],
         };
@@ -59,6 +67,11 @@ describe('cobrinhaEngine', () => {
 
                                 expect(occupied).not.toContain(state.food);
                         }
+                });
+
+                it('nasce com a borda sólida e aceita a atravessável', () => {
+                        expect(createCobrinhaState(() => 0).walls).toBe('solid');
+                        expect(createCobrinhaSoloState(() => 0, { walls: 'wrap' }).walls).toBe('wrap');
                 });
         });
 
@@ -169,6 +182,32 @@ describe('cobrinhaEngine', () => {
                         expect(next.winner).toBe(1);
                         expect(next.snakes[0].alive).toBe(false);
                         expect(next.lastAction).toBe('Coral bateu na parede.');
+                });
+
+                it('na borda atravessável sai de um lado e entra pelo outro', () => {
+                        const state = custom(snake([idx(14, 7), idx(13, 7), idx(12, 7)], 'right'), { walls: 'wrap' });
+                        const next = stepCobrinha(state, CENTER);
+
+                        expect(next.status).toBe('running');
+                        expect(next.snakes[0].alive).toBe(true);
+                        expect(next.snakes[0].cells).toEqual([idx(0, 7), idx(14, 7), idx(13, 7)]);
+                });
+
+                it('na borda atravessável a volta vale nas quatro direções', () => {
+                        const up = custom(snake([idx(4, 0), idx(4, 1), idx(4, 2)], 'up'), { walls: 'wrap' });
+                        const left = custom(snake([idx(0, 9), idx(1, 9), idx(2, 9)], 'left'), { walls: 'wrap' });
+
+                        expect(stepCobrinha(up, CENTER).snakes[0].cells[0]).toBe(idx(4, 14));
+                        expect(stepCobrinha(left, CENTER).snakes[0].cells[0]).toBe(idx(14, 9));
+                });
+
+                it('a borda atravessável não perdoa morder o próprio corpo', () => {
+                        const body = [idx(14, 7), idx(0, 7), idx(0, 8), idx(14, 8)];
+                        const state = custom(snake(body, 'right'), { walls: 'wrap' });
+                        const next = stepCobrinha(state, CENTER);
+
+                        expect(next.status).toBe('over');
+                        expect(next.lastAction).toContain('próprio corpo');
                 });
 
                 it('mata quem morde o próprio corpo', () => {

@@ -1,5 +1,6 @@
 import { BackButton } from '@/components/BackButton';
 import { COBRINHA_COLORS, CobrinhaBoard } from '@/components/CobrinhaBoard';
+import { CobrinhaBordersPicker } from '@/components/CobrinhaBorders';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { Joystick } from '@/components/Joystick';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -10,6 +11,7 @@ import {
         COBRINHA_FOOD_SCORE,
         CobrinhaDirection,
         CobrinhaSeat,
+        CobrinhaWalls,
         chooseBotDirection,
         cobrinhaTickMs,
         createCobrinhaSoloState,
@@ -33,9 +35,12 @@ export default function CobrinhaScreen() {
         const mode = resolveLocalMode('cobrinha', modeParam, useGameModePreference());
         const solo = mode === 'solo';
         const vsBot = mode === 'bot';
-        const newGame = () => (solo ? createCobrinhaSoloState() : createCobrinhaState());
+        /** Borda escolhida no modal de configuração; vale para toda partida desta visita. */
+        const [walls, setWalls] = useState<CobrinhaWalls>('solid');
+        const newGame = (border: CobrinhaWalls = walls) =>
+                solo ? createCobrinhaSoloState(undefined, { walls: border }) : createCobrinhaState(undefined, { walls: border });
 
-        const [game, setGame] = useState(newGame);
+        const [game, setGame] = useState(() => newGame());
         // Contagem de largada: sem ela a cobra sai andando antes de o jogador achar o direcional.
         const [countdown, setCountdown] = useState<number | null>(null);
         const [best, setBest] = useState(0);
@@ -122,7 +127,16 @@ export default function CobrinhaScreen() {
                 setPreferredMode(next);
                 router.setParams({ mode: next });
                 setCountdown(null);
-                setGame(next === 'solo' ? createCobrinhaSoloState() : createCobrinhaState());
+                setGame(next === 'solo' ? createCobrinhaSoloState(undefined, { walls }) : createCobrinhaState(undefined, { walls }));
+        }
+
+        /** Trocar a borda recomeça o tabuleiro: a escolha vale para a partida seguinte. */
+        function handleWallsChange(next: CobrinhaWalls) {
+                if (next === walls) return;
+                setWalls(next);
+                setCountdown(null);
+                setNewRecord(false);
+                setGame(newGame(next));
         }
 
         const playerName = (seat: CobrinhaSeat) =>
@@ -149,7 +163,10 @@ export default function CobrinhaScreen() {
                         return {
                                 label: 'Pronto para começar',
                                 color: COBRINHA_COLORS[0],
-                                hint: 'Toque em Jogar ou já arraste o direcional para virar.',
+                                hint:
+                                        game.walls === 'wrap'
+                                                ? 'Bordas atravessáveis: sai de um lado e volta pelo outro. Toque em Jogar.'
+                                                : 'Bordas duras: bater na borda encerra a partida. Toque em Jogar.',
                         };
                 }
                 return {
@@ -189,7 +206,12 @@ export default function CobrinhaScreen() {
                         <View className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-6 justify-between">
                                 <View className="flex-row items-center justify-between">
                                         <BackButton />
-                                        <GameModeSelector gameId="cobrinha" mode={mode} onChange={handleModeChange} />
+        								<GameModeSelector
+									gameId="cobrinha"
+									mode={mode}
+									onChange={handleModeChange}
+									extra={<CobrinhaBordersPicker value={walls} onChange={handleWallsChange} />}
+								/>
                                 </View>
 
                                 <View className="items-center mt-2">
