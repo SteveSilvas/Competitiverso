@@ -54,6 +54,32 @@ body {
 }
 
 /*
+ * Oferta do APK na home: hexágono no cabeçalho largo (`>= 768px`), card no
+ * celular. A escolha é do CSS porque o HTML pré-renderizado não conhece a
+ * janela — decidida no JS, a página saía com o card grande no desktop até a
+ * hidratação trocar pelo hexágono.
+ */
+.apk-wide {
+  display: none;
+}
+
+.apk-narrow {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  .apk-wide {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .apk-narrow {
+    display: none;
+  }
+}
+
+/*
  * Disco Voador: a tela inteira é o controle. Sem `touch-action: none` no
  * contêiner, um dedo que desliza vira rolagem da página e o navegador cancela
  * o toque (`touchcancel`) — o motor desligava com o dedo ainda na tela e o disco

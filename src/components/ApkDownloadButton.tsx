@@ -47,7 +47,7 @@ export function ApkDownloadCard() {
 			onPress={openApk}
 			accessibilityRole="link"
 			accessibilityLabel={APK_ACCESSIBILITY_LABEL}
-			testID="baixar-apk"
+			testID="baixar-apk-card"
 			className="mb-4 self-start flex-row items-center gap-3 bg-space-surface border border-pastel-mint/50 rounded-xl px-3.5 py-2.5 active:opacity-75"
 		>
 			<MaterialCommunityIcons name="android" size={20} color={ANDROID_GREEN} />

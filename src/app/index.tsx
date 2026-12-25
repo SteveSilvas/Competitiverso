@@ -46,8 +46,6 @@ export default function HomeScreen() {
 	const headerWidth = viewportWidth || layoutWidth;
 	const isHeaderNarrow = headerWidth > 0 && headerWidth < 390;
 	const isVeryNarrow = headerWidth > 0 && headerWidth < 340;
-	// Hexágonos (modo, APK e perfil) só cabem no cabeçalho largo: no celular o APK fica no card.
-	const isWideHeader = headerWidth >= 768;
 	const logoSize = isHeaderNarrow ? 40 : headerWidth >= 768 ? 56 : 48;
 	const logoImageSize = isHeaderNarrow ? 32 : headerWidth >= 768 ? 48 : 40;
 	const titleFontSize = isVeryNarrow ? 13 : isHeaderNarrow ? 15 : headerWidth >= 768 ? 24 : headerWidth >= 420 ? 18 : 16;
@@ -216,7 +214,13 @@ export default function HomeScreen() {
 							variant="hex"
 							compact={isHeaderNarrow}
 						/>
-												{isWeb && isWideHeader && <ApkHexButton />}
+						{/* O APK troca de formato por CSS (`.apk-wide`/`.apk-narrow`): o HTML pré-renderizado
+						    não conhece a janela, então quem decide é a media query, não a medida no JS. */}
+						{isWeb && (
+							<View className="apk-wide">
+								<ApkHexButton />
+							</View>
+						)}
 						<ProfileButton
 							name={room.nickname}
 							onPress={() => router.push('/perfil')}
@@ -288,7 +292,11 @@ export default function HomeScreen() {
 
 				{/* No navegador o app também existe como APK: é o mesmo link do readme.
 				    No cabeçalho largo a oferta vira o hexágono ao lado do modo de jogo. */}
-				{isWeb && !isWideHeader && <ApkDownloadCard />}
+				{isWeb && (
+					<View className="apk-narrow">
+						<ApkDownloadCard />
+					</View>
+				)}
 
 				{/* Grid Responsiva de Jogos */}
 				{Platform.OS === 'web' ? (

@@ -91,6 +91,8 @@ test.describe('APK na home', () => {
 
 		// Hexágono, não o card largo.
 		expect(boxes.apk.width).toBeLessThan(100);
+		// O card continua no DOM (quem esconde é o CSS), então o teste confere.
+		await expect(page.getByTestId('baixar-apk-card')).toBeHidden();
 		// Na mesma linha do modo de jogo, logo à direita dele.
 		expect(Math.abs(boxes.apk.centerY - boxes.mode.centerY)).toBeLessThanOrEqual(2);
 		expect(boxes.apk.x).toBeGreaterThan(boxes.mode.x + boxes.mode.width - 1);
@@ -101,11 +103,30 @@ test.describe('APK na home', () => {
 		await page.setViewportSize({ width: 412, height: 900 });
 		await openHome(page);
 
-		const apk = page.getByTestId('baixar-apk');
+		const apk = page.getByTestId('baixar-apk-card');
 		await expect(apk).toBeVisible();
 		await expect(apk.getByText('Baixar o APK (Android)')).toBeVisible();
+		await expect(page.getByTestId('baixar-apk')).toBeHidden();
 
 		const width = (await apk.boundingBox())?.width ?? 0;
 		expect(width).toBeGreaterThan(200);
+	});
+
+	// O formato vem do CSS, então vale até sem hidratar: é esse HTML que o
+	// `expo export` pré-renderiza e que aparece no primeiro quadro (e para quem
+	// abre o site antes do JS baixar).
+	test('o formato já sai certo no HTML pré-renderizado, sem JavaScript', async ({ browser }) => {
+		const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
+		const page = await context.newPage();
+
+		await page.goto('/');
+		await expect(page.getByTestId('baixar-apk')).toBeVisible();
+		await expect(page.getByTestId('baixar-apk-card')).toBeHidden();
+
+		await page.setViewportSize({ width: 412, height: 900 });
+		await expect(page.getByTestId('baixar-apk-card')).toBeVisible();
+		await expect(page.getByTestId('baixar-apk')).toBeHidden();
+
+		await context.close();
 	});
 });

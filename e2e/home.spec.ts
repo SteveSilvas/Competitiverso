@@ -53,7 +53,11 @@ test.describe('Home', () => {
                         }) as typeof window.open;
                 });
 
-                await page.getByTestId('baixar-apk').click();
+                // O hexágono (desktop) e o card (celular) convivem no DOM: quem manda é o CSS.
+                await page
+                        .locator('[data-testid="baixar-apk"]:visible, [data-testid="baixar-apk-card"]:visible')
+                        .first()
+                        .click();
 
                 const opened = await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
                 expect(opened).toEqual([
