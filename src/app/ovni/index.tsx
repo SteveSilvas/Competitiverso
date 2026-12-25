@@ -4,7 +4,6 @@ import { GameSetupModal } from '@/components/GameSetupModal';
 import { Hexagon } from '@/components/Hexagon';
 import { OvniField } from '@/components/OvniField';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { TurnBanner } from '@/components/TurnBanner';
 import {
         OVNI_PHASES,
         OvniState,
@@ -249,37 +248,8 @@ export default function OvniScreen() {
         useEffect(() => clearRelease, [clearRelease]);
 
 
-        const banner = (() => {
-                if (over) {
-                        return {
-                                label: cleared ? 'Fase concluída!' : 'O disco caiu',
-                                color: cleared ? colors.pastelMint : colors.pastelRose,
-                                hint: game.lastAction,
-                        };
-                }
-                if (game.status === 'paused') {
-                        return {
-                                label: 'Pausado',
-                                color: colors.pastelPeach,
-                                hint: 'Toque em Continuar para retomar a travessia.',
-                        };
-                }
-                if (game.status === 'idle') {
-                        return {
-                                label: 'Pronto para decolar',
-                                color: colors.pastelLavender,
-                                hint: 'Toque em qualquer lugar da tela para subir. Segure o dedo e o disco continua subindo.',
-                        };
-                }
-                return {
-                        label: game.thrust ? 'Motor ligado' : 'Caindo devagar',
-                        color: game.thrust ? colors.pastelMint : colors.pastelSky,
-                        hint: game.lastAction,
-                };
-        })();
-
         const fieldWidth = Math.max(240, Math.min(width - 40, 420));
-        const fieldHeight = Math.max(260, Math.min(height - 330, fieldWidth * 1.55));
+        const fieldHeight = Math.max(260, Math.min(height - 262, fieldWidth * 1.55));
         const primaryLabel = over
         ? cleared
                 ? 'Próxima fase'
@@ -351,26 +321,6 @@ export default function OvniScreen() {
                                                 />
                                         </View>
                                 </View>
-
-                                <TurnBanner
-                                        className="mt-3"
-                                        color={banner.color}
-                                        icon={over ? '★' : game.status === 'running' ? '🛸' : undefined}
-                                        label={banner.label}
-                                        hint={banner.hint}
-                                        kicker={
-                                                over
-                                                        ? cleared
-                                                                ? 'FASE CONCLUÍDA'
-                                                                : 'FIM DE PARTIDA'
-                                                        : game.status === 'paused'
-                                                                ? 'PAUSADO'
-                                                                : game.status === 'idle'
-                                                                        ? 'PRONTO'
-                                                                        : 'EM VOO'
-                                        }
-                                        muted={over || game.status === 'paused'}
-                                />
 
                                 <View
                                         accessible

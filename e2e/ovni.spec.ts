@@ -84,28 +84,28 @@ test.describe('Ovni', () => {
                 await page.getByTestId('ovni-setup-dismiss').click();
 
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
-                await expect(page.getByText('Pronto para decolar')).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Decolar' })).toBeVisible();
                 await expect(page.getByTestId('ovni-nave')).toContainText('Prata');
         });
 
         test('trocar a nave no meio da partida pausa e devolve o voo ao confirmar', async ({ page }) => {
                 await abrirOvni(page);
                 await page.getByRole('button', { name: 'Decolar' }).click();
-                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 
                 await page.getByTestId('ovni-nave').click();
                 await expect(page.getByTestId('ovni-setup')).toBeVisible();
-                await expect(page.getByText('Pausado', { exact: true })).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
 
                 await page.getByTestId('ovni-setup-confirm').click();
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
-                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
         });
 
         test('começa na fase 1 e cai sozinho quando ninguém segura', async ({ page }) => {
                 await abrirOvni(page);
 
-                await expect(page.getByText('Pronto para decolar')).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Decolar' })).toBeVisible();
                 await expect(page.getByText(/^FASE 1$/)).toBeVisible();
                 await page.getByRole('button', { name: 'Decolar' }).click();
 
@@ -119,56 +119,61 @@ test.describe('Ovni', () => {
 
                 const again = page.getByRole('button', { name: /Tentar de Novo/ });
                 await expect(again).toBeVisible({ timeout: 20_000 });
-                await expect(page.getByText('FIM DE PARTIDA')).toBeVisible();
+                await expect(page.getByText('O disco caiu')).toBeVisible();
 
                 await again.click();
 
                 await expect(again).toBeHidden();
-                await expect(page.getByText('Pronto para decolar')).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Decolar' })).toBeVisible();
         });
 
         test('segurar a tela sobe o disco e soltar o derruba', async ({ page }) => {
                 await abrirOvni(page);
                 await page.getByRole('button', { name: 'Decolar' }).click();
-                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 
                 const { x, y } = await centerOf(page, 'ovni-campo');
                 await page.mouse.move(x, y);
                 await page.mouse.down();
-                await expect(page.getByText(/^Motor ligado$/)).toBeVisible();
 
-                // O disco tem que subir de verdade enquanto o dedo está na tela.
+                // Só o disco subindo prova o motor: a tela não tem mais o rótulo do estado.
                 const before = await saucerTop(page);
                 await page.waitForTimeout(600);
                 const held = await saucerTop(page);
                 expect(held).toBeLessThan(before - 20);
 
                 await page.mouse.up();
-                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
 
-                await page.waitForTimeout(900);
-                expect(await saucerTop(page)).toBeGreaterThan(held);
+                // Solto, ele ainda sobe um instante (o motor tem um mínimo de empuxo) e então cai.
+                await expect.poll(() => saucerTop(page), { timeout: 4_000 }).toBeGreaterThan(held + 20);
         });
 
         test('toque fora do campo também liga o motor', async ({ page }) => {
                 await abrirOvni(page);
                 await page.getByRole('button', { name: 'Decolar' }).click();
-                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 
                 // A dica fica embaixo do campo: é o "qualquer lugar da tela".
                 const box = await page.getByText(/^Qualquer toque sobe/).boundingBox();
                 if (!box) throw new Error('dica sem caixa na tela');
+
+                const antes = await saucerTop(page);
                 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
                 await page.mouse.down();
-                await expect(page.getByText(/^Motor ligado$/)).toBeVisible();
+                await page.waitForTimeout(500);
+                const segurando = await saucerTop(page);
+                expect(segurando).toBeLessThan(antes - 20);
+
                 await page.mouse.up();
-                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+
+                // O mesmo vale soltando fora do campo: sobe um instante e volta a cair.
+                await expect.poll(() => saucerTop(page), { timeout: 4_000 }).toBeGreaterThan(segurando + 20);
         });
 
         test('guarda o voo e oferece continuar quando a tela abre de novo', async ({ page }) => {
                 await abrirOvni(page);
                 await page.getByRole('button', { name: 'Decolar' }).click();
-                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 
                 // Sobe um pouco e pausa: pausado o estado fica parado e a gravação acontece.
                 const { x, y } = await centerOf(page, 'ovni-campo');
@@ -177,7 +182,7 @@ test.describe('Ovni', () => {
                 await page.waitForTimeout(700);
                 await page.mouse.up();
                 await page.getByRole('button', { name: 'Pausar' }).click();
-                await expect(page.getByText('Pausado', { exact: true })).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
 
                 await page.waitForTimeout(2_500);
                 expect(await page.evaluate(() => localStorage.getItem('competitiverso:ovni'))).not.toBeNull();
@@ -190,7 +195,7 @@ test.describe('Ovni', () => {
 
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
                 // Continuar devolve o voo: o disco volta a cair sozinho.
-                await expect(page.getByText(/^Caindo devagar$/)).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
         });
 
         test('continuar retoma a fase, o placar e a nave da partida guardada', async ({ page }) => {
@@ -216,7 +221,7 @@ test.describe('Ovni', () => {
                 await page.getByTestId('ovni-setup-dismiss').click();
 
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
-                await expect(page.getByText('Pausado', { exact: true })).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
                 await expect(page.getByTestId('ovni-pontos')).toContainText('50');
         });
 
@@ -227,7 +232,7 @@ test.describe('Ovni', () => {
                 await page.getByTestId('ovni-setup-confirm').click();
 
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
-                await expect(page.getByText('Pronto para decolar')).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Decolar' })).toBeVisible();
                 await expect(page.getByText(/^FASE 1$/)).toBeVisible();
                 await expect(page.getByTestId('ovni-pontos')).toContainText('0');
                 await expect.poll(() => page.evaluate(() => localStorage.getItem('competitiverso:ovni'))).toBeNull();
@@ -264,6 +269,21 @@ test.describe('Ovni', () => {
                 const nome = await nave.getByText('Prata').boundingBox();
                 if (!forma || !nome) throw new Error('hexágono da nave sem caixa na tela');
                 expect(nome.y).toBeGreaterThan(forma.y + forma.height - 2);
+        });
+
+        test('a situação da nave não tem mais caixa: o campo vem colado no placar', async ({ page }) => {
+                await abrirOvni(page);
+
+                // Pronto / Em voo saíram da tela: quem diz o estado é o botão do rodapé.
+                for (const texto of ['Pronto para decolar', 'Motor ligado', 'Caindo devagar']) {
+                        await expect(page.getByText(texto)).toHaveCount(0);
+                }
+
+                const placar = await page.getByTestId('ovni-pontos').boundingBox();
+                const campo = await page.getByTestId('ovni-campo').boundingBox();
+                if (!placar || !campo) throw new Error('placar ou campo sem caixa na tela');
+                // Um banner entre os dois deixaria mais de 60 px de vão.
+                expect(campo.y - (placar.y + placar.height)).toBeLessThan(60);
         });
 
         test('o seletor avisa que o jogo é só contra o bot', async ({ page }) => {
