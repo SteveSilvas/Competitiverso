@@ -6,7 +6,7 @@ import { Joystick } from '@/components/Joystick';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
-import { GameMode } from '@/constants/gameModes';
+import { entryMode, GameMode } from '@/constants/gameModes';
 import {
         COBRINHA_FOOD_SCORE,
         CobrinhaDirection,
@@ -34,7 +34,9 @@ const MIN_BOARD_AREA = 180;
 
 export default function CobrinhaScreen() {
         const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
-        const mode = resolveLocalMode('cobrinha', modeParam, useGameModePreference());
+        // A Cobrinha abre solo, como o Ovni e as Caixas: o seletor da home não entra aqui,
+        // só a troca feita no próprio jogo (que chega por `?mode=`).
+        const mode = resolveLocalMode('cobrinha', modeParam, entryMode('cobrinha', useGameModePreference()));
         const solo = mode === 'solo';
         const vsBot = mode === 'bot';
         /** Borda escolhida no modal de configuração, lembrada entre visitas e aberturas do app. */

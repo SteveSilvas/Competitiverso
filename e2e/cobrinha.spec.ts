@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dragFrom } from './helpers';
+import { dragFrom, openHome } from './helpers';
 
 /**
  * O chip da borda não escreve mais o nome da regra: o ícone é que diz. Caixa
@@ -48,6 +48,23 @@ test.describe('Cobrinha', () => {
 
                 await page.getByRole('button', { name: 'Continuar' }).click();
                 await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+        });
+
+        test('escolher versus na home não muda a Cobrinha: ela abre solo', async ({ page }) => {
+                await openHome(page);
+
+                await page.getByRole('button', { name: /^Modo de jogo/ }).click();
+                // Escolher no modal já fecha e vale para a home.
+                await page.getByRole('button', { name: /^Versus\./ }).click();
+                await expect(page.getByRole('button', { name: /Modo de jogo: Versus/ })).toBeVisible();
+
+                // Como o Ovni e as Caixas, a Cobrinha ignora o seletor de fora: a partida é de uma pessoa só.
+                await page.getByRole('button', { name: /^Cobrinha,/ }).click();
+
+                await expect(page).toHaveURL(/mode=solo/);
+                await expect(page.getByRole('button', { name: /Modo de jogo: Partida solo/ })).toBeVisible();
+                await expect(page.getByTestId('joystick-1')).toHaveCount(0);
+                await expect(page.getByText('RECORDE')).toBeVisible();
         });
 
         test('no modo versus cada jogador tem o seu direcional', async ({ page }) => {

@@ -17,7 +17,7 @@ import { GameModeSelector } from '@/components/GameModePicker';
 import { NicknameModal } from '@/components/NicknameModal';
 import { ProfileButton } from '@/components/ProfileButton';
 import { RoomGameBanner } from '@/components/RoomGameBanner';
-import { GameMode, supportsMode } from '@/constants/gameModes';
+import { entryMode, GameMode } from '@/constants/gameModes';
 import { setPreferredMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { useRoom } from '@/net/room/roomContext';
@@ -75,7 +75,7 @@ export default function HomeScreen() {
 		if (!game.available) return;
 
 		const gameId = game.route.replace('/', '');
-		const mode: GameMode = supportsMode(gameId, gameMode) ? gameMode : 'bot';
+		const mode: GameMode = entryMode(gameId, gameMode);
 
 		if (mode === 'bluetooth' || mode === 'lan') {
 			// A sala já existe: entrar no jogo avisa os outros participantes.

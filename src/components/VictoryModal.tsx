@@ -1,4 +1,5 @@
 import { GAMES_CATALOG } from '@/constants/games';
+import { entryMode } from '@/constants/gameModes';
 import { resolveLocalMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { recordMatch } from '@/storage/history';
 import { colors } from '@/theme/colors';
@@ -81,7 +82,7 @@ export function VictoryModal({
 		const online = pathname.split('/').includes('online');
 		// Versus e solo não entram no ranking: um não tem "você" e o outro
 		// termina sempre em derrota, o que falsearia o aproveitamento.
-		const localMode = online ? null : resolveLocalMode(slug, modeParam, preferredMode);
+		const localMode = online ? null : resolveLocalMode(slug, modeParam, entryMode(slug, preferredMode));
 		if (localMode === 'versus' || localMode === 'solo') return;
 
 		const game = GAMES_CATALOG.find((item) => item.route === `/${slug}`);

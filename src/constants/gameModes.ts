@@ -136,6 +136,24 @@ export function supportsMode(gameId: string | undefined, mode: GameMode): boolea
         return modesFor(gameId).includes(mode);
 }
 
+/**
+ * Jogos que abrem sempre no mesmo modo, seja qual for a escolha da home — o
+ * mesmo comportamento do Ovni e das Caixas, que nem chegam a perguntar. A
+ * partida é de uma pessoa só, então pedir versus lá fora não muda nada aqui
+ * dentro; o seletor do próprio jogo continua trocando, porque ele chega por
+ * `?mode=` na rota.
+ */
+const PINNED_ENTRY_MODE: Record<string, GameMode> = {
+        cobrinha: 'solo',
+};
+
+/** Modo com que o jogo abre: o fixo dele, ou a escolha da home quando ela vale. */
+export function entryMode(gameId: string, preferred: GameMode): GameMode {
+        const pinned = PINNED_ENTRY_MODE[gameId];
+        if (pinned) return pinned;
+        return supportsMode(gameId, preferred) ? preferred : 'bot';
+}
+
 export function modeOption(mode: GameMode): GameModeOption {
         return GAME_MODE_OPTIONS.find((option) => option.id === mode) ?? GAME_MODE_OPTIONS[0];
 }
