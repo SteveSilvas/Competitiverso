@@ -64,6 +64,27 @@ jobs:
             exit 1
           fi
 
+      # A versão vai para a main *antes* de compilar: assim o commit que a tag
+      # aponta é exatamente o que foi compilado, mesmo que outro push chegue
+      # durante a build (antes, o rebase depois do Gradle fazia a tag apontar
+      # para um código que o APK não tinha).
+      - name: Commitar versão
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.json
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração de versão para commitar." >&2
+            exit 1
+          fi
+          git commit -m "chore: versão ${VERSION}"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
+          echo "BUILD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -118,29 +139,14 @@ jobs:
           path: competitiverso-${{ steps.version.outputs.version }}.apk
           retention-days: 7
 
-      - name: Commitar versão
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app.json
-          if git diff --cached --quiet; then
-            echo "Nenhuma alteração de versão para commitar." >&2
-            exit 1
-          fi
-          git commit -m "chore: versão ${VERSION}"
-          git fetch origin main
-          git rebase origin/main
-          git push origin HEAD:main
-
       - name: Publicar release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          # A tag nasce no commit que foi compilado, não na cabeça atual da main.
           gh release create "android-v${VERSION}" "$APK" competitiverso.apk \
-            --target main \
+            --target "$BUILD_SHA" \
             --title "Competitiverso ${VERSION} — Android (APK)" \
             --generate-notes \
             --latest
