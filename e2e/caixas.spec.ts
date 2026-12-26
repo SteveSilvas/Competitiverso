@@ -65,7 +65,8 @@ test.describe('Caixas', () => {
 		// Direcional à esquerda; os dois hexágonos na mesma linha à direita dele.
 		expect(joystick.x + joystick.width).toBeLessThan(descer.x);
 		expect(Math.abs(descer.y - empurrar.y)).toBeLessThan(2);
-		expect(empurrar.x).toBeGreaterThan(descer.x + descer.width - 2);
+		// Com folga entre eles: encostados, o dedo que desce a caixa empurrava sem querer.
+		expect(empurrar.x - (descer.x + descer.width)).toBeGreaterThanOrEqual(8);
 
 		// Pequenos e no padrão do resto do app: hexágono sem retângulo, nome embaixo.
 		for (const testId of ['caixas-soft-drop', 'caixas-push']) {

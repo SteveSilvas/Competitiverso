@@ -325,7 +325,7 @@ export default function CaixasScreen() {
 							disabled={!running}
 							onDirection={handleDirection}
 						/>
-						<View className="flex-row items-center gap-1">
+						<View className="flex-row items-center gap-5">
 							{/* Queda acelerada: um toque desce uma casa; segurar repete o passo. */}
 							<HexActionButton
 								testID="caixas-soft-drop"
