@@ -45,6 +45,55 @@ const colors = {
         cartaCoringa: '#1E293B', // fundo das cartas coringa
         cartaTexto: '#F8FAFC', // símbolos e números
 
+        // 2f. Chamas do Ovni. A prata queima no azul de gás (o efeito original);
+        // branco, neon e vermelho queimam na própria cor da nave. `halo` é o
+        // brilho difuso embaixo do disco, `pluma` a chama externa e `nucleo` o
+        // miolo claro — todas as listas terminam transparentes na ponta.
+        chamaGas: {
+                halo: '#38bdf8', // azul-celeste com o motor ligado
+                haloApagado: '#0284c7', // azul profundo com o motor solto
+                pluma: [
+                        'rgba(186, 230, 253, 0.85)',
+                        'rgba(56, 189, 248, 0.45)',
+                        'rgba(2, 132, 199, 0.12)',
+                        'rgba(2, 132, 199, 0)',
+                ],
+                nucleo: ['rgba(255, 255, 255, 0.9)', 'rgba(125, 211, 252, 0.4)', 'rgba(56, 189, 248, 0)'],
+        },
+        chamaBranco: {
+                halo: '#f1f5f9',
+                haloApagado: '#94a3b8',
+                pluma: [
+                        'rgba(255, 255, 255, 0.9)',
+                        'rgba(226, 232, 240, 0.5)',
+                        'rgba(148, 163, 184, 0.14)',
+                        'rgba(148, 163, 184, 0)',
+                ],
+                nucleo: ['rgba(255, 255, 255, 0.95)', 'rgba(241, 245, 249, 0.45)', 'rgba(203, 213, 225, 0)'],
+        },
+        chamaNeon: {
+                halo: '#e879f9',
+                haloApagado: '#a855f7',
+                pluma: [
+                        'rgba(250, 232, 255, 0.88)',
+                        'rgba(232, 121, 249, 0.5)',
+                        'rgba(126, 34, 206, 0.14)',
+                        'rgba(126, 34, 206, 0)',
+                ],
+                nucleo: ['rgba(255, 255, 255, 0.92)', 'rgba(245, 208, 254, 0.45)', 'rgba(232, 121, 249, 0)'],
+        },
+        chamaVermelho: {
+                halo: '#f87171',
+                haloApagado: '#b91c1c',
+                pluma: [
+                        'rgba(255, 235, 235, 0.9)',
+                        'rgba(248, 113, 113, 0.52)',
+                        'rgba(220, 38, 38, 0.18)',
+                        'rgba(220, 38, 38, 0)',
+                ],
+                nucleo: ['rgba(255, 245, 245, 0.92)', 'rgba(254, 202, 202, 0.46)', 'rgba(248, 113, 113, 0)'],
+        },
+
         // 3. Tipografia
         textPrimary: '#F8FAFC', // texto principal
         textSecondary: '#94A3B8', // texto secundário

@@ -329,7 +329,13 @@ export default function OvniScreen() {
                                         testID="ovni-campo"
                                         className="self-center"
                                 >
-                                        <OvniField state={game} width={fieldWidth} height={fieldHeight} ship={ship.image} />
+                                        <OvniField
+                                                state={game}
+                                                width={fieldWidth}
+                                                height={fieldHeight}
+                                                ship={ship.image}
+                                                flame={ship.flame}
+                                        />
                                 </View>
 
                                 <Text className="text-center text-slate-500 text-[11px] font-semibold mt-2">

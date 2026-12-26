@@ -1,4 +1,19 @@
+import { colors } from '@/theme/colors';
 import { ImageSourcePropType } from 'react-native';
+
+/**
+ * Paleta do efeito luminoso: halo difuso embaixo do disco, pluma e núcleo.
+ * As paradas são tuplas porque o `LinearGradient` exige pelo menos duas cores; a
+ * paleta em si mora no `theme/colors.js` e o teste confere as quantidades.
+ */
+export type OvniFlame = {
+	halo: string;
+	haloApagado: string;
+	/** Saída → ponta transparente. */
+	pluma: [string, string, string, string];
+	/** Miolo claro → transparente. */
+	nucleo: [string, string, string];
+};
 
 /**
  * Naves do Ovni. A arte de cada uma é a mesma silhueta em outra cor, então a
@@ -12,6 +27,8 @@ export type OvniShip = {
 	image: ImageSourcePropType;
 	/** Cor do cartão e do botão do modal quando ela está escolhida. */
 	accent: string;
+	/** Chama do motor: a prata parte do azul de gás, as outras queimam na própria cor. */
+	flame: OvniFlame;
 };
 
 export const OVNI_SHIPS: OvniShip[] = [
@@ -21,6 +38,7 @@ export const OVNI_SHIPS: OvniShip[] = [
 		hint: 'Aço escovado',
 		image: require('../../assets/images/ovni/disco.png'),
 		accent: '#CBD5E1',
+		flame: colors.chamaGas as OvniFlame,
 	},
 	{
 		id: 'branco',
@@ -28,6 +46,7 @@ export const OVNI_SHIPS: OvniShip[] = [
 		hint: 'Marfim de fábrica',
 		image: require('../../assets/images/ovni/disco_branco.png'),
 		accent: '#F8FAFC',
+		flame: colors.chamaBranco as OvniFlame,
 	},
 	{
 		id: 'neon',
@@ -35,6 +54,7 @@ export const OVNI_SHIPS: OvniShip[] = [
 		hint: 'Arco-íris aceso',
 		image: require('../../assets/images/ovni/disco_neon.png'),
 		accent: '#A78BFA',
+		flame: colors.chamaNeon as OvniFlame,
 	},
 	{
 		id: 'vermelho',
@@ -42,6 +62,7 @@ export const OVNI_SHIPS: OvniShip[] = [
 		hint: 'Vermelho corrida',
 		image: require('../../assets/images/ovni/disco_vermelho.png'),
 		accent: '#FB7185',
+		flame: colors.chamaVermelho as OvniFlame,
 	},
 ];
 

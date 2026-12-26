@@ -1,3 +1,4 @@
+import { findOvniShip, type OvniFlame } from '@/constants/ovniShips';
 import {
 	OVNI_HALF_W,
 	OVNI_X,
@@ -12,9 +13,13 @@ interface OvniFieldProps {
 	height: number;
 	/** Arte da nave escolhida no modal de configuração; sem ela vale a prata. */
 	ship?: ImageSourcePropType;
+	/** Chama do motor na cor da nave; sem ela vale o azul de gás da prata. */
+	flame?: OvniFlame;
 }
 
 const UFO_SPRITE = require('../../assets/images/ovni/disco.png');
+/** Sem nave escolhida vale a prata, que é a chama azul de gás. */
+const FLAME_GAS = findOvniShip('prata').flame;
 
 const PHASE_THEMES = [
 	{
@@ -110,7 +115,7 @@ const PHASE_THEMES = [
 ];
 
 
-export function OvniField({ state, width, height, ship }: OvniFieldProps) {
+export function OvniField({ state, width, height, ship, flame = FLAME_GAS }: OvniFieldProps) {
 	const theme = PHASE_THEMES[state.phaseIndex] ?? PHASE_THEMES[0];
 	const tileWidth = width * 2;
 
@@ -235,6 +240,7 @@ export function OvniField({ state, width, height, ship }: OvniFieldProps) {
 			>
 				{/* 1. Brilho difuso vazando por baixo da borda (sem contorno duro) */}
 				<View
+					testID="ovni-chama"
 					style={{
 						position: 'absolute',
 						top: ufoHeight * 0.56,
@@ -242,26 +248,22 @@ export function OvniField({ state, width, height, ship }: OvniFieldProps) {
 						width: ufoWidth * 0.68,
 						height: ufoHeight * 0.22,
 						borderRadius: 999,
-						backgroundColor: state.thrust ? '#38bdf8' : '#0284c7',
+						backgroundColor: state.thrust ? flame.halo : flame.haloApagado,
 						opacity: state.thrust ? 0.55 : 0.15,
-						shadowColor: '#38bdf8',
+						shadowColor: flame.halo,
 						shadowOffset: { width: 0, height: 4 },
 						shadowOpacity: state.thrust ? 1 : 0.4,
 						shadowRadius: state.thrust ? 16 : 6,
 					}}
 				/>
 
-				{/* 2. Chamas azuis de fogão se esvaecendo (apenas ao segurar) */}
+				{/* 2. Chamas na cor da nave se esvaecendo (apenas ao segurar) */}
 				{state.thrust && (
 					<>
-						{/* Pluma externa azul-celeste dissolvendo para transparente */}
+						{/* Pluma externa dissolvendo para transparente */}
 						<LinearGradient
-							colors={[
-								'rgba(186, 230, 253, 0.85)', // Azul-gelo bem claro na saída
-								'rgba(56, 189, 248, 0.45)',  // Azul vibrante no meio
-								'rgba(2, 132, 199, 0.12)',   // Azul profundo enfraquecendo
-								'rgba(2, 132, 199, 0)',      // Totalmente transparente na ponta
-							]}
+								testID="ovni-pluma"
+								colors={flame.pluma}
 							locations={[0, 0.3, 0.65, 1]}
 							start={{ x: 0.5, y: 0 }}
 							end={{ x: 0.5, y: 1 }}
@@ -276,13 +278,10 @@ export function OvniField({ state, width, height, ship }: OvniFieldProps) {
 							}}
 						/>
 
-						{/* Núcleo interno concentrado de gás azul-claro */}
+						{/* Núcleo interno concentrado, mais claro que a pluma */}
 						<LinearGradient
-							colors={[
-								'rgba(255, 255, 255, 0.9)',
-								'rgba(125, 211, 252, 0.4)',
-								'rgba(56, 189, 248, 0)',
-							]}
+								testID="ovni-nucleo"
+								colors={flame.nucleo}
 							locations={[0, 0.45, 1]}
 							start={{ x: 0.5, y: 0 }}
 							end={{ x: 0.5, y: 1 }}

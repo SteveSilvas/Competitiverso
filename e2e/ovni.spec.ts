@@ -286,6 +286,39 @@ test.describe('Ovni', () => {
                 expect(campo.y - (placar.y + placar.height)).toBeLessThan(60);
         });
 
+        test('a chama do motor segue a cor da nave, menos na prata', async ({ page }) => {
+                // A prata queima no azul de gás; branco, neon e vermelho na própria cor.
+                const chamas = {
+                        prata: { solto: 'rgb(2, 132, 199)', aceso: 'rgb(56, 189, 248)' },
+                        branco: { solto: 'rgb(148, 163, 184)', aceso: 'rgb(241, 245, 249)' },
+                        neon: { solto: 'rgb(168, 85, 247)', aceso: 'rgb(232, 121, 249)' },
+                        vermelho: { solto: 'rgb(185, 28, 28)', aceso: 'rgb(248, 113, 113)' },
+                };
+
+                // Partida guardada de outro teste deixaria o modal de retomada na frente.
+                await page.addInitScript(() => localStorage.removeItem('competitiverso:ovni'));
+
+                const chama = page.getByTestId('ovni-chama');
+                for (const [id, esperado] of Object.entries(chamas)) {
+                        await page.goto('/ovni');
+                        await page.getByTestId(`ovni-setup-option-${id}`).click();
+                        await page.getByTestId('ovni-setup-confirm').click();
+                        await expect(page.getByTestId('ovni-setup')).toBeHidden();
+
+                        // Motor solto: só o halo apagado, sem pluma.
+                        await expect(chama).toHaveCSS('background-color', esperado.solto);
+                        await expect(page.getByTestId('ovni-pluma')).toHaveCount(0);
+
+                        // Segurando, o halo acende na cor da nave e a pluma aparece.
+                        const { x, y } = await centerOf(page, 'ovni-campo');
+                        await page.mouse.move(x, y);
+                        await page.mouse.down();
+                        await expect(chama).toHaveCSS('background-color', esperado.aceso);
+                        await expect(page.getByTestId('ovni-pluma')).toBeVisible();
+                        await page.mouse.up();
+                }
+        });
+
         test('o seletor avisa que o jogo é só contra o bot', async ({ page }) => {
                 await abrirOvni(page);
 
