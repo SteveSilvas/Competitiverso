@@ -8,8 +8,10 @@ import { LineCut } from './LineCut';
 /** Madeira clara do caixote e o destaque de quem está caindo. */
 export const CAIXAS_BOX_COLOR = '#D9A066';
 export const CAIXAS_FALLING_COLOR = '#FBBF24';
-/** Caixote desenhado por `scripts/generate-caixas-crate.py`. */
+
 const CRATE_SOURCE = require('../../assets/images/caixas/crate.png');
+const BUILDER_SOURCE = require('../../assets/images/caixas/builder.png');
+
 /** Duração da explosão: a tela espera isso antes de mostrar o resultado. */
 export const CAIXAS_EXPLOSION_MS = 900;
 const PADDING = 6;
@@ -90,7 +92,7 @@ function Explosion({ row, col, cell }: { row: number; col: number; cell: number 
 	const core = cell * 1.5;
 	const fade = progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 0.85, 0] });
 	const flashScale = progress.interpolate({ inputRange: [0, 0.18, 1], outputRange: [0.15, 1, 1.6] });
-	const ringScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.25, 2.8] });
+	const ringScale = progress.interpolate({ inputRange:[0, 0.4, 1], outputRange: [0.25, 2.8] });
 	const ringOpacity = progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0.6, 0] });
 
 	return (
@@ -144,16 +146,15 @@ function Explosion({ row, col, cell }: { row: number; col: number; cell: number 
 				const distance = cell * (1.1 + (index % 3) * 0.4);
 				const size = Math.max(3, Math.round(cell * 0.28));
 				const translateX = progress.interpolate({
-					inputRange: [0, 1],
+					inputRange: [0, 0.55, 1],
 					outputRange: [0, Math.cos(angle) * distance],
 				});
-				// Sobe, perde força e cai: a gravidade puxa os estilhaços de volta.
 				const translateY = progress.interpolate({
 					inputRange: [0, 0.55, 1],
 					outputRange: [0, Math.sin(angle) * distance * 0.8, Math.sin(angle) * distance + cell * 0.9],
 				});
 				const rotate = progress.interpolate({
-					inputRange: [0, 1],
+					inputRange: [0, 0.55, 1],
 					outputRange: ['0deg', `${index % 2 === 0 ? 280 : -280}deg`],
 				});
 
@@ -177,83 +178,19 @@ function Explosion({ row, col, cell }: { row: number; col: number; cell: number 
 		</View>
 	);
 }
+
 /**
- * O construtor: capacete com aba, rosto, colete com faixa refletiva, braços
- * esticados para a frente (é com eles que ele empurra) e pernas. É desenhado com
- * `View` em vez de emoji porque emoji depende da fonte do aparelho — no Android
- * antigo o 👷 vira quadradinho.
+ * Sprite do construtor renderizado via expo-image.
+ * A proporção vertical (1.35x a altura da célula) mantém o boneco bem visível
+ * e com os pés apoiados na base da casa atual.
  */
 function BuilderFigure({ size }: { size: number }) {
-	const helmet = size * 0.52;
-	const face = size * 0.34;
-	const body = size * 0.6;
-	const leg = size * 0.17;
-
 	return (
-		<View style={{ alignItems: 'center' }}>
-			<View
-				style={{
-					width: helmet,
-					height: size * 0.16,
-					backgroundColor: '#FBBF24',
-					borderTopLeftRadius: helmet / 2,
-					borderTopRightRadius: helmet / 2,
-					borderBottomLeftRadius: 2,
-					borderBottomRightRadius: 2,
-				}}
-			>
-				<View
-					style={{
-						position: 'absolute',
-						right: -size * 0.1,
-						bottom: 0,
-						width: size * 0.18,
-						height: size * 0.055,
-						backgroundColor: '#F59E0B',
-						borderTopRightRadius: 2,
-						borderBottomRightRadius: 2,
-					}}
-				/>
-			</View>
-			<View
-				style={{
-					width: face,
-					height: size * 0.2,
-					backgroundColor: '#F2C79B',
-					borderBottomLeftRadius: face / 2,
-					borderBottomRightRadius: face / 2,
-					marginTop: -1,
-				}}
-			/>
-			<View
-				style={{
-					width: body,
-					height: size * 0.32,
-					backgroundColor: '#38BDF8',
-					borderRadius: 3,
-					marginTop: 1,
-					alignItems: 'center',
-					justifyContent: 'center',
-				}}
-			>
-				<View style={{ width: size * 0.09, height: size * 0.26, backgroundColor: '#FBBF24', borderRadius: 1 }} />
-				<View
-					style={{
-						position: 'absolute',
-						right: -size * 0.14,
-						top: size * 0.08,
-						width: size * 0.18,
-						height: size * 0.08,
-						backgroundColor: '#F2C79B',
-						borderRadius: 2,
-					}}
-				/>
-			</View>
-			<View style={{ flexDirection: 'row', gap: size * 0.08, marginTop: 1 }}>
-				<View style={{ width: leg, height: size * 0.14, backgroundColor: '#64748B', borderRadius: 2 }} />
-				<View style={{ width: leg, height: size * 0.14, backgroundColor: '#64748B', borderRadius: 2 }} />
-			</View>
-		</View>
+		<Image
+			source={BUILDER_SOURCE}
+			style={{ width: size, height: size * 1.35 }}
+			contentFit="contain"
+		/>
 	);
 }
 
@@ -283,17 +220,13 @@ export function CaixasField({
 }) {
 	const { cell, gridWidth, cardWidth } = caixasFieldMetrics(width);
 	const gridHeight = cell * CAIXAS_ROWS;
-	const builderSize = Math.round(cell * 1.35);
+	const builderSize = Math.round(cell * 1.25);
 	const { row: builderRow, col: builderCol } = state.builder;
 
 	const box = state.box;
 	const pushed = state.pushed;
 	const landing = box === null ? null : landingRow(state);
 
-	/**
-	 * O salto e a queda passam por uma animação curta de deslocamento: a casa do
-	 * motor muda de uma vez, mas o corpo sobe e cai como quem tem peso.
-	 */
 	const [hop] = useState(() => new Animated.Value(0));
 	const lastRow = useRef(builderRow);
 	const jumping = state.jumpTimer > 0;
@@ -310,7 +243,6 @@ export function CaixasField({
 		}).start();
 	}, [builderRow, cell, hop, jumping]);
 
-	// O poço treme junto com a explosão: o susto tem que chegar na tela.
 	const [shake] = useState(() => new Animated.Value(0));
 	const explosion = state.explosion;
 	useEffect(() => {
@@ -341,7 +273,13 @@ export function CaixasField({
 						{row.map((cellValue, colIndex) => {
 							const isFalling = box !== null && box.row === rowIndex && box.col === colIndex;
 							const isPushed = pushed !== null && pushed.row === rowIndex && pushed.col === colIndex;
-							const isShadow = !isFalling && !isPushed && landing !== null && box !== null && landing === rowIndex && box.col === colIndex;
+							const isShadow =
+								!isFalling &&
+								!isPushed &&
+								landing !== null &&
+								box !== null &&
+								landing === rowIndex &&
+								box.col === colIndex;
 
 							if (cellValue !== 0) {
 								return <BoxCell key={`cell-${rowIndex}-${colIndex}`} size={cell} testID="caixas-stack" />;
@@ -403,22 +341,21 @@ export function CaixasField({
 						alignItems: 'center',
 						justifyContent: 'flex-end',
 						transform: [{ translateY: hop }],
-					}}
-				>
-					{/* O espelho vira a aba do capacete para o lado em que ele olha. */}
-					<View style={{ transform: [{ scaleX: state.facing }] }}>
-						<BuilderFigure size={builderSize} />
-					</View>
-				</Animated.View>
+						}}
+						>
+						{/* O espelho vira o construtor para o lado em que ele olha (1 = direita, -1 = esquerda). */}
+						<View style={{ transform: [{ scaleX: state.facing }] }}>
 
-				{cutRows && cutRows.length > 0 ? (
-					<LineCut rows={cutRows} cell={cell} width={gridWidth} testID="caixas-cut" />
-				) : null}
 
-				{explosion ? <Explosion row={explosion.row} col={explosion.col} cell={cell} /> : null}
-			</Animated.View>
+						</Animated.View>
+						{cutRows && cutRows.length > 0 ? (
 
-			<View style={{ height: PADDING }} />
-		</View>
+						) : null}
+						{explosion ?  
+						<View style={{ height: PADDING }} />: null}
+						</Animated.View>
+
+						</View>
+
 	);
 }
