@@ -346,4 +346,32 @@ test.describe('Caixas', () => {
 		await page.keyboard.press(' ');
 		await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 	});
+
+	// O modal de fim de partida é o VictoryModal, compartilhado por todos os jogos:
+	// o Caixas só é o caminho mais curto até ele.
+	test('o fim de partida oferece Início à esquerda do ver tabuleiro', async ({ page }) => {
+		await page.goto('/caixas');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		// Fica na coluna da caixa: ela cai no construtor e encerra a partida.
+		await desviarDaCaixa(page);
+		const col = await fallingColumn(page);
+		await tapColumn(page, col);
+		await expect.poll(async () => builderColumn(page)).toBe(col + 1);
+		await expect(page.getByText('A caixa explodiu!')).toBeVisible({ timeout: 20_000 });
+
+		const inicio = await page.getByTestId('victory-home').boundingBox();
+		const tabuleiro = await page.getByRole('button', { name: 'Ver tabuleiro' }).boundingBox();
+		if (!inicio || !tabuleiro) throw new Error('botões do resultado não medidos');
+
+		// Lado a lado, com o Início à esquerda do Ver tabuleiro.
+		expect(inicio.x + inicio.width).toBeLessThan(tabuleiro.x);
+		expect(Math.abs(inicio.y + inicio.height / 2 - (tabuleiro.y + tabuleiro.height / 2))).toBeLessThan(8);
+
+		await page.getByTestId('victory-home').click();
+
+		await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+		await expect(page.getByTestId('caixas-tap-area')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: /^Detalhes de / }).first()).toBeVisible();
+	});
 });

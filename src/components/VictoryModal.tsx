@@ -3,7 +3,8 @@ import { entryMode } from '@/constants/gameModes';
 import { resolveLocalMode, useGameModePreference } from '@/hooks/useGameModePreference';
 import { recordMatch } from '@/storage/history';
 import { colors } from '@/theme/colors';
-import { useLocalSearchParams, usePathname } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, Text, View } from 'react-native';
 
@@ -101,6 +102,10 @@ export function VictoryModal({
 	const accent =
 		accentColor ?? (outcome === 'win' ? colors.win : outcome === 'loss' ? colors.loss : colors.textSecondary);
 	const close = () => setDismissed(true);
+	const goHome = () => {
+		close();
+		router.replace('/');
+	};
 
 	return (
 		<Modal visible={show} transparent animationType="none" onRequestClose={close}>
@@ -151,13 +156,27 @@ export function VictoryModal({
 							<Text className="text-space-deep font-extrabold text-sm">{primaryLabel}</Text>
 						</Pressable>
 
-						<Pressable
-							onPress={close}
-							className="w-full mt-2 py-2.5 items-center active:opacity-70"
-							accessibilityRole="button"
-						>
-							<Text className="text-slate-400 font-bold text-xs">{dismissLabel}</Text>
-						</Pressable>
+						<View className="flex-row items-center w-full mt-2 gap-2">
+							<Pressable
+								testID="victory-home"
+								onPress={goHome}
+								className="flex-row items-center gap-1.5 px-3 py-2.5 rounded-2xl border border-space-border active:opacity-70"
+								accessibilityRole="button"
+							>
+								<MaterialCommunityIcons name="arrow-left" size={13} color={colors.textSecondary} />
+								<Text className="text-slate-400 font-bold text-xs">Início</Text>
+							</Pressable>
+
+							<Pressable
+								onPress={close}
+								className="flex-1 py-2.5 items-center active:opacity-70"
+								accessibilityRole="button"
+							>
+								<Text className="text-slate-400 font-bold text-xs" numberOfLines={1}>
+									{dismissLabel}
+								</Text>
+							</Pressable>
+						</View>
 					</View>
 				</Animated.View>
 			</View>
