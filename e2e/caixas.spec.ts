@@ -177,23 +177,57 @@ test.describe('Caixas', () => {
 		expect(pushed).toBe(true);
 	});
 
-	test('subir uma casa e andar sem apoio: o construtor volta para o chão', async ({ page }) => {
+	test('o pulo sobe uma casa e a gravidade devolve o construtor ao chão', async ({ page }) => {
 		await page.goto('/caixas');
 		await page.getByRole('button', { name: 'Jogar' }).click();
 
-		const before = await page.getByTestId('caixas-builder').boundingBox();
-		if (!before) throw new Error('construtor não medido');
+		const builderY = async () => {
+			const box = await page.getByTestId('caixas-builder').boundingBox();
+			if (!box) throw new Error('construtor não medido');
+			return box.y;
+		};
 
+		const ground = await builderY();
 		await dragFrom(page, 'caixas-joystick', 0, -60);
-		const up = await page.getByTestId('caixas-builder').boundingBox();
-		if (!up) throw new Error('construtor não medido');
-		expect(up.y).toBeLessThan(before.y - 4);
 
-		// No ar ele não fica: o primeiro passo de lado o derruba no chão.
-		await page.keyboard.press('ArrowRight');
-		const dropped = await page.getByTestId('caixas-builder').boundingBox();
-		if (!dropped) throw new Error('construtor não medido');
-		expect(dropped.y).toBeGreaterThan(up.y + 4);
+		// O pulo tira o pé do chão por uma casa...
+		await expect.poll(async () => Math.round(ground - (await builderY()))).toBeGreaterThan(4);
+
+		// ...e o tempo de ar acaba: ele volta ao chão sozinho, sem passo nenhum.
+		await expect.poll(builderY, { timeout: 3000 }).toBeGreaterThan(ground - 4);
+	});
+
+	test('o pulo leva o construtor para cima da caixa vizinha', async ({ page }) => {
+		// Caixa sempre na coluna 0: a pilha encaixa longe da coluna onde ele começa.
+		await page.addInitScript(() => {
+			Math.random = () => 0.05;
+		});
+		await page.goto('/caixas');
+		await page.getByRole('button', { name: 'Jogar' }).click();
+
+		await expect(page.getByTestId('caixas-stack').first()).toBeVisible({ timeout: 20000 });
+
+		const field = await page.getByTestId('caixas-field').boundingBox();
+		if (!field) throw new Error('campo não medido');
+		const cell = (field.width - 12) / 8;
+
+		// Ao lado da caixa, no chão.
+		await tapColumn(page, 1);
+		await expect.poll(async () => builderColumn(page)).toBe(2);
+
+		const beside = await page.getByTestId('caixas-builder').boundingBox();
+		if (!beside) throw new Error('construtor não medido');
+
+		// Pula e entra na coluna da caixa no ar: ele fica em cima dela, uma casa acima.
+		await page.keyboard.press('ArrowUp');
+		await page.waitForTimeout(80);
+		await page.keyboard.press('ArrowLeft');
+		await expect.poll(async () => builderColumn(page), { timeout: 3000 }).toBe(1);
+
+		await page.waitForTimeout(600);
+		const onTop = await page.getByTestId('caixas-builder').boundingBox();
+		if (!onTop) throw new Error('construtor não medido');
+		expect(Math.round(beside.y - onTop.y)).toBeGreaterThan(cell - 5);
 	});
 
 	test('o direcional anda uma casa para cada lado', async ({ page }) => {

@@ -2,12 +2,13 @@ import { LINE_CLEAR_MS } from '@/constants/lineClear';
 import {
 	CAIXAS_COLS,
 	CAIXAS_GROUND_ROW,
+	CAIXAS_JUMP_MS,
 	CAIXAS_LINE_POINTS,
 	CAIXAS_ROWS,
 	CaixasState,
 	builderSupported,
 	boxBlocked,
-	climbBuilder,
+	jumpBuilder,
 	createCaixasState,
 	emptyCaixasBoard,
 	fallMs,
@@ -305,7 +306,7 @@ describe('caixasEngine', () => {
 		const locked = stepCaixas(state, fallMs(state.level), seeded(11));
 
 		expect(moveBuilder(locked, 1)).toBe(locked);
-		expect(climbBuilder(locked)).toBe(locked);
+		expect(jumpBuilder(locked)).toBe(locked);
 		expect(pushBox(locked)).toBe(locked);
 		expect(softDropCaixas(locked)).toBe(locked);
 	});
@@ -337,26 +338,67 @@ describe('caixasEngine', () => {
 		expect(moveBuilderTo(state, 2).builder.col).toBe(2);
 	});
 
-	it('o construtor sobe uma casa por vez e para no teto', () => {
-		const up = climbBuilder(running({ builder: { row: CAIXAS_GROUND_ROW, col: 2 } }));
-		expect(up.builder.row).toBe(CAIXAS_GROUND_ROW - 1);
+	it('o pulo sobe uma casa de altura e a gravidade o traz de volta', () => {
+		const state = running({ builder: { row: CAIXAS_GROUND_ROW, col: 2 }, box: null });
+		const jumped = jumpBuilder(state);
 
-		const ceiling = climbBuilder(running({ builder: { row: 0, col: 2 } }));
-		expect(ceiling.builder.row).toBe(0);
-		expect(ceiling.lastAction).toBe('Teto da obra.');
+		expect(jumped.builder).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 2 });
+		expect(jumped.jumpTimer).toBe(CAIXAS_JUMP_MS);
+		expect(jumped.lastAction).toBe('Saltou uma casa.');
+
+		// No ar ele não pula de novo.
+		expect(jumpBuilder(jumped).builder).toEqual(jumped.builder);
+
+		// No meio do pulo continua no ar, sem cair.
+		const middle = stepCaixas(jumped, CAIXAS_JUMP_MS / 2, seeded(1));
+		expect(middle.builder).toEqual(jumped.builder);
+		expect(middle.jumpTimer).toBeGreaterThan(0);
+
+		// No fim do pulo a gravidade devolve o pé ao chão.
+		const landed = stepCaixas(middle, CAIXAS_JUMP_MS, seeded(1));
+		expect(landed.jumpTimer).toBe(0);
+		expect(landed.builder).toEqual({ row: CAIXAS_GROUND_ROW, col: 2 });
 	});
 
-	it('o construtor sobe na pilha vizinha e anda em cima dela', () => {
-		const board = boardWithStack(4, 3);
-		const state = running({ board, builder: { row: CAIXAS_GROUND_ROW, col: 3 } });
+	it('pula de lado para cima da caixa vizinha e fica em cima dela', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_GROUND_ROW][3] = 1;
+		const state = running({ board, builder: { row: CAIXAS_GROUND_ROW, col: 2 }, box: null });
 
-		// Sobe três casas na coluna vazia e entra na coluna da pilha.
-		let next = state;
-		for (let step = 0; step < 3; step += 1) next = climbBuilder(next);
-		next = moveBuilder(next, 1);
+		// O passo de lado no ar é o que o põe na coluna da caixa.
+		const beside = moveBuilder(jumpBuilder(state), 1);
+		expect(beside.builder).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 3 });
 
-		expect(next.builder).toEqual({ row: CAIXAS_ROWS - 4, col: 4 });
-		expect(builderSupported(next)).toBe(true);
+		// O pulo acaba e ele fica em cima da caixa, apoiado nela.
+		const landed = stepCaixas(beside, CAIXAS_JUMP_MS, seeded(3));
+		expect(landed.builder).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 3 });
+		expect(builderSupported(landed)).toBe(true);
+	});
+
+	it('com duas caixas de altura o pulo não alcança o topo', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_GROUND_ROW][3] = 1;
+		board[CAIXAS_GROUND_ROW - 1][3] = 1;
+		const state = running({ board, builder: { row: CAIXAS_GROUND_ROW, col: 2 }, box: null });
+
+		// No ar o passo para a coluna da pilha é barrado: o topo dela está fora de alcance.
+		const beside = moveBuilder(jumpBuilder(state), 1);
+		expect(beside.builder).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 2 });
+
+		// Sem pousar em nada, ele volta ao chão.
+		expect(stepCaixas(beside, CAIXAS_JUMP_MS, seeded(4)).builder).toEqual({ row: CAIXAS_GROUND_ROW, col: 2 });
+	});
+
+	it('sem espaço em cima o pulo não acontece, e o teto é a beirada', () => {
+		const board = emptyCaixasBoard();
+		board[CAIXAS_GROUND_ROW - 2][2] = 1;
+		const blocked = jumpBuilder(running({ board, builder: { row: CAIXAS_GROUND_ROW - 1, col: 2 } }));
+		expect(blocked.builder).toEqual({ row: CAIXAS_GROUND_ROW - 1, col: 2 });
+		expect(blocked.lastAction).toBe('Tem caixa em cima: o pulo não cabe.');
+
+		const ceiling = jumpBuilder(running({ builder: { row: 0, col: 2 }, box: null }));
+		expect(ceiling.builder.row).toBe(0);
+		expect(ceiling.lastAction).toBe('Teto da obra.');
 	});
 
 	it('sem chão embaixo o construtor cai até apoiar', () => {

@@ -2,7 +2,9 @@
  * Caixas: empilhamento com um construtor dentro do poço. As caixas são todas
  * iguais (uma casa cada), caem em colunas sorteadas e descem uma casa por vez.
  * O construtor ocupa uma casa do poço, anda de lado — caindo quando sai da
- * pilha — e sobe uma casa por vez para andar em cima das caixas. Ele empurra
+ * pilha — e pula uma casa de altura para subir nas caixas: no ar ainda anda de
+ * lado, mas não pula de novo, e a gravidade o traz de volta ao apoio quando o
+ * pulo acaba. Ele empurra
  * com as mãos: a caixa da frente, caída ou empilhada, desliza uma coluna
  * quando há espaço e ele avança junto. Uma caixa por empurrão. Empurrada para
  * o vazio, a caixa não fica no ar: desce sozinha até encaixar. Caixa que cai na
@@ -17,6 +19,8 @@ import { LINE_CLEAR_MS } from '@/constants/lineClear';
 
 export const CAIXAS_COLS = 8;
 export const CAIXAS_ROWS = 13;
+/** Tempo no ar do pulo: dá para um passo de lado e o pé volta no chão. */
+export const CAIXAS_JUMP_MS = 400;
 /** Última linha: é o chão, onde os pés do construtor param. */
 export const CAIXAS_GROUND_ROW = CAIXAS_ROWS - 1;
 
@@ -71,6 +75,8 @@ export interface CaixasState {
 	level: number;
 	/** Tempo acumulado até a próxima queda automática. */
 	dropTimer: number;
+	/** Tempo que falta para o pé voltar no chão depois do pulo; 0 quando ele está apoiado. */
+	jumpTimer: number;
 	/** Casa da explosão que encerrou a partida; `null` enquanto ninguém explodiu. */
 	explosion: CaixasExplosion | null;
 	/** Limpeza que acabou de acontecer, só para a animação; `null` no resto do tempo. */
@@ -175,10 +181,11 @@ export function createCaixasState(): CaixasState {
 		lines: 0,
 		level: 1,
 		dropTimer: 0,
+		jumpTimer: 0,
 		explosion: null,
 		cleared: null,
 		clearTimer: 0,
-		lastAction: 'Toque em Jogar: ande, suba e empurre as caixas da frente.',
+		lastAction: 'Toque em Jogar: ande, pule e empurre as caixas da frente.',
 	};
 }
 
@@ -215,7 +222,8 @@ export function toggleCaixasPause(state: CaixasState): CaixasState {
  * Anda uma coluna por passo e vira a cara para o lado do passo. Passo recusado:
  * caixa empilhada na casa de destino ou beirada do poço — e, mesmo parado, ele
  * fica de frente para ela, que é como se prepara o empurrão. Depois de andar
- * ele cai até apoiar.
+ * ele cai até apoiar — menos no ar do pulo, onde o passo é o que o leva para
+ * cima da caixa e a gravidade só volta quando o pulo acaba.
  */
 export function moveBuilder(state: CaixasState, dx: number): CaixasState {
 	if (state.status !== 'running' || dx === 0 || state.cleared) return state;
@@ -229,7 +237,8 @@ export function moveBuilder(state: CaixasState, dx: number): CaixasState {
 			if (next.facing !== step) next = { ...next, facing: step };
 			break;
 		}
-		next = settleBuilder({ ...next, facing: step, builder: { row, col: target } });
+		const moved: CaixasState = { ...next, facing: step, builder: { row, col: target } };
+		next = moved.jumpTimer > 0 ? moved : settleBuilder(moved);
 	}
 	return next;
 }
@@ -242,17 +251,27 @@ export function moveBuilderTo(state: CaixasState, col: number): CaixasState {
 }
 
 /**
- * Sobe uma casa: é o pulo dele para o topo da pilha. No ar ele não sobe de
- * novo — o apoio vem do passo que dá em cima da caixa.
+ * Pulo: uma casa de altura, do chão e com a casa de cima livre. Não sobe mais
+ * que isso — e no ar não pula de novo. O tempo de ar (`CAIXAS_JUMP_MS`) é o que
+ * deixa ele andar de lado e cair em cima da caixa vizinha; quando acaba, a
+ * gravidade traz o pé para o apoio de baixo.
  */
-export function climbBuilder(state: CaixasState): CaixasState {
+export function jumpBuilder(state: CaixasState): CaixasState {
 	if (state.status !== 'running' || state.cleared) return state;
+	if (state.jumpTimer > 0) return { ...state, lastAction: 'No ar: espere o pé voltar no chão.' };
 
 	const { row, col } = state.builder;
 	if (row <= 0) return { ...state, lastAction: 'Teto da obra.' };
-	if (!canStepInto(state, row - 1, col)) return { ...state, lastAction: 'Tem caixa em cima.' };
+	if (!canStepInto(state, row - 1, col)) return { ...state, lastAction: 'Tem caixa em cima: o pulo não cabe.' };
 
-	return { ...state, builder: { row: row - 1, col }, lastAction: 'Subiu uma casa.' };
+	return { ...state, builder: { row: row - 1, col }, jumpTimer: CAIXAS_JUMP_MS, lastAction: 'Saltou uma casa.' };
+}
+
+/** Gasta o tempo do pulo e, no fim dele, devolve o construtor ao apoio de baixo. */
+function landFromJump(state: CaixasState, dtMs: number): CaixasState {
+	if (state.jumpTimer === 0) return state;
+	const left = state.jumpTimer - Math.max(0, dtMs);
+	return left > 0 ? { ...state, jumpTimer: left } : settleBuilder({ ...state, jumpTimer: 0 });
 }
 
 /**
@@ -518,9 +537,12 @@ export function stepCaixas(state: CaixasState, dtMs: number, random: () => numbe
 	}
 
 	if (state.status !== 'running') return state;
-	if (!state.box && !state.pushed) return state;
 
-	let next: CaixasState = { ...state, dropTimer: state.dropTimer + Math.max(0, dtMs) };
+	// O ar do pulo gasta sozinho: fica sem caixa descendo também.
+	const landed = landFromJump(state, dtMs);
+	if (!landed.box && !landed.pushed) return landed;
+
+	let next: CaixasState = { ...landed, dropTimer: landed.dropTimer + Math.max(0, dtMs) };
 	const interval = fallMs(next.level);
 
 	for (let step = 0; step < 40; step += 1) {

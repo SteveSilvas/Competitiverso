@@ -1,6 +1,6 @@
 import { CAIXAS_COLS, CAIXAS_ROWS, CaixasState, landingRow } from '@/engines/caixas/caixasEngine';
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 
 import { LineCut } from './LineCut';
@@ -290,6 +290,26 @@ export function CaixasField({
 	const pushed = state.pushed;
 	const landing = box === null ? null : landingRow(state);
 
+	/**
+	 * O salto e a queda passam por uma animação curta de deslocamento: a casa do
+	 * motor muda de uma vez, mas o corpo sobe e cai como quem tem peso.
+	 */
+	const [hop] = useState(() => new Animated.Value(0));
+	const lastRow = useRef(builderRow);
+	const jumping = state.jumpTimer > 0;
+	useEffect(() => {
+		if (builderRow === lastRow.current) return;
+		const distance = (lastRow.current - builderRow) * cell;
+		lastRow.current = builderRow;
+		hop.setValue(distance);
+		Animated.timing(hop, {
+			toValue: 0,
+			duration: jumping ? 110 : 140,
+			easing: jumping ? Easing.out(Easing.quad) : Easing.in(Easing.quad),
+			useNativeDriver: true,
+		}).start();
+	}, [builderRow, cell, hop, jumping]);
+
 	// O poço treme junto com a explosão: o susto tem que chegar na tela.
 	const [shake] = useState(() => new Animated.Value(0));
 	const explosion = state.explosion;
@@ -372,7 +392,7 @@ export function CaixasField({
 				))}
 
 				{/* O construtor fica na frente das caixas: é ele que anda no poço. */}
-				<View
+				<Animated.View
 					testID="caixas-builder"
 					style={{
 						position: 'absolute',
@@ -382,13 +402,14 @@ export function CaixasField({
 						height: cell,
 						alignItems: 'center',
 						justifyContent: 'flex-end',
+						transform: [{ translateY: hop }],
 					}}
 				>
 					{/* O espelho vira a aba do capacete para o lado em que ele olha. */}
 					<View style={{ transform: [{ scaleX: state.facing }] }}>
 						<BuilderFigure size={builderSize} />
 					</View>
-				</View>
+				</Animated.View>
 
 				{cutRows && cutRows.length > 0 ? (
 					<LineCut rows={cutRows} cell={cell} width={gridWidth} testID="caixas-cut" />

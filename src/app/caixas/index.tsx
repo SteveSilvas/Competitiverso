@@ -10,7 +10,7 @@ import {
 	CAIXAS_ROWS,
 	CaixasExplosion,
 	CaixasState,
-	climbBuilder,
+	jumpBuilder,
 	createCaixasState,
 	fallMs,
 	moveBuilder,
@@ -138,16 +138,16 @@ export default function CaixasScreen() {
 		setGame((state) => moveBuilder(state, dx));
 	}
 
-	function pressClimb() {
+	function pressJump() {
 		targetCol.current = null;
-		setGame((state) => climbBuilder(state));
+		setGame((state) => jumpBuilder(state));
 	}
 
-	/** Joystick: esquerda/direita andam uma casa, cima sobe. Descer tem botão próprio. */
+	/** Joystick: esquerda/direita andam uma casa, cima pula. Descer tem botão próprio. */
 	function handleDirection(direction: JoystickDirection) {
 		if (direction === 'left') pressStep(-1);
 		else if (direction === 'right') pressStep(1);
-		else if (direction === 'up') pressClimb();
+		else if (direction === 'up') pressJump();
 	}
 
 	/** Empurrão: a caixa da frente desliza uma coluna e ele avança junto. */
@@ -208,7 +208,7 @@ export default function CaixasScreen() {
 
 			targetCol.current = null;
 			if (key === 'ArrowUp') {
-				setGame((state) => climbBuilder(state));
+				setGame((state) => jumpBuilder(state));
 				return;
 			}
 			if (key === 'ArrowDown') {
