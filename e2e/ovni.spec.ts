@@ -198,7 +198,7 @@ test.describe('Ovni', () => {
                 await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
         });
 
-        test('continuar retoma a fase, o placar e a nave da partida guardada', async ({ page }) => {
+        test('continuar retoma a fase, os obstáculos e a nave da partida guardada', async ({ page }) => {
                 await guardarPartida(page);
                 await page.goto('/ovni');
 
@@ -209,8 +209,7 @@ test.describe('Ovni', () => {
 
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
                 await expect(page.getByText(/^FASE 3$/)).toBeVisible();
-                await expect(page.getByTestId('ovni-pontos')).toContainText('50');
-                await expect(page.getByTestId('ovni-crateras')).toContainText('5/18');
+                await expect(page.getByTestId('ovni-obstaculos')).toContainText('5/18');
                 await expect(page.getByTestId('ovni-nave')).toContainText('Neon');
         });
 
@@ -222,7 +221,8 @@ test.describe('Ovni', () => {
 
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
                 await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
-                await expect(page.getByTestId('ovni-pontos')).toContainText('50');
+                // O voo guardado também volta nos contadores do topo.
+                await expect(page.getByTestId('ovni-obstaculos')).toContainText('5/18');
         });
 
         test('começar novo jogo descarta a partida guardada', async ({ page }) => {
@@ -234,8 +234,48 @@ test.describe('Ovni', () => {
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
                 await expect(page.getByRole('button', { name: 'Decolar' })).toBeVisible();
                 await expect(page.getByText(/^FASE 1$/)).toBeVisible();
-                await expect(page.getByTestId('ovni-pontos')).toContainText('0');
+                await expect(page.getByTestId('ovni-obstaculos')).toContainText('0/12');
                 await expect.poll(() => page.evaluate(() => localStorage.getItem('competitiverso:ovni'))).toBeNull();
+        });
+
+        test('os obstáculos ficam em hexágono ao lado do Voltar, sem a caixa de pontos', async ({ page }) => {
+                await abrirOvni(page);
+
+                // O retângulo de pontos saiu da tela.
+                await expect(page.getByText('PONTOS')).toHaveCount(0);
+
+                const voltar = page.getByRole('button', { name: 'Voltar' });
+                const obstaculos = page.getByTestId('ovni-obstaculos');
+
+                // Hexágono: um polígono, sem fundo, borda ou canto de retângulo por trás.
+                const forma = obstaculos.locator('svg polygon');
+                await expect(forma).toHaveCount(1);
+                const caixa = await obstaculos.evaluate((el) => {
+                        const style = getComputedStyle(el);
+                        return { raio: style.borderTopLeftRadius, fundo: style.backgroundColor, borda: style.borderTopWidth };
+                });
+                expect(caixa).toEqual({ raio: '0px', fundo: 'rgba(0, 0, 0, 0)', borda: '0px' });
+
+                // Na primeira linha, à direita do Voltar.
+                const caixaVoltar = await voltar.boundingBox();
+                const caixaHex = await obstaculos.boundingBox();
+                if (!caixaVoltar || !caixaHex) throw new Error('topo sem caixa na tela');
+                // Mesma linha: os centros batem (o hexágono é mais alto por causa do nome embaixo).
+                const meioVoltar = caixaVoltar.y + caixaVoltar.height / 2;
+                const meioHex = caixaHex.y + caixaHex.height / 2;
+                expect(Math.abs(meioVoltar - meioHex)).toBeLessThan(8);
+                expect(caixaHex.x).toBeGreaterThan(caixaVoltar.x + caixaVoltar.width);
+
+                // Só a contagem dentro da forma, o nome embaixo.
+                const dentro = await obstaculos.getByText('0/12').boundingBox();
+                const poligono = await forma.boundingBox();
+                const nome = await obstaculos.getByText('Obstáculos').boundingBox();
+                if (!dentro || !poligono || !nome) throw new Error('hexágono sem caixa na tela');
+                expect(dentro.x).toBeGreaterThanOrEqual(poligono.x - 2);
+                expect(dentro.x + dentro.width).toBeLessThanOrEqual(poligono.x + poligono.width + 2);
+                expect(dentro.y).toBeGreaterThanOrEqual(poligono.y - 2);
+                expect(dentro.y + dentro.height).toBeLessThanOrEqual(poligono.y + poligono.height + 2);
+                expect(nome.y).toBeGreaterThan(poligono.y + poligono.height - 2);
         });
 
         test('o topo é modo + nave em hexágonos lado a lado, com o nome embaixo e sem título', async ({ page }) => {
@@ -279,11 +319,11 @@ test.describe('Ovni', () => {
                         await expect(page.getByText(texto)).toHaveCount(0);
                 }
 
-                const placar = await page.getByTestId('ovni-pontos').boundingBox();
+                const topo = await page.getByTestId('ovni-topo').boundingBox();
                 const campo = await page.getByTestId('ovni-campo').boundingBox();
-                if (!placar || !campo) throw new Error('placar ou campo sem caixa na tela');
-                // Um banner entre os dois deixaria mais de 60 px de vão.
-                expect(campo.y - (placar.y + placar.height)).toBeLessThan(60);
+                if (!topo || !campo) throw new Error('topo ou campo sem caixa na tela');
+                // Abaixo do topo só ficam a fase e o espaço dela: um banner deixaria mais de 100 px de vão.
+                expect(campo.y - (topo.y + topo.height)).toBeLessThan(100);
         });
 
         test('a chama do motor segue a cor da nave, menos na prata', async ({ page }) => {

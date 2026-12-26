@@ -277,8 +277,21 @@ export default function OvniScreen() {
                                 onResponderTerminationRequest={() => false}
                                 className="flex-1 w-full max-w-md self-center px-5 pt-4 pb-6 justify-between"
                         >
-                                <View className="flex-row items-center justify-between">
-                                        <BackButton />
+                                <View testID="ovni-topo" className="flex-row items-center justify-between">
+                                        <View className="flex-row items-center gap-2.5">
+                                                <BackButton />
+                                                {/* Obstáculos da fase: hexágono com a contagem dentro e o nome embaixo, como a nave. */}
+                                                <View testID="ovni-obstaculos" className="items-center" style={{ width: 68 }}>
+                                                        <Hexagon width={42} color={colors.pastelLavender} fillOpacity={0.16} strokeWidth={1.4}>
+                                                                <Text numberOfLines={1} className="text-pastel-lavender text-[11px] font-black">
+                                                                        {game.passed}/{phase.goal}
+                                                                </Text>
+                                                        </Hexagon>
+                                                        <Text numberOfLines={1} className="font-bold mt-1 text-[9px] text-pastel-lavender">
+                                                                Obstáculos
+                                                        </Text>
+                                                </View>
+                                        </View>
                                         <View className="flex-row items-center gap-2.5">
                                                 <GameModeSelector gameId="ovni" mode="bot" />
                                                 {/* Nave e modo são vizinhos no topo, no mesmo formato: hexágono com o nome embaixo. */}
@@ -293,32 +306,17 @@ export default function OvniScreen() {
                                                         <Hexagon width={42} color={ship.accent} fillOpacity={0.16} strokeWidth={1.4}>
                                                                 <Image source={ship.image} style={{ width: 26, height: 16 }} resizeMode="contain" />
                                                         </Hexagon>
-                                                        <Text
-                                                                numberOfLines={1}
-                                                                className="font-bold mt-1 text-[9px]"
-                                                                style={{ color: ship.accent }}
-                                                        >
+                                                        <Text numberOfLines={1} className="font-bold mt-1 text-[9px]" style={{ color: ship.accent }}>
                                                                 {ship.label}
                                                         </Text>
                                                 </Pressable>
-                                                <View className="bg-space-surface border border-space-border rounded-xl px-3 py-1.5 items-end">
-                                                        <Text className="text-slate-500 text-[9px] font-black tracking-widest">
-                                                                FASE {phase.id}
-                                                        </Text>
-                                                        <Text className="text-pastel-lavender text-xs font-extrabold">{phase.name}</Text>
-                                                </View>
                                         </View>
                                 </View>
 
                                 <View className="items-center mt-2">
-                                        <View className="flex-row w-full gap-3">
-                                                <ScoreBox label="Pontos" value={game.score} color={colors.pastelMint} testID="ovni-pontos" />
-                                                <ScoreBox
-                                                        label="Crateras"
-                                                        value={`${game.passed}/${phase.goal}`}
-                                                        color={colors.pastelLavender}
-                                                        testID="ovni-crateras"
-                                                />
+                                        <View className="bg-space-surface border border-space-border rounded-xl px-3 py-1.5 flex-row items-center gap-2">
+                                                <Text className="text-slate-500 text-[9px] font-black tracking-widest">FASE {phase.id}</Text>
+                                                <Text className="text-pastel-lavender text-xs font-extrabold">{phase.name}</Text>
                                         </View>
                                 </View>
 
@@ -479,27 +477,4 @@ function savedSummary(state: OvniState): string {
         const savedPhase = currentPhase(state);
         const pontos = state.score === 1 ? '1 ponto' : `${state.score} pontos`;
         return `Fase ${savedPhase.id} · ${savedPhase.name} · ${pontos}`;
-}
-
-function ScoreBox({
-        label,
-        value,
-        color,
-        testID,
-}: {
-        label: string;
-        value: string | number;
-        color: string;
-        testID: string;
-}) {
-        return (
-                <View testID={testID} className="flex-1 bg-space-surface border border-space-border rounded-2xl p-3 items-center">
-                        <Text className="text-slate-400 font-extrabold text-[10px]" numberOfLines={1}>
-                                {label.toUpperCase()}
-                        </Text>
-                        <Text className="text-xl font-black mt-1" style={{ color }}>
-                                {value}
-                        </Text>
-                </View>
-        );
 }
