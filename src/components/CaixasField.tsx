@@ -5,10 +5,11 @@ import { Animated, Easing, View } from 'react-native';
 
 import { LineCut } from './LineCut';
 
-/** Madeira clara do caixote e o destaque de quem está caindo. */
+/** Madeira clara do caixote (só nos estilhaços) e o destaque de quem está caindo. */
 export const CAIXAS_BOX_COLOR = '#D9A066';
 export const CAIXAS_FALLING_COLOR = '#FBBF24';
 
+/** Caixote e construtor: arte exportada à mão em `assets/images/caixas/`. */
 const CRATE_SOURCE = require('../../assets/images/caixas/crate.png');
 const BUILDER_SOURCE = require('../../assets/images/caixas/builder.png');
 
