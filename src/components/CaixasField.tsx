@@ -5,10 +5,11 @@ import { Animated, Easing, View } from 'react-native';
 
 import { LineCut } from './LineCut';
 
-/** Madeira clara do caixote e o destaque de quem está caindo. */
+/** Madeira clara do caixote (só nos estilhaços) e o destaque de quem está caindo. */
 export const CAIXAS_BOX_COLOR = '#D9A066';
 export const CAIXAS_FALLING_COLOR = '#FBBF24';
 
+/** Caixote e construtor: arte exportada à mão em `assets/images/caixas/`. */
 const CRATE_SOURCE = require('../../assets/images/caixas/crate.png');
 const BUILDER_SOURCE = require('../../assets/images/caixas/builder.png');
 
@@ -92,7 +93,7 @@ function Explosion({ row, col, cell }: { row: number; col: number; cell: number 
 	const core = cell * 1.5;
 	const fade = progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 0.85, 0] });
 	const flashScale = progress.interpolate({ inputRange: [0, 0.18, 1], outputRange: [0.15, 1, 1.6] });
-	const ringScale = progress.interpolate({ inputRange:[0, 0.4, 1], outputRange: [0.25, 2.8] });
+	const ringScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.25, 2.8] });
 	const ringOpacity = progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0.6, 0] });
 
 	return (
@@ -146,15 +147,16 @@ function Explosion({ row, col, cell }: { row: number; col: number; cell: number 
 				const distance = cell * (1.1 + (index % 3) * 0.4);
 				const size = Math.max(3, Math.round(cell * 0.28));
 				const translateX = progress.interpolate({
-					inputRange: [0, 0.55, 1],
+					inputRange: [0, 1],
 					outputRange: [0, Math.cos(angle) * distance],
 				});
+				// Sobe, perde força e cai: a gravidade puxa os estilhaços de volta.
 				const translateY = progress.interpolate({
 					inputRange: [0, 0.55, 1],
 					outputRange: [0, Math.sin(angle) * distance * 0.8, Math.sin(angle) * distance + cell * 0.9],
 				});
 				const rotate = progress.interpolate({
-					inputRange: [0, 0.55, 1],
+					inputRange: [0, 1],
 					outputRange: ['0deg', `${index % 2 === 0 ? 280 : -280}deg`],
 				});
 
@@ -180,9 +182,8 @@ function Explosion({ row, col, cell }: { row: number; col: number; cell: number 
 }
 
 /**
- * Sprite do construtor renderizado via expo-image.
- * A proporção vertical (1.35x a altura da célula) mantém o boneco bem visível
- * e com os pés apoiados na base da casa atual.
+ * O construtor é o sprite de `assets/images/caixas/builder.png`, arte exportada à
+ * mão: a caixa é `1,35 x` mais alta que larga, então os pés caem no fundo da casa.
  */
 function BuilderFigure({ size }: { size: number }) {
 	return (
@@ -227,6 +228,10 @@ export function CaixasField({
 	const pushed = state.pushed;
 	const landing = box === null ? null : landingRow(state);
 
+	/**
+	 * O salto e a queda passam por uma animação curta de deslocamento: a casa do
+	 * motor muda de uma vez, mas o corpo sobe e cai como quem tem peso.
+	 */
 	const [hop] = useState(() => new Animated.Value(0));
 	const lastRow = useRef(builderRow);
 	const jumping = state.jumpTimer > 0;
@@ -243,6 +248,7 @@ export function CaixasField({
 		}).start();
 	}, [builderRow, cell, hop, jumping]);
 
+	// O poço treme junto com a explosão: o susto tem que chegar na tela.
 	const [shake] = useState(() => new Animated.Value(0));
 	const explosion = state.explosion;
 	useEffect(() => {
@@ -341,21 +347,22 @@ export function CaixasField({
 						alignItems: 'center',
 						justifyContent: 'flex-end',
 						transform: [{ translateY: hop }],
-						}}
-						>
-						{/* O espelho vira o construtor para o lado em que ele olha (1 = direita, -1 = esquerda). */}
-						<View style={{ transform: [{ scaleX: state.facing }] }}>
+					}}
+				>
+					{/* O espelho vira o construtor para o lado em que ele olha (1 = direita, -1 = esquerda). */}
+					<View style={{ transform: [{ scaleX: state.facing }] }}>
+						<BuilderFigure size={builderSize} />
+					</View>
+				</Animated.View>
 
+				{cutRows && cutRows.length > 0 ? (
+					<LineCut rows={cutRows} cell={cell} width={gridWidth} testID="caixas-cut" />
+				) : null}
 
-						</Animated.View>
-						{cutRows && cutRows.length > 0 ? (
+				{explosion ? <Explosion row={explosion.row} col={explosion.col} cell={cell} /> : null}
+			</Animated.View>
 
-						) : null}
-						{explosion ?  
-						<View style={{ height: PADDING }} />: null}
-						</Animated.View>
-
-						</View>
-
+			<View style={{ height: PADDING }} />
+		</View>
 	);
 }
