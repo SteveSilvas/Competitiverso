@@ -49,20 +49,28 @@ export const OVNI_SHIPS: OvniShip[] = [
 		flame: colors.chamaBranco as OvniFlame,
 	},
 	{
-		id: 'neon',
-		label: 'Neon',
-		hint: 'Arco-íris aceso',
-		image: require('../../assets/images/ovni/disco_neon.png'),
-		accent: '#A78BFA',
-		flame: colors.chamaNeon as OvniFlame,
-	},
-	{
 		id: 'vermelho',
 		label: 'Vermelho',
 		hint: 'Vermelho corrida',
 		image: require('../../assets/images/ovni/disco_vermelho.png'),
 		accent: '#FB7185',
 		flame: colors.chamaVermelho as OvniFlame,
+	},
+	{
+		id: 'rosa',
+		label: 'Rosa',
+		hint: 'Rosa chiclete',
+		image: require('../../assets/images/ovni/disco_rosa.png'),
+		accent: '#F472B6',
+		flame: colors.chamaRosa as OvniFlame,
+	},
+	{
+		id: 'neon',
+		label: 'Neon',
+		hint: 'Arco-íris aceso',
+		image: require('../../assets/images/ovni/disco_neon.png'),
+		accent: '#A78BFA',
+		flame: colors.chamaNeon as OvniFlame,
 	},
 ];
 

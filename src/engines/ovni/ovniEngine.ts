@@ -16,6 +16,18 @@ export interface OvniObstacle {
 	passed: boolean;
 }
 
+export interface OvniSparkle {
+	id: number;
+	x: number;
+	y: number;
+	vx: number;
+	vy: number;
+	size: number;
+	color: string;
+	life: number; // 1.0 (nasce) -> 0.0 (apaga)
+	phase: number; // controla o piscar cintilante
+}
+
 export interface OvniPhase {
 	id: number;
 	name: string;
@@ -35,6 +47,7 @@ export interface OvniState {
 	/** Distância horizontal percorrida na fase (em larguras de tela) para o parallax. */
 	distance: number;
 	obstacles: OvniObstacle[];
+	sparkles: OvniSparkle[];
 	nextId: number;
 	spawnIn: number;
 	passed: number;
@@ -44,99 +57,18 @@ export interface OvniState {
 }
 
 export const OVNI_PHASES: OvniPhase[] = [
-	{
-		id: 1,
-		name: 'Crateras',
-		goal: 12,
-		speed: 0.3,
-		spacing: 2.0, // Distância: 0.60 telas (~24s)
-		gapStart: 0.42,
-		gapEnd: 0.36,
-	},
-	{
-		id: 2,
-		name: 'Planeta Vermelho',
-		goal: 15,
-		speed: 0.34,
-		spacing: 1.85, // Distância: 0.63 telas (~28s)
-		gapStart: 0.4,
-		gapEnd: 0.35,
-	},
-	{
-		id: 3,
-		name: 'Lua do Futuro',
-		goal: 18,
-		speed: 0.38,
-		spacing: 1.7, // Distância: 0.65 telas (~31s)
-		gapStart: 0.39,
-		gapEnd: 0.34,
-	},
-	{
-		id: 4,
-		name: 'Espaço em Chamas',
-		goal: 20,
-		speed: 0.42,
-		spacing: 1.6, // Distância: 0.67 telas (~32s)
-		gapStart: 0.38,
-		gapEnd: 0.33,
-	},
-	{
-		id: 5,
-		name: 'Mundo de Gelo',
-		goal: 22,
-		speed: 0.46,
-		spacing: 1.5, // Distância: 0.69 telas (~33s)
-		gapStart: 0.37,
-		gapEnd: 0.32,
-	},
-	{
-		id: 6,
-		name: 'Cinturão de Asteroides',
-		goal: 25,
-		speed: 0.5,
-		spacing: 1.42, // Distância: 0.71 telas (~35.5s)
-		gapStart: 0.36,
-		gapEnd: 0.32,
-	},
-	{
-		id: 7,
-		name: 'Nebulosa Tóxica',
-		goal: 28,
-		speed: 0.54,
-		spacing: 1.35, // Distância: 0.73 telas (~38s)
-		gapStart: 0.35,
-		gapEnd: 0.31,
-	},
-	{
-		id: 8,
-		name: 'Cidade Orbital',
-		goal: 30,
-		speed: 0.58,
-		spacing: 1.28, // Distância: 0.74 telas (~38.5s)
-		gapStart: 0.34,
-		gapEnd: 0.31,
-	},
-	{
-		id: 9,
-		name: 'Buraco Negro',
-		goal: 35,
-		speed: 0.62,
-		spacing: 1.22, // Distância: 0.76 telas (~43s)
-		gapStart: 0.33,
-		gapEnd: 0.3,
-	},
-	{
-		id: 10,
-		name: 'Núcleo Cósmico',
-		goal: 40,
-		speed: 0.66,
-		spacing: 1.15, // Distância: 0.76 telas (~46s)
-		gapStart: 0.32,
-		gapEnd: 0.3, // Limite mínimo justo (GAP_MIN)
-	},
+	{ id: 1, name: 'Crateras', goal: 12, speed: 0.3, spacing: 2.0, gapStart: 0.42, gapEnd: 0.36 },
+	{ id: 2, name: 'Planeta Vermelho', goal: 15, speed: 0.34, spacing: 1.85, gapStart: 0.4, gapEnd: 0.35 },
+	{ id: 3, name: 'Lua do Futuro', goal: 18, speed: 0.38, spacing: 1.7, gapStart: 0.39, gapEnd: 0.34 },
+	{ id: 4, name: 'Espaço em Chamas', goal: 20, speed: 0.42, spacing: 1.6, gapStart: 0.38, gapEnd: 0.33 },
+	{ id: 5, name: 'Mundo de Gelo', goal: 22, speed: 0.46, spacing: 1.5, gapStart: 0.37, gapEnd: 0.32 },
+	{ id: 6, name: 'Cinturão de Asteroides', goal: 25, speed: 0.5, spacing: 1.42, gapStart: 0.36, gapEnd: 0.32 },
+	{ id: 7, name: 'Nebulosa Tóxica', goal: 28, speed: 0.54, spacing: 1.35, gapStart: 0.35, gapEnd: 0.31 },
+	{ id: 8, name: 'Cidade Orbital', goal: 30, speed: 0.58, spacing: 1.28, gapStart: 0.34, gapEnd: 0.31 },
+	{ id: 9, name: 'Buraco Negro', goal: 35, speed: 0.62, spacing: 1.22, gapStart: 0.33, gapEnd: 0.3 },
+	{ id: 10, name: 'Núcleo Cósmico', goal: 40, speed: 0.66, spacing: 1.15, gapStart: 0.32, gapEnd: 0.3 },
 ];
 
-/** Avança para a próxima fase mantendo a pontuação acumulada. */
 export function nextOvniPhase(state: OvniState): OvniState {
 	const nextIndex = (state.phaseIndex + 1) % OVNI_PHASES.length;
 	const fresh = createOvniState(nextIndex);
@@ -146,7 +78,6 @@ export function nextOvniPhase(state: OvniState): OvniState {
 		lastAction: `Fase ${nextIndex + 1}: ${OVNI_PHASES[nextIndex].name}. Toque para decolar!`,
 	};
 }
-
 
 export const OVNI_X = 0.24;
 export const OVNI_HALF_W = 0.055;
@@ -163,6 +94,19 @@ const MAX_STEP = 0.05;
 const GAP_MIN = 0.3;
 const GAP_MAX = 0.7;
 
+/** Paleta multicolorida inspirada no cursor de glitter. */
+const SPARKLE_COLORS = [
+	'#FFFFFF',
+	'#FEF08A',
+	'#FDE047',
+	'#F472B6',
+	'#E879F9',
+	'#C084FC',
+	'#67E8F9',
+	'#5EEAD4',
+	'#FDA4AF',
+];
+
 export function createOvniState(phaseIndex = 0): OvniState {
 	return {
 		phaseIndex,
@@ -172,6 +116,7 @@ export function createOvniState(phaseIndex = 0): OvniState {
 		thrust: false,
 		distance: 0,
 		obstacles: [],
+		sparkles: [],
 		nextId: 1,
 		spawnIn: 0.9,
 		passed: 0,
@@ -262,12 +207,46 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 	const distance = state.distance + deltaX;
 	let obstacles = state.obstacles.map((obstacle) => ({ ...obstacle, x: obstacle.x - deltaX }));
 
+	let nextId = state.nextId;
 	let spawnIn = state.spawnIn - step;
 	if (spawnIn <= 0) {
-		obstacles = [...obstacles, spawnObstacle(state, phase, random)];
+		obstacles = [...obstacles, spawnObstacle({ ...state, nextId }, phase, random)];
+		nextId += 1;
 		spawnIn += phase.spacing;
 	}
 	obstacles = obstacles.filter((obstacle) => obstacle.x + obstacle.width / 2 > -0.05);
+
+	// Atualiza partículas existentes do rastro cintilante (acompanham o fluxo do cenário + dispersão)
+	const updatedSparkles: OvniSparkle[] = [];
+	for (const s of state.sparkles) {
+		const life = s.life - step * 1.45;
+		if (life <= 0) continue;
+		updatedSparkles.push({
+			...s,
+			x: s.x - deltaX * 0.92 + s.vx * step,
+			y: s.y + s.vy * step,
+			life,
+			phase: s.phase + step * 22,
+		});
+	}
+
+	// Emite novas partículas cintilantes atrás do disco voador (mais denso ao acelerar)
+	const spawnCount = state.thrust ? 4 : 2;
+	for (let i = 0; i < spawnCount; i++) {
+		const spreadX = (random() - 0.5) * OVNI_HALF_W * 1.1;
+		const spreadY = (random() - 0.5) * OVNI_HALF_H * 1.1;
+		updatedSparkles.push({
+			id: nextId++,
+			x: OVNI_X - OVNI_HALF_W * 0.5 + spreadX,
+			y: y + spreadY,
+			vx: (random() - 0.5) * 0.045,
+			vy: (random() - 0.5) * 0.055 + (state.thrust ? 0.025 : 0),
+			size: 2.2 + random() * 3.4,
+			color: SPARKLE_COLORS[Math.floor(random() * SPARKLE_COLORS.length)],
+			life: 0.75 + random() * 0.25,
+			phase: random() * Math.PI * 2,
+		});
+	}
 
 	const advanced: OvniState = {
 		...state,
@@ -275,8 +254,9 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 		vy,
 		distance,
 		obstacles,
+		sparkles: updatedSparkles.slice(-75),
 		spawnIn,
-		nextId: state.nextId + 1,
+		nextId,
 	};
 
 	if (y + OVNI_HALF_H >= 1) {
@@ -290,7 +270,7 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 		const top = obstacle.gapCenter - obstacle.gapSize / 2;
 		const bottom = obstacle.gapCenter + obstacle.gapSize / 2;
 		if (y - OVNI_HALF_H < top || y + OVNI_HALF_H > bottom) {
-			return crash(advanced, 'O disco bateu na cratera.');
+			return crash(advanced, 'Bateu a nave.');
 		}
 	}
 

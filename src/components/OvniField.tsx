@@ -15,6 +15,8 @@ interface OvniFieldProps {
 	ship?: ImageSourcePropType;
 	/** Chama do motor na cor da nave; sem ela vale o azul de gás da prata. */
 	flame?: OvniFlame;
+	/** Liga ou desliga o rastro de brilho cintilante atrás do disco. */
+	sparkleTrail?: boolean;
 }
 
 const UFO_SPRITE = require('../../assets/images/ovni/disco.png');
@@ -115,7 +117,7 @@ const PHASE_THEMES = [
 ];
 
 
-export function OvniField({ state, width, height, ship, flame = FLAME_GAS }: OvniFieldProps) {
+export function OvniField({ state, width, height, ship, flame = FLAME_GAS, sparkleTrail = true }: OvniFieldProps) {
 	const theme = PHASE_THEMES[state.phaseIndex] ?? PHASE_THEMES[0];
 	const tileWidth = width * 2;
 
@@ -225,6 +227,38 @@ export function OvniField({ state, width, height, ship, flame = FLAME_GAS }: Ovn
 					</View>
 				);
 			})}
+			
+			{/* RASTRO DE BRILHO CINTILANTE */}
+			{sparkleTrail && state.sparkles.length > 0 && (
+				<View pointerEvents="none" style={StyleSheet.absoluteFill} testID="ovni-rastro-cintilante">
+					{state.sparkles.map((sparkle) => {
+						const twinkle = 0.45 + 0.55 * Math.abs(Math.sin(sparkle.phase));
+						const opacity = Math.max(0, Math.min(1, sparkle.life * twinkle));
+						const scale = 0.5 + sparkle.life * 0.65;
+						const size = sparkle.size * scale;
+
+						return (
+							<View
+								key={sparkle.id}
+								style={{
+									position: 'absolute',
+									left: sparkle.x * width - size / 2,
+									top: sparkle.y * height - size / 2,
+									width: size,
+									height: size,
+									borderRadius: size / 2,
+									backgroundColor: sparkle.color,
+									opacity,
+									shadowColor: sparkle.color,
+									shadowOffset: { width: 0, height: 0 },
+									shadowOpacity: 0.95,
+									shadowRadius: size * 1.4,
+								}}
+							/>
+						);
+					})}
+				</View>
+			)}
 
 			{/* NAVE + LUZ DE PROPULSÃO SUAVE */}
 			<View

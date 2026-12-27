@@ -71,17 +71,6 @@ const colors = {
                 ],
                 nucleo: ['rgba(255, 255, 255, 0.95)', 'rgba(241, 245, 249, 0.45)', 'rgba(203, 213, 225, 0)'],
         },
-        chamaNeon: {
-                halo: '#e879f9',
-                haloApagado: '#a855f7',
-                pluma: [
-                        'rgba(250, 232, 255, 0.88)',
-                        'rgba(232, 121, 249, 0.5)',
-                        'rgba(126, 34, 206, 0.14)',
-                        'rgba(126, 34, 206, 0)',
-                ],
-                nucleo: ['rgba(255, 255, 255, 0.92)', 'rgba(245, 208, 254, 0.45)', 'rgba(232, 121, 249, 0)'],
-        },
         chamaVermelho: {
                 halo: '#f87171',
                 haloApagado: '#b91c1c',
@@ -92,6 +81,25 @@ const colors = {
                         'rgba(220, 38, 38, 0)',
                 ],
                 nucleo: ['rgba(255, 245, 245, 0.92)', 'rgba(254, 202, 202, 0.46)', 'rgba(248, 113, 113, 0)'],
+        },
+        chamaRosa: {
+                halo: 'rgba(244, 114, 182, 0.35)',
+                haloApagado: 'rgba(244, 114, 182, 0.12)',
+                // Saída → ponta transparente.
+                pluma: ['#F9A8D4', '#EC4899', 'rgba(219, 39, 119, 0.55)', 'rgba(219, 39, 119, 0)'],
+                // Miolo claro → transparente.
+                nucleo: ['#FFF1F7', '#F9A8D4', 'rgba(249, 168, 212, 0)'],
+        },
+        chamaNeon: {
+                halo: '#e879f9',
+                haloApagado: '#a855f7',
+                pluma: [
+                        'rgba(250, 232, 255, 0.88)',
+                        'rgba(232, 121, 249, 0.5)',
+                        'rgba(126, 34, 206, 0.14)',
+                        'rgba(126, 34, 206, 0)',
+                ],
+                nucleo: ['rgba(255, 255, 255, 0.92)', 'rgba(245, 208, 254, 0.45)', 'rgba(232, 121, 249, 0)'],
         },
 
         // 3. Tipografia

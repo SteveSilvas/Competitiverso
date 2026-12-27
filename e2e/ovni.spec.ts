@@ -109,7 +109,7 @@ test.describe('Ovni', () => {
                 await expect(page.getByText(/^FASE 1$/)).toBeVisible();
                 await page.getByRole('button', { name: 'Decolar' }).click();
 
-                await expect(page.getByText('O disco caiu').first()).toBeVisible({ timeout: 20_000 });
+                await expect(page.getByText('Bateu a nave!').first()).toBeVisible({ timeout: 20_000 });
                 await expect(page.getByRole('button', { name: /Tentar de Novo/ })).toBeVisible();
         });
 
@@ -119,7 +119,7 @@ test.describe('Ovni', () => {
 
                 const again = page.getByRole('button', { name: /Tentar de Novo/ });
                 await expect(again).toBeVisible({ timeout: 20_000 });
-                await expect(page.getByText('O disco caiu')).toBeVisible();
+                await expect(page.getByText('Bateu a nave!')).toBeVisible();
 
                 await again.click();
 

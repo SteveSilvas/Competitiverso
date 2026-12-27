@@ -45,6 +45,8 @@ type GameSetupModalProps = {
 	resume?: { label: string; onPress: () => void; color?: string; testID?: string };
 	accentColor?: string;
 	testID?: string;
+	/** Controles extras opcionais exibidos abaixo do carrossel (ex: rastro cintilante no Ovni). */
+	children?: ReactNode;
 };
 
 const CARD_GAP = 10;
@@ -69,6 +71,7 @@ export function GameSetupModal({
 	resume,
 	accentColor,
 	testID = 'game-setup',
+	children,
 }: GameSetupModalProps) {
 	const { width } = useWindowDimensions();
 	const cardWidth = Math.max(96, Math.min(124, Math.round(width * 0.28)));
@@ -209,6 +212,8 @@ export function GameSetupModal({
 						})}
 					</View>
 
+					{children ? <View className="w-full">{children}</View> : null}
+
 					{resume ? (
 						<Pressable
 							onPress={resume.onPress}
@@ -227,7 +232,7 @@ export function GameSetupModal({
 						testID={`${testID}-confirm`}
 						className={`w-full py-3.5 rounded-2xl items-center active:opacity-85 ${resume ? 'mt-2' : 'mt-4'}`}
 						style={resume ? { borderWidth: 1.5, borderColor: accent } : { backgroundColor: accent }}
-						>
+					>
 						<Text className={`font-extrabold text-sm ${resume ? 'text-slate-200' : 'text-space-deep'}`}>
 							{confirmLabel}
 						</Text>

@@ -4,6 +4,7 @@ import { GameSetupModal } from '@/components/GameSetupModal';
 import { Hexagon } from '@/components/Hexagon';
 import { OvniField } from '@/components/OvniField';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { OVNI_SHIPS, findOvniShip } from '@/constants/ovniShips';
 import {
         OVNI_PHASES,
         OvniState,
@@ -14,7 +15,6 @@ import {
         stepOvni,
         toggleOvniPause,
 } from '@/engines/ovni/ovniEngine';
-import { OVNI_SHIPS, findOvniShip } from '@/constants/ovniShips';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import { clearOvniSave, readOvniSave, writeOvniSave } from '@/storage/ovniSave';
 import { isResumableOvni, type OvniSave } from '@/storage/ovniSaveTypes';
@@ -32,6 +32,7 @@ const SAVE_MS = 2000;
 export default function OvniScreen() {
         const { width, height } = useViewportSize();
         const [game, setGame] = useState<OvniState>(() => createOvniState());
+        const [sparkleEnabled, setSparkleEnabled] = useState(true);
 
         // Configuração antes de decolar: a nave escolhida fica travada até trocar de novo.
         const [shipId, setShipId] = useState(OVNI_SHIPS[0].id);
@@ -106,7 +107,7 @@ export default function OvniScreen() {
                 };
         }, []);
 
-        /** Partida encerrada não se retoma: o disco caiu (ou a fase acabou), a próxima começa do zero. */
+        /** Partida encerrada não se retoma: Bateu a nave! (ou a fase acabou), a próxima começa do zero. */
         useEffect(() => {
                 if (game.status !== 'over') return;
                 void clearOvniSave();
@@ -294,6 +295,34 @@ export default function OvniScreen() {
                                         </View>
                                         <View className="flex-row items-center gap-2.5">
                                                 <GameModeSelector gameId="ovni" mode="bot" />
+
+                                                {/* Botão hexagonal do rastro cintilante */}
+                                                <Pressable
+                                                        onPress={() => setSparkleEnabled((prev) => !prev)}
+                                                        accessibilityRole="button"
+                                                        accessibilityState={{ selected: sparkleEnabled }}
+                                                        accessibilityLabel={`Rastro cintilante: ${sparkleEnabled ? 'ligado' : 'desligado'}`}
+                                                        testID="ovni-rastro-toggle"
+                                                        className="items-center active:opacity-75"
+                                                        style={{ width: 50 }}
+                                                >
+                                                        <Hexagon
+                                                                width={42}
+                                                                color={sparkleEnabled ? colors.pastelPeach : '#64748B'}
+                                                                fillOpacity={sparkleEnabled ? 0.22 : 0.08}
+                                                                strokeWidth={1.4}
+                                                        >
+                                                                <Text style={{ fontSize: 15, opacity: sparkleEnabled ? 1 : 0.4 }}>✨</Text>
+                                                        </Hexagon>
+                                                        <Text
+                                                                numberOfLines={1}
+                                                                className="font-bold mt-1 text-[9px]"
+                                                                style={{ color: sparkleEnabled ? colors.pastelPeach : '#64748B' }}
+                                                        >
+                                                                {sparkleEnabled ? 'Brilho On' : 'Brilho Off'}
+                                                        </Text>
+                                                </Pressable>
+
                                                 {/* Nave e modo são vizinhos no topo, no mesmo formato: hexágono com o nome embaixo. */}
                                                 <Pressable
                                                         onPress={openSetup}
@@ -333,6 +362,7 @@ export default function OvniScreen() {
                                                 height={fieldHeight}
                                                 ship={ship.image}
                                                 flame={ship.flame}
+                                                sparkleTrail={sparkleEnabled}
                                         />
                                 </View>
 
@@ -382,7 +412,7 @@ export default function OvniScreen() {
 
                                                         {/* Título principal */}
                                                         <Text className="text-slate-100 text-2xl font-black text-center">
-                                                                {cleared ? `Fase ${phase.id} concluída!` : 'O disco caiu'}
+                                                                {cleared ? `Fase ${phase.id} concluída!` : 'Bateu a nave!'}
                                                         </Text>
 
                                                         {/* Subtítulo com métricas */}
@@ -445,7 +475,7 @@ export default function OvniScreen() {
                                 </Modal>
                         </View>
 
-                <GameSetupModal
+               <GameSetupModal
                         visible={setupVisible}
                         kicker="ANTES DE DECOLAR"
                         title={savedGame ? 'Continuar de onde parou?' : 'Escolha a sua nave'}
@@ -467,7 +497,35 @@ export default function OvniScreen() {
                         onDismiss={savedGame ? () => closeEntry(false) : () => finishSetup(false)}
                         dismissLabel={savedGame ? 'Continuar depois' : 'Jogar com a nave atual'}
                         testID="ovni-setup"
-                />
+                >
+                        <View className="items-center mt-3 mb-1">
+                                <Pressable
+                                        onPress={() => setSparkleEnabled((prev) => !prev)}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ selected: sparkleEnabled }}
+                                        testID="ovni-setup-rastro"
+                                        className="flex-row items-center gap-3 bg-space-deep/80 border border-space-border rounded-2xl px-4 py-2.5 active:opacity-80"
+                                >
+                                        <Hexagon
+                                                width={40}
+                                                color={sparkleEnabled ? colors.pastelPeach : '#64748B'}
+                                                fillOpacity={sparkleEnabled ? 0.24 : 0.08}
+                                                strokeWidth={1.5}
+                                        >
+                                                <Text style={{ fontSize: 15, opacity: sparkleEnabled ? 1 : 0.4 }}>✨</Text>
+                                        </Hexagon>
+                                        <View>
+                                                <Text className="text-slate-100 text-xs font-extrabold">Rastro Cintilante</Text>
+                                                <Text
+                                                        className="text-[11px] font-bold"
+                                                        style={{ color: sparkleEnabled ? colors.pastelPeach : '#94A3B8' }}
+                                                >
+                                                        {sparkleEnabled ? 'Ligado · brilho estelar' : 'Desligado'}
+                                                </Text>
+                                        </View>
+                                </Pressable>
+                        </View>
+                </GameSetupModal>
                 </ScreenContainer>
         );
 }
