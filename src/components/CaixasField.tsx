@@ -12,6 +12,9 @@ export const CAIXAS_FALLING_COLOR = '#FBBF24';
 const CRATE_SOURCE = require('../../assets/images/caixas/crate.png');
 const BUILDER_SOURCE = require('../../assets/images/caixas/builder.png');
 
+/** Altura / largura do sprite do construtor. Ajuste conforme a imagem nova. */
+const BUILDER_ASPECT = 1.35;
+
 /** Duração da explosão: a tela espera isso antes de mostrar o resultado. */
 export const CAIXAS_EXPLOSION_MS = 900;
 const PADDING = 6;
@@ -92,7 +95,7 @@ function Explosion({ row, col, cell }: { row: number; col: number; cell: number 
 	const core = cell * 1.5;
 	const fade = progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 0.85, 0] });
 	const flashScale = progress.interpolate({ inputRange: [0, 0.18, 1], outputRange: [0.15, 1, 1.6] });
-	const ringScale = progress.interpolate({ inputRange:[0, 0.4, 1], outputRange: [0.25, 2.8] });
+	const ringScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.25, 2.8] });
 	const ringOpacity = progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0.6, 0] });
 
 	return (
@@ -146,15 +149,16 @@ function Explosion({ row, col, cell }: { row: number; col: number; cell: number 
 				const distance = cell * (1.1 + (index % 3) * 0.4);
 				const size = Math.max(3, Math.round(cell * 0.28));
 				const translateX = progress.interpolate({
-					inputRange: [0, 0.55, 1],
+					inputRange: [0, 1],
 					outputRange: [0, Math.cos(angle) * distance],
 				});
+				// Sobe, perde força e cai: a gravidade puxa os estilhaços de volta.
 				const translateY = progress.interpolate({
 					inputRange: [0, 0.55, 1],
 					outputRange: [0, Math.sin(angle) * distance * 0.8, Math.sin(angle) * distance + cell * 0.9],
 				});
 				const rotate = progress.interpolate({
-					inputRange: [0, 0.55, 1],
+					inputRange: [0, 1],
 					outputRange: ['0deg', `${index % 2 === 0 ? 280 : -280}deg`],
 				});
 
@@ -181,15 +185,16 @@ function Explosion({ row, col, cell }: { row: number; col: number; cell: number 
 
 /**
  * Sprite do construtor renderizado via expo-image.
- * A proporção vertical (1.35x a altura da célula) mantém o boneco bem visível
- * e com os pés apoiados na base da casa atual.
+ * `contentPosition="bottom"` mantém os pés no chão mesmo se a proporção da
+ * imagem não bater exatamente com a da caixa de desenho.
  */
 function BuilderFigure({ size }: { size: number }) {
 	return (
 		<Image
 			source={BUILDER_SOURCE}
-			style={{ width: size, height: size * 1.35 }}
+			style={{ width: size, height: size * BUILDER_ASPECT }}
 			contentFit="contain"
+			contentPosition="bottom"
 		/>
 	);
 }
@@ -223,10 +228,20 @@ export function CaixasField({
 	const builderSize = Math.round(cell * 1.25);
 	const { row: builderRow, col: builderCol } = state.builder;
 
+	// Vira o sprite conforme o último passo lateral; parado, mantém o lado.
+	const [facing, setFacing] = useState({ col: builderCol, left: false });
+	if (facing.col !== builderCol) {
+		setFacing({ col: builderCol, left: builderCol < facing.col });
+	}
+
 	const box = state.box;
 	const pushed = state.pushed;
 	const landing = box === null ? null : landingRow(state);
 
+	/**
+	 * O salto e a queda passam por uma animação curta de deslocamento: a casa do
+	 * motor muda de uma vez, mas o corpo sobe e cai como quem tem peso.
+	 */
 	const [hop] = useState(() => new Animated.Value(0));
 	const lastRow = useRef(builderRow);
 	const jumping = state.jumpTimer > 0;
@@ -243,6 +258,7 @@ export function CaixasField({
 		}).start();
 	}, [builderRow, cell, hop, jumping]);
 
+	// O poço treme junto com a explosão: o susto tem que chegar na tela.
 	const [shake] = useState(() => new Animated.Value(0));
 	const explosion = state.explosion;
 	useEffect(() => {
@@ -265,12 +281,19 @@ export function CaixasField({
 			className="bg-space-surface border border-space-border rounded-3xl items-center"
 		>
 			<Animated.View
-				style={{ width: gridWidth, height: gridHeight, marginTop: PADDING, transform: [{ translateX: shakeX }] }}
+				style={{
+					width: gridWidth,
+					height: gridHeight,
+					marginTop: PADDING,
+					marginBottom: PADDING,
+					transform: [{ translateX: shakeX }],
+				}}
 				className="bg-space-bg rounded-xl overflow-hidden"
 			>
 				{state.board.map((row, rowIndex) => (
 					<View key={`row-${rowIndex}`} style={{ flexDirection: 'row' }}>
 						{row.map((cellValue, colIndex) => {
+							const key = `cell-${rowIndex}-${colIndex}`;
 							const isFalling = box !== null && box.row === rowIndex && box.col === colIndex;
 							const isPushed = pushed !== null && pushed.row === rowIndex && pushed.col === colIndex;
 							const isShadow =
@@ -282,80 +305,42 @@ export function CaixasField({
 								box.col === colIndex;
 
 							if (cellValue !== 0) {
-								return <BoxCell key={`cell-${rowIndex}-${colIndex}`} size={cell} testID="caixas-stack" />;
+								return <BoxCell key={key} size={cell} testID="caixas-stack" />;
 							}
 							if (isFalling) {
-								return (
-									<BoxCell
-										key={`cell-${rowIndex}-${colIndex}`}
-										size={cell}
-										halo
-										testID="caixas-box"
-									/>
-								);
+								return <BoxCell key={key} size={cell} halo testID="caixas-box" />;
 							}
 							if (isPushed) {
-								return (
-									<BoxCell
-										key={`cell-${rowIndex}-${colIndex}`}
-										size={cell}
-										halo
-										testID="caixas-pushed"
-									/>
-								);
+								return <BoxCell key={key} size={cell} halo testID="caixas-pushed" />;
 							}
 							if (isShadow) {
-								return (
-									<BoxCell
-										key={`cell-${rowIndex}-${colIndex}`}
-										size={cell}
-										halo
-										dashed
-										testID="caixas-shadow"
-									/>
-								);
+								return <BoxCell key={key} size={cell} dashed testID="caixas-shadow" />;
 							}
-							return (
-								<View
-									key={`cell-${rowIndex}-${colIndex}`}
-									style={{
-										width: cell,
-										height: cell,
-										backgroundColor: (rowIndex + colIndex) % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'transparent',
-									}}
-								/>
-							);
+							return <View key={key} style={{ width: cell, height: cell }} />;
 						})}
 					</View>
 				))}
 
-				{/* O construtor fica na frente das caixas: é ele que anda no poço. */}
-				<Animated.View
-					testID="caixas-builder"
-					style={{
-						position: 'absolute',
-						left: builderCol * cell,
-						top: builderRow * cell,
-						width: cell,
-						height: cell,
-						alignItems: 'center',
-						justifyContent: 'flex-end',
-						transform: [{ translateY: hop }],
+				{/* Construtor: pés na base da casa, centralizado na coluna. */}
+				{!explosion && (
+					<Animated.View
+						pointerEvents="none"
+						testID="caixas-builder"
+						style={{
+							position: 'absolute',
+							left: builderCol * cell + (cell - builderSize) / 2,
+							top: (builderRow + 1) * cell - builderSize * BUILDER_ASPECT,
+							transform: [{ translateY: hop }, { scaleX: facing.left ? -1 : 1 }],
 						}}
-						>
-						{/* O espelho vira o construtor para o lado em que ele olha (1 = direita, -1 = esquerda). */}
-						<View style={{ transform: [{ scaleX: state.facing }] }}>
+					>
+						<BuilderFigure size={builderSize} />
+					</Animated.View>
+				)}
 
+				{cutRows && cutRows.length > 0 && <LineCut rows={cutRows} cell={cell} width={gridWidth} />}
 
-						</Animated.View>
-						{cutRows && cutRows.length > 0 ? (
-
-						) : null}
-						{explosion ?  
-						<View style={{ height: PADDING }} />: null}
-						</Animated.View>
-
-						</View>
-
+				{explosion && <Explosion row={explosion.row} col={explosion.col} cell={cell} />}
+			</Animated.View>
+		</View>
 	);
 }
