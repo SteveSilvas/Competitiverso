@@ -327,12 +327,13 @@ test.describe('Ovni', () => {
         });
 
         test('a chama do motor segue a cor da nave, menos na prata', async ({ page }) => {
-                // A prata queima no azul de gás; branco, neon e vermelho na própria cor.
+                // A prata queima no azul de gás; as outras, na própria cor.
                 const chamas = {
                         prata: { solto: 'rgb(2, 132, 199)', aceso: 'rgb(56, 189, 248)' },
                         branco: { solto: 'rgb(148, 163, 184)', aceso: 'rgb(241, 245, 249)' },
                         neon: { solto: 'rgb(168, 85, 247)', aceso: 'rgb(232, 121, 249)' },
                         vermelho: { solto: 'rgb(185, 28, 28)', aceso: 'rgb(248, 113, 113)' },
+                        rosa: { solto: 'rgba(244, 114, 182, 0.12)', aceso: 'rgba(244, 114, 182, 0.35)' },
                 };
 
                 // Partida guardada de outro teste deixaria o modal de retomada na frente.

@@ -217,7 +217,9 @@ describe('ovniEngine', () => {
                         expect(state.obstacles).toHaveLength(1);
                         expect(state.obstacles[0].x).toBe(1.08);
                         expect(state.obstacles[0].gapCenter).toBeCloseTo(0.5, 6);
-                        expect(state.nextId).toBe(2);
+                        // O mesmo contador numera o rastro cintilante: só os obstáculos precisam ser únicos.
+                        expect(state.obstacles[0].id).toBe(1);
+                        expect(state.nextId).toBeGreaterThan(state.obstacles[0].id);
                         expect(state.spawnIn).toBeGreaterThan(0);
                 });
 

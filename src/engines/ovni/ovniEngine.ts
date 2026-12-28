@@ -270,7 +270,7 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 		const top = obstacle.gapCenter - obstacle.gapSize / 2;
 		const bottom = obstacle.gapCenter + obstacle.gapSize / 2;
 		if (y - OVNI_HALF_H < top || y + OVNI_HALF_H > bottom) {
-			return crash(advanced, 'Bateu a nave.');
+			return crash(advanced, 'O disco bateu na cratera.');
 		}
 	}
 

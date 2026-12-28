@@ -84,6 +84,9 @@ export function normalizeOvniState(value: unknown): OvniState | null {
                 thrust: false,
                 distance: Math.max(0, finite(raw.distance, 0)),
                 obstacles,
+                // O rastro cintilante é passageiro: ids e vida de uma partida pausada
+                // já não valem nada quando ela volta.
+                sparkles: [],
                 nextId: Math.max(1, nextId),
                 spawnIn: Math.max(0, finite(raw.spawnIn, 0.9)),
                 passed,

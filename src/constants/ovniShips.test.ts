@@ -1,7 +1,22 @@
 import { colors } from '@/theme/colors';
 import { OVNI_SHIPS, findOvniShip } from './ovniShips';
 
+/** Toda nave fora a prata queima na própria cor, então a lista cresce junto com a frota. */
 const COLORIDAS = OVNI_SHIPS.filter((ship) => ship.id !== 'prata');
+
+/**
+ * Alfa de uma parada do gradiente. O `LinearGradient` aceita hex (`#rrggbb` ou
+ * `#rrggbbaa`) e `rgba()`, e as paletas usam os dois.
+ */
+function alpha(cor: string): number {
+        const rgba = cor.match(/^rgba\(\s*\d+,\s*\d+,\s*\d+,\s*([\d.]+)\s*\)$/i);
+        if (rgba) return Number(rgba[1]);
+
+        if (/^#[0-9a-f]{6}$/i.test(cor)) return 1;
+        if (/^#[0-9a-f]{8}$/i.test(cor)) return parseInt(cor.slice(7), 16) / 255;
+
+        throw new Error(`cor de parada desconhecida: ${cor}`);
+}
 
 describe('chama do motor do Ovni', () => {
         it('a prata mantém a chama azul de gás', () => {
@@ -13,8 +28,9 @@ describe('chama do motor do Ovni', () => {
                 expect(flame.nucleo).toEqual(colors.chamaGas.nucleo);
         });
 
-        it('branco, neon e vermelho queimam na própria cor', () => {
-                expect(COLORIDAS.map((ship) => ship.id)).toEqual(['branco', 'neon', 'vermelho']);
+        it('as naves coloridas queimam na própria cor', () => {
+                expect(COLORIDAS.length).toBe(OVNI_SHIPS.length - 1);
+                expect(COLORIDAS.length).toBeGreaterThanOrEqual(3);
 
                 for (const ship of COLORIDAS) {
                         expect(ship.flame.halo).not.toBe(colors.chamaGas.halo);
@@ -33,20 +49,22 @@ describe('chama do motor do Ovni', () => {
                         expect(ship.flame.pluma).toHaveLength(4);
                         expect(ship.flame.nucleo).toHaveLength(3);
 
-                        for (const parada of [...ship.flame.pluma, ...ship.flame.nucleo]) {
-                                expect(parada).toMatch(/^rgba\(\d+, \d+, \d+, [\d.]+\)$/);
-                        }
-                        expect(ship.flame.pluma[3]).toMatch(/, 0\)$/);
-                        expect(ship.flame.nucleo[2]).toMatch(/, 0\)$/);
+                        expect(alpha(ship.flame.pluma[3])).toBe(0);
+                        expect(alpha(ship.flame.nucleo[2])).toBe(0);
                 }
         });
 
-        it('a ponta de uma pluma não some antes da última parada', () => {
+        it('a chama some só na ponta: saída e miolo ficam visíveis', () => {
                 for (const ship of OVNI_SHIPS) {
                         const [saida, meio, fundo] = ship.flame.pluma;
-                        expect(saida).not.toMatch(/, 0\)$/);
-                        expect(meio).not.toMatch(/, 0\)$/);
-                        expect(Number(fundo.match(/, ([\d.]+)\)$/)![1])).toBeLessThan(1);
+
+                        expect(alpha(saida)).toBeGreaterThan(0.5);
+                        expect(alpha(meio)).toBeGreaterThan(0);
+                        // A terceira parada enfraquece, mas ainda existe: o corte fica na quarta.
+                        expect(alpha(fundo)).toBeLessThan(1);
+                        expect(alpha(fundo)).toBeGreaterThan(0);
+
+                        expect(alpha(ship.flame.nucleo[0])).toBeGreaterThan(0.5);
                 }
         });
 });
