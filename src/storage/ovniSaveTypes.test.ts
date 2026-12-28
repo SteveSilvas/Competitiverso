@@ -1,4 +1,10 @@
-import { createOvniState, stepOvni, type OvniState } from '@/engines/ovni/ovniEngine';
+import {
+        OVNI_BUBBLE_SECONDS,
+        OVNI_MAX_LIVES,
+        createOvniState,
+        stepOvni,
+        type OvniState,
+} from '@/engines/ovni/ovniEngine';
 import { clearOvniSave, readOvniSave, writeOvniSave } from './ovniSave';
 import { isResumableOvni, normalizeOvniSave, normalizeOvniState } from './ovniSaveTypes';
 
@@ -50,6 +56,45 @@ describe('normalizeOvniState', () => {
                 expect(normalizeOvniState(null)).toBeNull();
                 expect(normalizeOvniState('ovni')).toBeNull();
                 expect(normalizeOvniState([])).toBeNull();
+        });
+
+        it('guarda as vidas, as argolas e a bolha em andamento', () => {
+                const state = normalizeOvniState(
+                        emVoo({
+                                lives: 2,
+                                rings: 9,
+                                bubbleSeconds: 3.5,
+                                invulnSeconds: 1,
+                                starSpawned: true,
+                                collectibles: [{ id: 7, kind: 'ring', x: 0.8, y: 0.4 }],
+                        }),
+                );
+
+                expect(state?.lives).toBe(2);
+                expect(state?.rings).toBe(9);
+                expect(state?.bubbleSeconds).toBe(3.5);
+                // A invulnerabilidade não viaja: quem abre a tela já está a salvo.
+                expect(state?.invulnSeconds).toBe(0);
+                expect(state?.starSpawned).toBe(true);
+                expect(state?.collectibles).toHaveLength(1);
+                expect(state?.collectibles[0].kind).toBe('ring');
+        });
+
+        it('joga fora bônus estragado e limita vidas e bolha', () => {
+                const state = normalizeOvniState({
+                        ...emVoo({ lives: 99, bubbleSeconds: 30 }),
+                        collectibles: [
+                                { id: 1, kind: 'star', x: 0.7, y: 0.3 },
+                                { id: 2, kind: 'moeda', x: 0.7, y: 0.3 },
+                                { kind: 'ring', x: 0.7, y: 0.3 },
+                                'argola',
+                        ],
+                });
+
+                expect(state?.lives).toBe(OVNI_MAX_LIVES);
+                expect(state?.bubbleSeconds).toBe(OVNI_BUBBLE_SECONDS);
+                expect(state?.collectibles).toHaveLength(1);
+                expect(state?.collectibles[0].kind).toBe('star');
         });
 
         it('joga fora obstáculo estragado e segura a posição nos limites', () => {

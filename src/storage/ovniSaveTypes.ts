@@ -1,4 +1,12 @@
-import { OVNI_PHASES, type OvniObstacle, type OvniState, type OvniStatus } from '@/engines/ovni/ovniEngine';
+import {
+        OVNI_BUBBLE_SECONDS,
+        OVNI_MAX_LIVES,
+        OVNI_PHASES,
+        type OvniCollectible,
+        type OvniObstacle,
+        type OvniState,
+        type OvniStatus,
+} from '@/engines/ovni/ovniEngine';
 
 /**
  * Partida do Ovni guardada para continuar depois. O estado do motor já é JSON
@@ -15,6 +23,7 @@ export interface OvniSave {
 
 /** O motor mantém poucos obstáculos na tela; acima disso o arquivo está estragado. */
 const MAX_OBSTACLES = 24;
+const MAX_COLLECTIBLES = 24;
 const MAX_COUNT = 10_000_000;
 
 function finite(value: unknown, fallback: number): number {
@@ -30,6 +39,22 @@ function count(value: unknown): number | null {
         const rounded = Math.floor(value);
         if (rounded < 0 || rounded > MAX_COUNT) return null;
         return rounded;
+}
+
+function cleanCollectible(value: unknown): OvniCollectible | null {
+        if (!value || typeof value !== 'object') return null;
+
+        const raw = value as Partial<OvniCollectible>;
+        const id = count(raw.id);
+        if (id === null) return null;
+        if (raw.kind !== 'star' && raw.kind !== 'bubble' && raw.kind !== 'ring') return null;
+
+        return {
+                id,
+                kind: raw.kind,
+                x: clamp(finite(raw.x, 2), -1, 2),
+                y: clamp(finite(raw.y, 0.5), 0, 1),
+        };
 }
 
 function cleanObstacle(value: unknown): OvniObstacle | null {
@@ -76,6 +101,17 @@ export function normalizeOvniState(value: unknown): OvniState | null {
                                 .filter((obstacle): obstacle is OvniObstacle => obstacle !== null)
                 : [];
 
+        const collectibles = Array.isArray(raw.collectibles)
+                ? raw.collectibles
+                                .slice(0, MAX_COLLECTIBLES)
+                                .map(cleanCollectible)
+                                .filter((item): item is OvniCollectible => item !== null)
+                : [];
+
+        const lives = Math.min(OVNI_MAX_LIVES, count(raw.lives) ?? 0);
+        const rings = count(raw.rings) ?? 0;
+        const bubbleSeconds = clamp(finite(raw.bubbleSeconds, 0), 0, OVNI_BUBBLE_SECONDS);
+
         return {
                 phaseIndex,
                 status,
@@ -84,13 +120,22 @@ export function normalizeOvniState(value: unknown): OvniState | null {
                 thrust: false,
                 distance: Math.max(0, finite(raw.distance, 0)),
                 obstacles,
+                collectibles,
                 // O rastro cintilante é passageiro: ids e vida de uma partida pausada
                 // já não valem nada quando ela volta.
                 sparkles: [],
                 nextId: Math.max(1, nextId),
                 spawnIn: Math.max(0, finite(raw.spawnIn, 0.9)),
+                ringIn: Math.max(0, finite(raw.ringIn, 2.4)),
                 passed,
                 score,
+                lives,
+                rings,
+                bubbleSeconds,
+                // A invulnerabilidade não viaja: quem abre a tela já está a salvo.
+                invulnSeconds: 0,
+                starSpawned: raw.starSpawned === true,
+                bubbleSpawned: raw.bubbleSpawned === true,
                 result: null,
                 lastAction: typeof raw.lastAction === 'string' ? raw.lastAction : 'Partida retomada.',
         };

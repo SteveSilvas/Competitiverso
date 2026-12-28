@@ -28,6 +28,17 @@ export interface OvniSparkle {
 	phase: number; // controla o piscar cintilante
 }
 
+/** Bônus que o disco recolhe no campo. */
+export type OvniCollectibleKind = 'star' | 'bubble' | 'ring';
+
+export interface OvniCollectible {
+	id: number;
+	kind: OvniCollectibleKind;
+	/** Centro do item em frações do campo (0 = esquerda/topo, 1 = direita/chão). */
+	x: number;
+	y: number;
+}
+
 export interface OvniPhase {
 	id: number;
 	name: string;
@@ -48,10 +59,24 @@ export interface OvniState {
 	distance: number;
 	obstacles: OvniObstacle[];
 	sparkles: OvniSparkle[];
+	collectibles: OvniCollectible[];
 	nextId: number;
 	spawnIn: number;
+	/** Relógio da próxima argola: elas aparecem de tempos em tempos. */
+	ringIn: number;
 	passed: number;
 	score: number;
+	/** Estrelas de vida recolhidas: cada uma aguenta uma batida no lugar da partida. */
+	lives: number;
+	/** Argolas recolhidas, o número dourado do canto. */
+	rings: number;
+	/** Segundos restantes da bolha: disco translúcido atravessando as colunas. */
+	bubbleSeconds: number;
+	/** Segundos restantes de invulnerabilidade depois de perder uma vida. */
+	invulnSeconds: number;
+	/** A estrela e a bolha aparecem uma vez por fase. */
+	starSpawned: boolean;
+	bubbleSpawned: boolean;
 	result: OvniResult;
 	lastAction: string;
 }
@@ -75,6 +100,9 @@ export function nextOvniPhase(state: OvniState): OvniState {
 	return {
 		...fresh,
 		score: state.score,
+		// Estrelas de vida e argolas são do jogador, não da fase: seguem viagem.
+		lives: state.lives,
+		rings: state.rings,
 		lastAction: `Fase ${nextIndex + 1}: ${OVNI_PHASES[nextIndex].name}. Toque para decolar!`,
 	};
 }
@@ -83,6 +111,24 @@ export const OVNI_X = 0.24;
 export const OVNI_HALF_W = 0.055;
 export const OVNI_HALF_H = 0.032;
 export const OVNI_POINTS_PER_GATE = 10;
+/** A bolha de sabão deixa o disco translúcido e atravessando colunas por 4 s. */
+export const OVNI_BUBBLE_SECONDS = 4;
+/** Depois de perder uma estrela de vida o disco fica intocável por um instante. */
+export const OVNI_INVULN_SECONDS = 1.6;
+/** Teto de estrelas na área do canto: o HUD desenha uma por vida. */
+export const OVNI_MAX_LIVES = 5;
+/** Uma estrela de vida por fase, liberada depois desta cratera. */
+export const OVNI_STAR_AT_PASSED = 2;
+/** Uma bolha por fase, mais adiante no caminho. */
+export const OVNI_BUBBLE_AT_PASSED = 4;
+/** Tempo entre argolas: o número do canto não para de crescer. */
+export const OVNI_RING_SPACING = 1.4;
+
+/** Meia largura/altura da área de coleta em volta do disco (frações do campo). */
+const COLLECT_HALF_X = 0.06;
+const COLLECT_HALF_Y = 0.055;
+/** Coletáveis entram pela direita, como as crateras. */
+const SPAWN_X = 1.08;
 
 const START_Y = 0.4;
 const GRAVITY = 0.7;
@@ -117,10 +163,18 @@ export function createOvniState(phaseIndex = 0): OvniState {
 		distance: 0,
 		obstacles: [],
 		sparkles: [],
+		collectibles: [],
 		nextId: 1,
 		spawnIn: 0.9,
+		ringIn: 2.4,
 		passed: 0,
 		score: 0,
+		lives: 0,
+		rings: 0,
+		bubbleSeconds: 0,
+		invulnSeconds: 0,
+		starSpawned: false,
+		bubbleSpawned: false,
 		result: null,
 		lastAction: 'Segure a tela para o disco subir.',
 	};
@@ -186,10 +240,28 @@ function crash(state: OvniState, reason: string): OvniState {
 	return { ...state, status: 'over', result: 'crash', thrust: false, lastAction: reason };
 }
 
+/** O disco precisa encostar no bônus, não passar raspando pela borda do campo. */
+function touches(y: number, item: OvniCollectible): boolean {
+	return Math.abs(item.x - OVNI_X) < COLLECT_HALF_X && Math.abs(item.y - y) < COLLECT_HALF_Y;
+}
+
+/** Argola na altura do disco: o jogador desvia um pouco para buscá-la. */
+function ringHeight(y: number, random: () => number): number {
+	return Math.min(0.82, Math.max(0.18, y + (random() - 0.5) * 0.6));
+}
+
 export function stepOvni(state: OvniState, dt: number, random: () => number = Math.random): OvniState {
 	if (state.status !== 'running') return state;
 	const phase = currentPhase(state);
 	const step = Math.min(Math.max(dt, 0), MAX_STEP);
+
+	// Bônus com prazo: a bolha e a invulnerabilidade correm no relógio do jogo.
+	let bubbleSeconds = Math.max(0, state.bubbleSeconds - step);
+	let invulnSeconds = Math.max(0, state.invulnSeconds - step);
+	let lives = state.lives;
+	let rings = state.rings;
+	let lastAction = state.lastAction;
+	let collected = false;
 
 	// Física: empuxo, gravidade e arrasto
 	const accel = (state.thrust ? -THRUST : 0) + GRAVITY;
@@ -202,7 +274,19 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 		vy = Math.max(vy, 0);
 	}
 
-	// Avanço horizontal contínuo para o cenário e obstáculos
+	// Chão: a estrela de vida devolve o disco ao ar; sem estrela, a partida acaba.
+	if (y + OVNI_HALF_H >= 1) {
+		if (lives === 0) {
+			return crash({ ...state, y: 1 - OVNI_HALF_H, vy }, 'O disco raspou no solo lunar.');
+		}
+		lives -= 1;
+		invulnSeconds = OVNI_INVULN_SECONDS;
+		y = 0.5;
+		vy = -THRUST_KICK;
+		lastAction = 'O chão levou uma estrela de vida.';
+	}
+
+	// Avanço horizontal contínuo para o cenário, obstáculos e bônus
 	const deltaX = phase.speed * step;
 	const distance = state.distance + deltaX;
 	let obstacles = state.obstacles.map((obstacle) => ({ ...obstacle, x: obstacle.x - deltaX }));
@@ -215,6 +299,26 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 		spawnIn += phase.spacing;
 	}
 	obstacles = obstacles.filter((obstacle) => obstacle.x + obstacle.width / 2 > -0.05);
+
+	// Bônus: a estrela e a bolha nascem uma vez por fase; as argolas, sem parar.
+	let collectibles = state.collectibles.map((item) => ({ ...item, x: item.x - deltaX }));
+	collectibles = collectibles.filter((item) => item.x > -0.08);
+	let starSpawned = state.starSpawned;
+	let bubbleSpawned = state.bubbleSpawned;
+	let ringIn = state.ringIn - step;
+
+	if (!starSpawned && state.passed >= OVNI_STAR_AT_PASSED) {
+		starSpawned = true;
+		collectibles = [...collectibles, { id: nextId++, kind: 'star', x: SPAWN_X, y: 0.24 + random() * 0.5 }];
+	}
+	if (!bubbleSpawned && state.passed >= OVNI_BUBBLE_AT_PASSED) {
+		bubbleSpawned = true;
+		collectibles = [...collectibles, { id: nextId++, kind: 'bubble', x: SPAWN_X, y: 0.24 + random() * 0.5 }];
+	}
+	if (ringIn <= 0) {
+		ringIn += OVNI_RING_SPACING;
+		collectibles = [...collectibles, { id: nextId++, kind: 'ring', x: SPAWN_X, y: ringHeight(y, random) }];
+	}
 
 	// Atualiza partículas existentes do rastro cintilante (acompanham o fluxo do cenário + dispersão)
 	const updatedSparkles: OvniSparkle[] = [];
@@ -248,41 +352,76 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 		});
 	}
 
+	// Colisão com obstáculos: a bolha atravessa as colunas e a invulnerabilidade perdoa a batida.
+	let crashed: string | null = null;
+	for (const obstacle of obstacles) {
+		const halfWidth = obstacle.width / 2 + OVNI_HALF_W;
+		if (Math.abs(obstacle.x - OVNI_X) >= halfWidth) continue;
+		if (bubbleSeconds > 0 || invulnSeconds > 0) continue;
+		const top = obstacle.gapCenter - obstacle.gapSize / 2;
+		const bottom = obstacle.gapCenter + obstacle.gapSize / 2;
+		if (y - OVNI_HALF_H < top || y + OVNI_HALF_H > bottom) {
+			if (lives === 0) {
+				crashed = 'O disco bateu na cratera.';
+				break;
+			}
+			lives -= 1;
+			invulnSeconds = OVNI_INVULN_SECONDS;
+			lastAction = 'A cratera levou uma estrela de vida.';
+		}
+	}
+
+	// Coleta dos bônus: cada um faz o seu efeito na hora
+	const remaining: OvniCollectible[] = [];
+	for (const item of collectibles) {
+		if (!touches(y, item)) {
+			remaining.push(item);
+			continue;
+		}
+		collected = true;
+		if (item.kind === 'star') {
+			lives = Math.min(OVNI_MAX_LIVES, lives + 1);
+			lastAction = 'Estrela de vida! Uma batida a mais.';
+		} else if (item.kind === 'bubble') {
+			bubbleSeconds = OVNI_BUBBLE_SECONDS;
+			lastAction = 'Bolha de sabão: atravessando as colunas.';
+		} else {
+			rings += 1;
+			lastAction = rings === 1 ? '1 argola no bolso.' : `${rings} argolas no bolso.`;
+		}
+	}
+
 	const advanced: OvniState = {
 		...state,
 		y,
 		vy,
 		distance,
 		obstacles,
+		collectibles: remaining,
 		sparkles: updatedSparkles.slice(-75),
 		spawnIn,
+		ringIn,
 		nextId,
+		lives,
+		rings,
+		bubbleSeconds,
+		invulnSeconds,
+		starSpawned,
+		bubbleSpawned,
+		lastAction,
 	};
 
-	if (y + OVNI_HALF_H >= 1) {
-		return crash({ ...advanced, y: 1 - OVNI_HALF_H }, 'O disco raspou no solo lunar.');
-	}
-
-	// Colisão com obstáculos
-	for (const obstacle of obstacles) {
-		const halfWidth = obstacle.width / 2 + OVNI_HALF_W;
-		if (Math.abs(obstacle.x - OVNI_X) >= halfWidth) continue;
-		const top = obstacle.gapCenter - obstacle.gapSize / 2;
-		const bottom = obstacle.gapCenter + obstacle.gapSize / 2;
-		if (y - OVNI_HALF_H < top || y + OVNI_HALF_H > bottom) {
-			return crash(advanced, 'O disco bateu na cratera.');
-		}
-	}
+	if (crashed) return crash(advanced, crashed);
 
 	// Pontuação
 	let passed = state.passed;
 	let score = state.score;
-	let lastAction = state.lastAction;
 	const scored = obstacles.map((obstacle) => {
 		if (obstacle.passed || obstacle.x + obstacle.width / 2 > OVNI_X) return obstacle;
 		passed += 1;
 		score += OVNI_POINTS_PER_GATE;
-		lastAction = `${passed} de ${phase.goal} crateras.`;
+		// A mensagem do bônus recém-recolhido vale mais que a contagem da cratera.
+		if (!collected) lastAction = `${passed} de ${phase.goal} crateras.`;
 		return { ...obstacle, passed: true };
 	});
 

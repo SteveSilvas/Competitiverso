@@ -1,8 +1,13 @@
 import {
+        OVNI_BUBBLE_AT_PASSED,
+        OVNI_BUBBLE_SECONDS,
         OVNI_HALF_H,
+        OVNI_MAX_LIVES,
         OVNI_PHASES,
         OVNI_POINTS_PER_GATE,
+        OVNI_STAR_AT_PASSED,
         OVNI_X,
+        OvniCollectible,
         OvniState,
         createOvniState,
         currentPhase,
@@ -288,6 +293,149 @@ describe('ovniEngine', () => {
                         const state = stepOvni(flying({ obstacles: [gate({ x: -0.2 })] }), 0.05, CENTER);
 
                         expect(state.obstacles).toEqual([]);
+                });
+        });
+
+        describe('bônus coletáveis', () => {
+                const collectible = (
+                        kind: OvniCollectible['kind'],
+                        overrides: Partial<OvniCollectible> = {},
+                ): OvniCollectible => ({ id: 40, kind, x: OVNI_X, y: 0.5, ...overrides });
+
+                it('começa a partida sem vidas, sem argolas e sem bônus na tela', () => {
+                        const state = createOvniState();
+
+                        expect(state.lives).toBe(0);
+                        expect(state.rings).toBe(0);
+                        expect(state.bubbleSeconds).toBe(0);
+                        expect(state.collectibles).toEqual([]);
+                        expect(state.starSpawned).toBe(false);
+                        expect(state.bubbleSpawned).toBe(false);
+                });
+
+                it('recolhe a estrela de vida e o item sai do campo', () => {
+                        const state = stepOvni(flying({ collectibles: [collectible('star')] }), 0.033, CENTER);
+
+                        expect(state.lives).toBe(1);
+                        expect(state.collectibles).toEqual([]);
+                        expect(state.lastAction).toContain('Estrela');
+                });
+
+                it('não passa do teto de estrelas', () => {
+                        const state = stepOvni(
+                                flying({ lives: OVNI_MAX_LIVES, collectibles: [collectible('star')] }),
+                                0.033,
+                                CENTER,
+                        );
+
+                        expect(state.lives).toBe(OVNI_MAX_LIVES);
+                });
+
+                it('a estrela segura a batida na cratera e devolve o disco ao voo', () => {
+                        const state = stepOvni(
+                                flying({ lives: 1, obstacles: [gate({ x: OVNI_X, gapCenter: 0.1 })] }),
+                                0.033,
+                                CENTER,
+                        );
+
+                        expect(state.status).toBe('running');
+                        expect(state.result).toBeNull();
+                        expect(state.lives).toBe(0);
+                        expect(state.invulnSeconds).toBeGreaterThan(0);
+                        expect(state.lastAction).toContain('estrela de vida');
+                });
+
+                it('a invulnerabilidade perdoa a batida logo depois', () => {
+                        const state = stepOvni(
+                                flying({ invulnSeconds: 1, obstacles: [gate({ x: OVNI_X, gapCenter: 0.1 })] }),
+                                0.033,
+                                CENTER,
+                        );
+
+                        expect(state.status).toBe('running');
+                        expect(state.result).toBeNull();
+                });
+
+                it('a estrela também salva o disco do chão', () => {
+                        const state = stepOvni(flying({ y: 0.99, lives: 1 }), 0.033, CENTER);
+
+                        expect(state.status).toBe('running');
+                        expect(state.lives).toBe(0);
+                        expect(state.y).toBe(0.5);
+                });
+
+                it('a bolha deixa o disco atravessar a coluna', () => {
+                        const comBolha = stepOvni(flying({ collectibles: [collectible('bubble')] }), 0.033, CENTER);
+                        expect(comBolha.bubbleSeconds).toBe(OVNI_BUBBLE_SECONDS);
+
+                        const atravessando = stepOvni(
+                                { ...comBolha, obstacles: [gate({ x: OVNI_X, gapCenter: 0.1 })] },
+                                0.033,
+                                CENTER,
+                        );
+
+                        expect(atravessando.status).toBe('running');
+                        expect(atravessando.result).toBeNull();
+                });
+
+                it('a bolha dura os 4 segundos de jogo', () => {
+                        let state = flying({ bubbleSeconds: OVNI_BUBBLE_SECONDS, thrust: true });
+
+                        for (let frame = 0; frame < 140 && state.bubbleSeconds > 0; frame += 1) {
+                                state = stepOvni(state, 0.033, CENTER);
+                        }
+
+                        expect(state.bubbleSeconds).toBe(0);
+                });
+
+                it('recolhe a argola e soma no contador', () => {
+                        const state = stepOvni(flying({ collectibles: [collectible('ring')] }), 0.033, CENTER);
+
+                        expect(state.rings).toBe(1);
+                        expect(state.lastAction).toContain('1 argola');
+                });
+
+                it('não recolhe o bônus que passa longe do disco', () => {
+                        const state = stepOvni(flying({ collectibles: [collectible('ring', { y: 0.9 })] }), 0.033, CENTER);
+
+                        expect(state.rings).toBe(0);
+                        expect(state.collectibles).toHaveLength(1);
+                });
+
+                it('a estrela aparece uma vez por fase, depois das primeiras crateras', () => {
+                        let state = stepOvni(flying({ passed: OVNI_STAR_AT_PASSED, spawnIn: 99, ringIn: 99 }), 0.033, CENTER);
+
+                        expect(state.starSpawned).toBe(true);
+                        expect(state.collectibles.filter((item) => item.kind === 'star')).toHaveLength(1);
+
+                        state = stepOvni({ ...state, passed: OVNI_STAR_AT_PASSED + 3 }, 0.033, CENTER);
+                        expect(state.collectibles.filter((item) => item.kind === 'star')).toHaveLength(1);
+                });
+
+                it('a bolha também nasce uma vez por fase', () => {
+                        const state = stepOvni(flying({ passed: OVNI_BUBBLE_AT_PASSED, spawnIn: 99, ringIn: 99 }), 0.033, CENTER);
+
+                        expect(state.bubbleSpawned).toBe(true);
+                        expect(state.collectibles.filter((item) => item.kind === 'bubble')).toHaveLength(1);
+                });
+
+                it('a argola entra no campo de tempos em tempos', () => {
+                        const state = stepOvni(flying({ ringIn: 0.01, spawnIn: 99 }), 0.033, CENTER);
+
+                        expect(state.collectibles.filter((item) => item.kind === 'ring')).toHaveLength(1);
+                        expect(state.ringIn).toBeGreaterThan(0);
+                });
+
+                it('a fase nova mantém vidas e argolas e libera outra estrela', () => {
+                        const next = nextOvniPhase(
+                                flying({ lives: 2, rings: 7, starSpawned: true, bubbleSpawned: true }),
+                        );
+
+                        expect(next.lives).toBe(2);
+                        expect(next.rings).toBe(7);
+                        expect(next.starSpawned).toBe(false);
+                        expect(next.bubbleSpawned).toBe(false);
+                        expect(next.collectibles).toEqual([]);
                 });
         });
 });

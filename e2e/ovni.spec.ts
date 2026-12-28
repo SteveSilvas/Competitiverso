@@ -42,6 +42,28 @@ const PARTIDA_SALVA = {
         at: Date.now(),
 };
 
+/** Partida guardada com os três bônus no campo, para conferir o HUD sem esperar o sorteio. */
+const PARTIDA_COM_BONUS = {
+        state: {
+                ...PARTIDA_SALVA.state,
+                lives: 2,
+                rings: 7,
+                bubbleSeconds: 3,
+                obstacles: [],
+                spawnIn: 5,
+                // A fase já entregou os dois bônus de fase: sem isso o motor sorteia outros.
+                starSpawned: true,
+                bubbleSpawned: true,
+                collectibles: [
+                        { id: 50, kind: 'star', x: 0.78, y: 0.22 },
+                        { id: 51, kind: 'bubble', x: 0.86, y: 0.5 },
+                        { id: 52, kind: 'ring', x: 0.7, y: 0.78 },
+                ],
+        },
+        shipId: 'neon',
+        at: Date.now(),
+};
+
 /** Deixa a partida da constante no `localStorage` antes do app carregar. */
 async function guardarPartida(page: import('@playwright/test').Page) {
         await page.addInitScript((save) => {
@@ -224,6 +246,26 @@ test.describe('Ovni', () => {
                 // O voo guardado também volta nos contadores do topo.
                 await expect(page.getByTestId('ovni-obstaculos')).toContainText('5/18');
         });
+
+        test('os bônus ficam no campo com os contadores nos cantos', async ({ page }) => {
+                await page.addInitScript((save) => {
+                        localStorage.setItem('competitiverso:ovni', JSON.stringify(save));
+                }, PARTIDA_COM_BONUS);
+                await page.goto('/ovni');
+
+                // Continuar devolve o voo; pausar logo em seguida congela os bônus no lugar.
+                await page.getByTestId('ovni-continuar').click();
+                await page.getByRole('button', { name: 'Pausar' }).click();
+
+                await expect(page.getByTestId('ovni-coletavel-star')).toBeVisible();
+                await expect(page.getByTestId('ovni-coletavel-bubble')).toBeVisible();
+                await expect(page.getByTestId('ovni-coletavel-ring')).toBeVisible();
+
+                await expect(page.getByTestId('ovni-hud-argolas')).toContainText('7');
+                await expect(page.getByTestId('ovni-hud-estrelas').locator('svg')).toHaveCount(2);
+                // A bolha ativa deixa o disco translúcido com a bolha de sabão em volta.
+                await expect(page.getByTestId('ovni-bolha-escudo')).toBeVisible();
+                });
 
         test('começar novo jogo descarta a partida guardada', async ({ page }) => {
                 await guardarPartida(page);

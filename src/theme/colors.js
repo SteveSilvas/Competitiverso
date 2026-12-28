@@ -102,6 +102,16 @@ const colors = {
                 nucleo: ['rgba(255, 255, 255, 0.92)', 'rgba(245, 208, 254, 0.45)', 'rgba(232, 121, 249, 0)'],
         },
 
+        // 2g. Bônus do Ovni: estrela de vida, bolha de sabão e argolas douradas
+        bonusStar: '#FDE047', // corpo da estrela de vida
+        bonusStarEdge: '#B45309', // contorno que separa a estrela do céu
+        bonusRing: '#FBBF24', // aro da argola
+        bonusRingDeep: '#B45309', // sombra do aro
+        bonusRingLight: '#FEF3C7', // reflexo do aro
+        bonusBubbleBody: 'rgba(191, 219, 254, 0.22)', // miolo translúcido da bolha
+        bonusBubbleRim: 'rgba(224, 242, 254, 0.85)', // borda de sabão
+        bonusBubbleLight: 'rgba(255, 255, 255, 0.9)', // brilho da bolha
+
         // 3. Tipografia
         textPrimary: '#F8FAFC', // texto principal
         textSecondary: '#94A3B8', // texto secundário
