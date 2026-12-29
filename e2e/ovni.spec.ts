@@ -49,15 +49,20 @@ const PARTIDA_COM_BONUS = {
                 lives: 2,
                 rings: 7,
                 bubbleSeconds: 3,
-                obstacles: [],
+                // Duas colunas abertas na mesma altura: os bônus ficam no vão entre elas,
+                // como o motor sorteia.
+                obstacles: [
+                        { id: 21, kind: 'coluna', x: 0.62, width: 0.15, gapCenter: 0.5, gapSize: 0.4, passed: false },
+                        { id: 22, kind: 'coluna', x: 0.95, width: 0.15, gapCenter: 0.5, gapSize: 0.4, passed: false },
+                ],
                 spawnIn: 5,
                 // A fase já entregou os dois bônus de fase: sem isso o motor sorteia outros.
                 starSpawned: true,
                 bubbleSpawned: true,
                 collectibles: [
-                        { id: 50, kind: 'star', x: 0.78, y: 0.22 },
-                        { id: 51, kind: 'bubble', x: 0.86, y: 0.5 },
-                        { id: 52, kind: 'ring', x: 0.7, y: 0.78 },
+                        { id: 50, kind: 'star', x: 0.75, y: 0.42 },
+                        { id: 51, kind: 'bubble', x: 0.82, y: 0.55 },
+                        { id: 52, kind: 'ring', x: 0.68, y: 0.6 },
                 ],
         },
         shipId: 'neon',

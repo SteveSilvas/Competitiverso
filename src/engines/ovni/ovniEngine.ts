@@ -148,6 +148,8 @@ const COLLECT_HALF_X = 0.06;
 const COLLECT_HALF_Y = 0.055;
 /** Coletáveis entram pela direita, como as colunas. */
 const SPAWN_X = 1.08;
+/** Folga entre o disco e a borda da abertura no bônus e na coluna seguinte. */
+const BONUS_GAP_PAD = 0.02;
 
 const START_Y = 0.4;
 const GRAVITY = 0.7;
@@ -270,12 +272,32 @@ function spawnColumn(state: OvniState, phase: OvniPhase, random: () => number): 
 	return {
 		id: state.nextId,
 		kind: 'coluna',
-		x: 1.08,
+		x: SPAWN_X,
 		width: 0.15,
 		gapCenter: pickGapCenter(gapSize, random),
 		gapSize,
 		passed: false,
 	};
+}
+
+/** Faixa de y em que o disco passa inteiro pela abertura da coluna. */
+function gapBand(column: OvniColumn): { low: number; high: number } {
+	return {
+		low: column.gapCenter - column.gapSize / 2 + OVNI_HALF_H,
+		high: column.gapCenter + column.gapSize / 2 - OVNI_HALF_H,
+	};
+}
+
+/**
+ * Altura do bônus no vão entre duas colunas: dentro da abertura das duas, com
+ * folga para o disco passar inteiro. `null` quando as aberturas não se cruzam —
+ * aí o bônus espera o próximo vão em vez de nascer em cima da rocha.
+ */
+function bonusHeight(previous: OvniColumn, next: OvniColumn, random: () => number): number | null {
+	const low = Math.max(gapBand(previous).low, gapBand(next).low) + BONUS_GAP_PAD;
+	const high = Math.min(gapBand(previous).high, gapBand(next).high) - BONUS_GAP_PAD;
+	if (high <= low) return null;
+	return low + random() * (high - low);
 }
 
 function crash(state: OvniState, reason: string): OvniState {
@@ -285,11 +307,6 @@ function crash(state: OvniState, reason: string): OvniState {
 /** O disco precisa encostar no bônus, não passar raspando pela borda do campo. */
 function touches(y: number, item: OvniCollectible): boolean {
 	return Math.abs(item.x - OVNI_X) < COLLECT_HALF_X && Math.abs(item.y - y) < COLLECT_HALF_Y;
-}
-
-/** Argola na altura do disco: o jogador desvia um pouco para buscá-la. */
-function ringHeight(y: number, random: () => number): number {
-	return Math.min(0.82, Math.max(0.18, y + (random() - 0.5) * 0.6));
 }
 
 export function stepOvni(state: OvniState, dt: number, random: () => number = Math.random): OvniState {
@@ -333,36 +350,47 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 	const distance = state.distance + deltaX;
 	let obstacles = state.obstacles.map((obstacle) => ({ ...obstacle, x: obstacle.x - deltaX }));
 
-	let nextId = state.nextId;
-	let spawnIn = state.spawnIn - step;
-	if (spawnIn <= 0) {
-		obstacles = [...obstacles, spawnColumn({ ...state, nextId }, phase, random)];
-		nextId += 1;
-		spawnIn += phase.spacing;
-	}
-	obstacles = obstacles.filter((obstacle) => obstacle.x + obstacle.width / 2 > -0.05);
-
 	// Bônus: a estrela e a bolha nascem uma vez por fase; as argolas, sem parar.
 	// No voo limpo o campo não recebe bônus nenhum.
 	let collectibles = state.bonuses
 		? state.collectibles.map((item) => ({ ...item, x: item.x - deltaX }))
 		: [];
 	collectibles = collectibles.filter((item) => item.x > -0.08);
+
+	let nextId = state.nextId;
+	let spawnIn = state.spawnIn - step;
+	let spawnedColumn: OvniColumn | null = null;
+	let previousColumn: OvniColumn | undefined;
+	if (spawnIn <= 0) {
+		previousColumn = obstacles.length > 0 ? obstacles[obstacles.length - 1] : undefined;
+		spawnedColumn = spawnColumn({ ...state, nextId }, phase, random);
+		obstacles = [...obstacles, spawnedColumn];
+		nextId += 1;
+		spawnIn += phase.spacing;
+	}
+	obstacles = obstacles.filter((obstacle) => obstacle.x + obstacle.width / 2 > -0.05);
+
 	let starSpawned = state.starSpawned;
 	let bubbleSpawned = state.bubbleSpawned;
 	let ringIn = state.bonuses ? state.ringIn - step : state.ringIn;
 
-	if (state.bonuses && !starSpawned && state.passed >= OVNI_STAR_AT_PASSED) {
-		starSpawned = true;
-		collectibles = [...collectibles, { id: nextId++, kind: 'star', x: SPAWN_X, y: 0.24 + random() * 0.5 }];
-	}
-	if (state.bonuses && !bubbleSpawned && state.passed >= OVNI_BUBBLE_AT_PASSED) {
-		bubbleSpawned = true;
-		collectibles = [...collectibles, { id: nextId++, kind: 'bubble', x: SPAWN_X, y: 0.24 + random() * 0.5 }];
-	}
-	if (state.bonuses && ringIn <= 0) {
-		ringIn += OVNI_RING_SPACING;
-		collectibles = [...collectibles, { id: nextId++, kind: 'ring', x: SPAWN_X, y: ringHeight(y, random) }];
+	// Um bônus por coluna, no meio do vão entre ela e a anterior e na altura em
+	// que o disco passa pela abertura das duas: nunca nasce atrás da rocha.
+	if (state.bonuses && spawnedColumn && previousColumn) {
+		const y = bonusHeight(previousColumn, spawnedColumn, random);
+		if (y != null) {
+			const x = (previousColumn.x + spawnedColumn.x) / 2;
+			if (!starSpawned && state.passed >= OVNI_STAR_AT_PASSED) {
+				starSpawned = true;
+				collectibles = [...collectibles, { id: nextId++, kind: 'star', x, y }];
+			} else if (!bubbleSpawned && state.passed >= OVNI_BUBBLE_AT_PASSED) {
+				bubbleSpawned = true;
+				collectibles = [...collectibles, { id: nextId++, kind: 'bubble', x, y }];
+			} else if (ringIn <= 0) {
+				ringIn += OVNI_RING_SPACING;
+				collectibles = [...collectibles, { id: nextId++, kind: 'ring', x, y }];
+			}
+		}
 	}
 
 	// Atualiza partículas existentes do rastro cintilante (acompanham o fluxo do cenário + dispersão)

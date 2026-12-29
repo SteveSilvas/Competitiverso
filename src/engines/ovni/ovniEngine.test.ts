@@ -406,7 +406,12 @@ describe('ovniEngine', () => {
                 });
 
                 it('a estrela aparece uma vez por fase, depois das primeiras colunas', () => {
-                        let state = stepOvni(flying({ passed: OVNI_STAR_AT_PASSED, spawnIn: 99, ringIn: 99 }), 0.033, CENTER);
+                        let state = stepOvni(flying({
+                                        obstacles: [column({ x: 0.6 })],
+                                        passed: OVNI_STAR_AT_PASSED,
+                                        spawnIn: 0.01,
+                                        ringIn: 99,
+                                }), 0.033, CENTER);
 
                         expect(state.starSpawned).toBe(true);
                         expect(state.collectibles.filter((item) => item.kind === 'star')).toHaveLength(1);
@@ -416,18 +421,100 @@ describe('ovniEngine', () => {
                 });
 
                 it('a bolha também nasce uma vez por fase', () => {
-                        const state = stepOvni(flying({ passed: OVNI_BUBBLE_AT_PASSED, spawnIn: 99, ringIn: 99 }), 0.033, CENTER);
+                        const state = stepOvni(flying({
+                                        obstacles: [column({ x: 0.6 })],
+                                        passed: OVNI_BUBBLE_AT_PASSED,
+                                        starSpawned: true,
+                                        spawnIn: 0.01,
+                                        ringIn: 99,
+                                }), 0.033, CENTER);
 
                         expect(state.bubbleSpawned).toBe(true);
                         expect(state.collectibles.filter((item) => item.kind === 'bubble')).toHaveLength(1);
                 });
 
                 it('a argola entra no campo de tempos em tempos', () => {
-                        const state = stepOvni(flying({ ringIn: 0.01, spawnIn: 99 }), 0.033, CENTER);
+                        const state = stepOvni(flying({ obstacles: [column({ x: 0.6 })], ringIn: 0.01, spawnIn: 0.01 }), 0.033, CENTER);
 
                         expect(state.collectibles.filter((item) => item.kind === 'ring')).toHaveLength(1);
                         expect(state.ringIn).toBeGreaterThan(0);
                 });
+
+                it('o bônus nasce no vão entre duas colunas, na altura da abertura das duas', () => {
+                        const previous = column({ id: 1, x: 0.6, gapCenter: 0.5, gapSize: 0.4 });
+                        const state = stepOvni(
+                                flying({ obstacles: [previous], passed: OVNI_STAR_AT_PASSED, spawnIn: 0.01, ringIn: 99 }),
+                                0.033,
+                                CENTER,
+                        );
+                        const star = state.collectibles.find((item) => item.kind === 'star');
+                        const next = state.obstacles[state.obstacles.length - 1];
+
+                        expect(star).toBeDefined();
+                        expect(star!.x).toBeGreaterThan(previous.x + previous.width / 2);
+                        expect(star!.x).toBeLessThan(next.x - next.width / 2);
+                        for (const around of [previous, next]) {
+                                expect(star!.y).toBeGreaterThan(around.gapCenter - around.gapSize / 2 + OVNI_HALF_H);
+                                expect(star!.y).toBeLessThan(around.gapCenter + around.gapSize / 2 - OVNI_HALF_H);
+                        }
+                });
+
+                it('bônus espera o vão em que as aberturas se cruzam', () => {
+                        const previous = column({ id: 1, x: 0.6, gapCenter: 0.1, gapSize: 0.3 });
+                        const state = stepOvni(
+                                flying({
+                                        obstacles: [previous],
+                                        passed: OVNI_STAR_AT_PASSED,
+                                        spawnIn: 0.01,
+                                        ringIn: 99,
+                                }),
+                                0.033,
+                                () => 1,
+                        );
+
+                        expect(state.collectibles).toEqual([]);
+                        expect(state.starSpawned).toBe(false);
+                });
+
+                it('nenhum bônus fica fora da abertura das colunas que o cercam', () => {
+                        const seeded = (seed: number) => {
+                                let value = seed;
+                                return () => {
+                                        value = (value * 1103515245 + 12345) % 2147483648;
+                                        return value / 2147483648;
+                                };
+                        };
+
+                        let checked = 0;
+                        for (const seed of [3, 11, 29]) {
+                                const random = seeded(seed);
+                                let state = startOvni(createOvniState());
+                                for (let frame = 0; frame < 60 * 90 && state.status === 'running'; frame += 1) {
+                                        const targetGap = state.obstacles
+                                                .filter((obstacle) => obstacle.x + obstacle.width / 2 > OVNI_X - 0.2)
+                                                .sort((a, b) => a.x - b.x)[0];
+                                        const target = targetGap ? targetGap.gapCenter : 0.5;
+                                        const pressing = state.y > target || state.vy > 0.05;
+                                        state = stepOvni(setOvniThrust(state, pressing), 0.033, random);
+
+                                        for (const item of state.collectibles) {
+                                                const left = state.obstacles.filter((obstacle) => obstacle.x < item.x).pop();
+                                                const right = state.obstacles.find((obstacle) => obstacle.x > item.x);
+                                                if (!left || !right) continue;
+                                                for (const around of [left, right]) {
+                                                        const top = around.gapCenter - around.gapSize / 2 + OVNI_HALF_H;
+                                                        const bottom = around.gapCenter + around.gapSize / 2 - OVNI_HALF_H;
+                                                        expect(item.y).toBeGreaterThanOrEqual(top - 0.001);
+                                                        expect(item.y).toBeLessThanOrEqual(bottom + 0.001);
+                                                        checked += 1;
+                                                }
+                                        }
+                                }
+                        }
+
+                        expect(checked).toBeGreaterThan(20);
+                });
+
 
                 it('a fase nova mantém vidas e argolas e libera outra estrela', () => {
                         const next = nextOvniPhase(
