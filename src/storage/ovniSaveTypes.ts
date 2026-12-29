@@ -3,7 +3,7 @@ import {
         OVNI_MAX_LIVES,
         OVNI_PHASES,
         type OvniCollectible,
-        type OvniObstacle,
+        type OvniColumn,
         type OvniState,
         type OvniStatus,
 } from '@/engines/ovni/ovniEngine';
@@ -57,16 +57,19 @@ function cleanCollectible(value: unknown): OvniCollectible | null {
         };
 }
 
-function cleanObstacle(value: unknown): OvniObstacle | null {
+function cleanObstacle(value: unknown): OvniColumn | null {
         if (!value || typeof value !== 'object') return null;
 
-        const raw = value as Partial<OvniObstacle>;
+        const raw = value as Partial<OvniColumn>;
+        // Save anterior às colunas não trazia `kind`; tipo que este app não sabe desenhar sai fora.
+        if (raw.kind !== undefined && raw.kind !== 'coluna') return null;
         const id = count(raw.id);
         const width = finite(raw.width, 0);
         if (id === null || width <= 0 || width > 1) return null;
 
         return {
                 id,
+                kind: 'coluna',
                 x: clamp(finite(raw.x, 2), -1, 2),
                 width,
                 gapCenter: clamp(finite(raw.gapCenter, 0.5), 0, 1),
@@ -98,7 +101,7 @@ export function normalizeOvniState(value: unknown): OvniState | null {
                 ? raw.obstacles
                                 .slice(0, MAX_OBSTACLES)
                                 .map(cleanObstacle)
-                                .filter((obstacle): obstacle is OvniObstacle => obstacle !== null)
+                                .filter((obstacle): obstacle is OvniColumn => obstacle !== null)
                 : [];
 
         // Save antigo não tem a escolha: os bônus são o padrão do jogo.

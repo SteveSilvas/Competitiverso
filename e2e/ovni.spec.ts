@@ -20,7 +20,7 @@ async function abrirOvni(page: import('@playwright/test').Page) {
 
 /**
  * Partida guardada no formato em que a tela grava, para testar a retomada sem
- * depender de passar por crateras na mão.
+ * depender de passar por colunas na mão.
  */
 const PARTIDA_SALVA = {
         state: {
@@ -231,7 +231,7 @@ test.describe('Ovni', () => {
 
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
                 await expect(page.getByText(/^FASE 3$/)).toBeVisible();
-                await expect(page.getByTestId('ovni-obstaculos')).toContainText('5/18');
+                await expect(page.getByTestId('ovni-colunas')).toContainText('5/18');
                 await expect(page.getByTestId('ovni-nave')).toContainText('Neon');
         });
 
@@ -244,7 +244,7 @@ test.describe('Ovni', () => {
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
                 await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
                 // O voo guardado também volta nos contadores do topo.
-                await expect(page.getByTestId('ovni-obstaculos')).toContainText('5/18');
+                await expect(page.getByTestId('ovni-colunas')).toContainText('5/18');
         });
 
         test('o modal deixa escolher entre bônus e voo limpo', async ({ page }) => {
@@ -310,23 +310,23 @@ test.describe('Ovni', () => {
                 await expect(page.getByTestId('ovni-setup')).toBeHidden();
                 await expect(page.getByRole('button', { name: 'Decolar' })).toBeVisible();
                 await expect(page.getByText(/^FASE 1$/)).toBeVisible();
-                await expect(page.getByTestId('ovni-obstaculos')).toContainText('0/12');
+                await expect(page.getByTestId('ovni-colunas')).toContainText('0/12');
                 await expect.poll(() => page.evaluate(() => localStorage.getItem('competitiverso:ovni'))).toBeNull();
         });
 
-        test('os obstáculos ficam em hexágono ao lado do Voltar, sem a caixa de pontos', async ({ page }) => {
+        test('as colunas ficam em hexágono ao lado do Voltar, sem a caixa de pontos', async ({ page }) => {
                 await abrirOvni(page);
 
                 // O retângulo de pontos saiu da tela.
                 await expect(page.getByText('PONTOS')).toHaveCount(0);
 
                 const voltar = page.getByRole('button', { name: 'Voltar' });
-                const obstaculos = page.getByTestId('ovni-obstaculos');
+                const colunas = page.getByTestId('ovni-colunas');
 
                 // Hexágono: um polígono, sem fundo, borda ou canto de retângulo por trás.
-                const forma = obstaculos.locator('svg polygon');
+                const forma = colunas.locator('svg polygon');
                 await expect(forma).toHaveCount(1);
-                const caixa = await obstaculos.evaluate((el) => {
+                const caixa = await colunas.evaluate((el) => {
                         const style = getComputedStyle(el);
                         return { raio: style.borderTopLeftRadius, fundo: style.backgroundColor, borda: style.borderTopWidth };
                 });
@@ -334,7 +334,7 @@ test.describe('Ovni', () => {
 
                 // Na primeira linha, à direita do Voltar.
                 const caixaVoltar = await voltar.boundingBox();
-                const caixaHex = await obstaculos.boundingBox();
+                const caixaHex = await colunas.boundingBox();
                 if (!caixaVoltar || !caixaHex) throw new Error('topo sem caixa na tela');
                 // Mesma linha: os centros batem (o hexágono é mais alto por causa do nome embaixo).
                 const meioVoltar = caixaVoltar.y + caixaVoltar.height / 2;
@@ -343,9 +343,9 @@ test.describe('Ovni', () => {
                 expect(caixaHex.x).toBeGreaterThan(caixaVoltar.x + caixaVoltar.width);
 
                 // Só a contagem dentro da forma, o nome embaixo.
-                const dentro = await obstaculos.getByText('0/12').boundingBox();
+                const dentro = await colunas.getByText('0/12').boundingBox();
                 const poligono = await forma.boundingBox();
-                const nome = await obstaculos.getByText('Obstáculos').boundingBox();
+                const nome = await colunas.getByText('Colunas').boundingBox();
                 if (!dentro || !poligono || !nome) throw new Error('hexágono sem caixa na tela');
                 expect(dentro.x).toBeGreaterThanOrEqual(poligono.x - 2);
                 expect(dentro.x + dentro.width).toBeLessThanOrEqual(poligono.x + poligono.width + 2);

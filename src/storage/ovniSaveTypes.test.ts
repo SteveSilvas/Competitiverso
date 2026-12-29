@@ -17,7 +17,7 @@ function emVoo(overrides: Partial<OvniState> = {}): OvniState {
                 vy: 0.05,
                 thrust: true,
                 distance: 12.5,
-                obstacles: [{ id: 3, x: 1.1, width: 0.15, gapCenter: 0.5, gapSize: 0.34, passed: false }],
+                obstacles: [{ id: 3, kind: 'coluna', x: 1.1, width: 0.15, gapCenter: 0.5, gapSize: 0.34, passed: false }],
                 nextId: 4,
                 spawnIn: 0.4,
                 passed: 5,
@@ -119,6 +119,30 @@ describe('normalizeOvniState', () => {
                 expect(state?.collectibles).toEqual([]);
         });
 
+        it('save anterior às colunas volta com o obstáculo como coluna', () => {
+                const state = normalizeOvniState({
+                        ...emVoo({ obstacles: [] }),
+                        obstacles: [{ id: 4, x: 0.9, width: 0.15, gapCenter: 0.5, gapSize: 0.34, passed: true }],
+                });
+
+                expect(state?.obstacles).toHaveLength(1);
+                expect(state?.obstacles[0].kind).toBe('coluna');
+                expect(state?.obstacles[0].id).toBe(4);
+        });
+
+        it('joga fora obstáculo de tipo que o jogo não desenha', () => {
+                const state = normalizeOvniState({
+                        ...emVoo({ obstacles: [] }),
+                        obstacles: [
+                                { id: 5, kind: 'asteroide', x: 0.9, width: 0.1, gapCenter: 0.5, gapSize: 0.3, passed: false },
+                                { id: 6, kind: 'coluna', x: 0.7, width: 0.15, gapCenter: 0.5, gapSize: 0.3, passed: false },
+                        ],
+                });
+
+                expect(state?.obstacles).toHaveLength(1);
+                expect(state?.obstacles[0].id).toBe(6);
+        });
+
         it('joga fora obstáculo estragado e segura a posição nos limites', () => {
                 const state = normalizeOvniState({
                         ...emVoo({ y: 7, vy: -9 }),
@@ -126,7 +150,7 @@ describe('normalizeOvniState', () => {
                                 { id: 1, x: 0.9, width: 0.15, gapCenter: 0.4, gapSize: 0.3, passed: true },
                                 { id: 2, x: 0.9, width: 0, gapCenter: 0.4, gapSize: 0.3, passed: false },
                                 { id: 3, x: 0.9 },
-                                'cratera',
+                                'coluna solta',
                         ],
                 });
 

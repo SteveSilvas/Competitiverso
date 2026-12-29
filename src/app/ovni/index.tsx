@@ -300,15 +300,15 @@ export default function OvniScreen() {
                                 <View testID="ovni-topo" className="flex-row items-center justify-between">
                                         <View className="flex-row items-center gap-2.5">
                                                 <BackButton />
-                                                {/* Obstáculos da fase: hexágono com a contagem dentro e o nome embaixo, como a nave. */}
-                                                <View testID="ovni-obstaculos" className="items-center" style={{ width: 68 }}>
+                                                {/* Colunas da fase: hexágono com a contagem dentro e o nome embaixo, como a nave. */}
+                                                <View testID="ovni-colunas" className="items-center" style={{ width: 68 }}>
                                                         <Hexagon width={42} color={colors.pastelLavender} fillOpacity={0.16} strokeWidth={1.4}>
                                                                 <Text numberOfLines={1} className="text-pastel-lavender text-[11px] font-black">
                                                                         {game.passed}/{phase.goal}
                                                                 </Text>
                                                         </Hexagon>
                                                         <Text numberOfLines={1} className="font-bold mt-1 text-[9px] text-pastel-lavender">
-                                                                Obstáculos
+                                                                Colunas
                                                         </Text>
                                                 </View>
                                         </View>
@@ -436,7 +436,7 @@ export default function OvniScreen() {
 
                                                         {/* Subtítulo com métricas */}
                                                         <Text className="text-slate-400 text-sm font-bold text-center mt-1">
-                                                                {game.score} pontos · {game.passed} de {phase.goal} crateras
+                                                                {game.score} pontos · {game.passed} de {phase.goal} colunas
                                                         </Text>
 
                                                         {/* Detalhe / Mensagem */}

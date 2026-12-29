@@ -5,6 +5,7 @@ import {
 	OVNI_MAX_LIVES,
 	OVNI_X,
 	OvniCollectible,
+	OvniColumn,
 	OvniState,
 } from '@/engines/ovni/ovniEngine';
 import { colors } from '@/theme/colors';
@@ -151,6 +152,73 @@ const PHASE_THEMES = [
 ];
 
 
+type PhaseTheme = (typeof PHASE_THEMES)[number];
+
+/** Coluna da fase: parede de rocha com a abertura por onde o disco passa. */
+function ColumnObstacle({
+	column,
+	theme,
+	width,
+	height,
+}: {
+	column: OvniColumn;
+	theme: PhaseTheme;
+	width: number;
+	height: number;
+}) {
+	const obsW = column.width * width;
+	const obsLeft = column.x * width - obsW / 2;
+	const topH = Math.max(0, (column.gapCenter - column.gapSize / 2) * height);
+	const bottomTop = (column.gapCenter + column.gapSize / 2) * height;
+	const bottomH = Math.max(0, height - bottomTop);
+
+	return (
+		<View style={StyleSheet.absoluteFill} pointerEvents="none">
+			{topH > 0 && (
+				<View
+					style={[
+						styles.rockColumn,
+						{ left: obsLeft, top: 0, width: obsW, height: topH, backgroundColor: theme.rockBg },
+					]}
+				>
+					<View style={styles.rockShadowLeft} />
+					<View style={styles.rockHighlightRight} />
+					{topH > 50 && <View style={[styles.rockCrater, { top: topH * 0.35, left: '22%' }]} />}
+					{topH > 90 && <View style={[styles.rockCraterSmall, { top: topH * 0.65, right: '25%' }]} />}
+					<View
+						style={[
+							styles.rockCap,
+							styles.rockCapTop,
+							{ backgroundColor: theme.rockCap, borderBottomColor: theme.rockGlow },
+						]}
+					/>
+				</View>
+			)}
+
+			{bottomH > 0 && (
+				<View
+					style={[
+						styles.rockColumn,
+						{ left: obsLeft, top: bottomTop, width: obsW, height: bottomH, backgroundColor: theme.rockBg },
+					]}
+				>
+					<View style={styles.rockShadowLeft} />
+					<View style={styles.rockHighlightRight} />
+					{bottomH > 50 && <View style={[styles.rockCrater, { bottom: bottomH * 0.35, right: '22%' }]} />}
+					{bottomH > 90 && <View style={[styles.rockCraterSmall, { bottom: bottomH * 0.65, left: '25%' }]} />}
+					<View
+						style={[
+							styles.rockCap,
+							styles.rockCapBottom,
+							{ backgroundColor: theme.rockCap, borderTopColor: theme.rockGlow },
+						]}
+					/>
+				</View>
+			)}
+		</View>
+	);
+}
+
 export function OvniField({ state, width, height, ship, flame = FLAME_GAS, sparkleTrail = true }: OvniFieldProps) {
 	const theme = PHASE_THEMES[state.phaseIndex] ?? PHASE_THEMES[0];
 	const tileWidth = width * 2;
@@ -211,61 +279,11 @@ export function OvniField({ state, width, height, ship, flame = FLAME_GAS, spark
 				<Image source={theme.ground} style={{ width: tileWidth, height: '100%' }} resizeMode="stretch" />
 			</View>
 
-			{/* OBSTÁCULOS */}
-			{state.obstacles.map((obs) => {
-				const obsW = obs.width * width;
-				const obsLeft = obs.x * width - obsW / 2;
-				const topH = Math.max(0, (obs.gapCenter - obs.gapSize / 2) * height);
-				const bottomTop = (obs.gapCenter + obs.gapSize / 2) * height;
-				const bottomH = Math.max(0, height - bottomTop);
+			{/* COLUNAS: o obstáculo da fase, com a abertura por onde o disco passa */}
+			{state.obstacles.map((column) => (
+				<ColumnObstacle key={column.id} column={column} theme={theme} width={width} height={height} />
+			))}
 
-				return (
-					<View key={obs.id} style={StyleSheet.absoluteFill} pointerEvents="none">
-						{topH > 0 && (
-							<View
-								style={[
-									styles.rockColumn,
-									{ left: obsLeft, top: 0, width: obsW, height: topH, backgroundColor: theme.rockBg },
-								]}
-							>
-								<View style={styles.rockShadowLeft} />
-								<View style={styles.rockHighlightRight} />
-								{topH > 50 && <View style={[styles.rockCrater, { top: topH * 0.35, left: '22%' }]} />}
-								{topH > 90 && <View style={[styles.rockCraterSmall, { top: topH * 0.65, right: '25%' }]} />}
-								<View
-									style={[
-										styles.rockCap,
-										styles.rockCapTop,
-										{ backgroundColor: theme.rockCap, borderBottomColor: theme.rockGlow },
-									]}
-								/>
-							</View>
-						)}
-
-						{bottomH > 0 && (
-							<View
-								style={[
-									styles.rockColumn,
-									{ left: obsLeft, top: bottomTop, width: obsW, height: bottomH, backgroundColor: theme.rockBg },
-								]}
-							>
-								<View style={styles.rockShadowLeft} />
-								<View style={styles.rockHighlightRight} />
-								{bottomH > 50 && <View style={[styles.rockCrater, { bottom: bottomH * 0.35, right: '22%' }]} />}
-								{bottomH > 90 && <View style={[styles.rockCraterSmall, { bottom: bottomH * 0.65, left: '25%' }]} />}
-								<View
-									style={[
-										styles.rockCap,
-										styles.rockCapBottom,
-										{ backgroundColor: theme.rockCap, borderTopColor: theme.rockGlow },
-									]}
-								/>
-							</View>
-						)}
-					</View>
-				);
-			})}
-			
 			{/* BÔNUS COLETÁVEIS: estrela de vida, bolha de sabão e argolas */}
 			{state.collectibles.map((item) => (
 				<CollectibleItem key={item.id} item={item} width={width} height={height} />

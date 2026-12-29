@@ -148,7 +148,7 @@ export const GAMES_CATALOG: GameItem[] = [
 	{
 		id: 'ovni',
 		title: 'Ovni',
-		subtitle: 'Desvie das crateras com gravidade lunar',
+		subtitle: 'Desvie das colunas com gravidade lunar',
 		players: '1 jogador',
 		accentColor: '#818CF8',
 		emoji: '🛸',

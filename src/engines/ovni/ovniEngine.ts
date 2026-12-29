@@ -7,14 +7,30 @@
 export type OvniStatus = 'idle' | 'running' | 'paused' | 'over';
 export type OvniResult = 'crash' | 'clear' | null;
 
-export interface OvniObstacle {
+/**
+ * Obstáculo é o gênero da barreira: hoje só a coluna existe, e asteroides e outros
+ * objetos espaciais entram como novos `kind`, cada um com a sua geometria e batida.
+ */
+export type OvniObstacleKind = 'coluna';
+
+interface OvniObstacleBase {
 	id: number;
+	kind: OvniObstacleKind;
+	/** Centro e largura em frações do campo: é o que mede a passagem do disco. */
 	x: number;
 	width: number;
-	gapCenter: number;
-	gapSize: number;
 	passed: boolean;
 }
+
+/** Coluna: parede vertical de rocha com uma abertura no meio. */
+export interface OvniColumn extends OvniObstacleBase {
+	kind: 'coluna';
+	/** Centro e tamanho da abertura, em frações da altura do campo. */
+	gapCenter: number;
+	gapSize: number;
+}
+
+export type OvniObstacle = OvniColumn;
 
 export interface OvniSparkle {
 	id: number;
@@ -120,7 +136,7 @@ export const OVNI_BUBBLE_SECONDS = 4;
 export const OVNI_INVULN_SECONDS = 1.6;
 /** Teto de estrelas na área do canto: o HUD desenha uma por vida. */
 export const OVNI_MAX_LIVES = 5;
-/** Uma estrela de vida por fase, liberada depois desta cratera. */
+/** Uma estrela de vida por fase, liberada depois desta coluna. */
 export const OVNI_STAR_AT_PASSED = 2;
 /** Uma bolha por fase, mais adiante no caminho. */
 export const OVNI_BUBBLE_AT_PASSED = 4;
@@ -130,7 +146,7 @@ export const OVNI_RING_SPACING = 1.4;
 /** Meia largura/altura da área de coleta em volta do disco (frações do campo). */
 const COLLECT_HALF_X = 0.06;
 const COLLECT_HALF_Y = 0.055;
-/** Coletáveis entram pela direita, como as crateras. */
+/** Coletáveis entram pela direita, como as colunas. */
 const SPAWN_X = 1.08;
 
 const START_Y = 0.4;
@@ -249,10 +265,11 @@ function gapSizeFor(state: OvniState, phase: OvniPhase): number {
 	return phase.gapStart + (phase.gapEnd - phase.gapStart) * progress;
 }
 
-function spawnObstacle(state: OvniState, phase: OvniPhase, random: () => number): OvniObstacle {
+function spawnColumn(state: OvniState, phase: OvniPhase, random: () => number): OvniColumn {
 	const gapSize = Math.max(GAP_MIN, gapSizeFor(state, phase));
 	return {
 		id: state.nextId,
+		kind: 'coluna',
 		x: 1.08,
 		width: 0.15,
 		gapCenter: pickGapCenter(gapSize, random),
@@ -319,7 +336,7 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 	let nextId = state.nextId;
 	let spawnIn = state.spawnIn - step;
 	if (spawnIn <= 0) {
-		obstacles = [...obstacles, spawnObstacle({ ...state, nextId }, phase, random)];
+		obstacles = [...obstacles, spawnColumn({ ...state, nextId }, phase, random)];
 		nextId += 1;
 		spawnIn += phase.spacing;
 	}
@@ -386,16 +403,18 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 		const halfWidth = obstacle.width / 2 + OVNI_HALF_W;
 		if (Math.abs(obstacle.x - OVNI_X) >= halfWidth) continue;
 		if (bubbleSeconds > 0 || invulnSeconds > 0) continue;
+		// O kind novo entra aqui com a sua própria batida; hoje só a coluna barra o disco.
+		if (obstacle.kind !== 'coluna') continue;
 		const top = obstacle.gapCenter - obstacle.gapSize / 2;
 		const bottom = obstacle.gapCenter + obstacle.gapSize / 2;
 		if (y - OVNI_HALF_H < top || y + OVNI_HALF_H > bottom) {
 			if (lives === 0) {
-				crashed = 'O disco bateu na cratera.';
+				crashed = 'O disco bateu na coluna.';
 				break;
 			}
 			lives -= 1;
 			invulnSeconds = OVNI_INVULN_SECONDS;
-			lastAction = 'A cratera levou uma estrela de vida.';
+			lastAction = 'A coluna levou uma estrela de vida.';
 		}
 	}
 
@@ -448,8 +467,8 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 		if (obstacle.passed || obstacle.x + obstacle.width / 2 > OVNI_X) return obstacle;
 		passed += 1;
 		score += OVNI_POINTS_PER_GATE;
-		// A mensagem do bônus recém-recolhido vale mais que a contagem da cratera.
-		if (!collected) lastAction = `${passed} de ${phase.goal} crateras.`;
+		// A mensagem do bônus recém-recolhido vale mais que a contagem das colunas.
+		if (!collected) lastAction = `${passed} de ${phase.goal} colunas.`;
 		return { ...obstacle, passed: true };
 	});
 

@@ -32,8 +32,9 @@ function flying(overrides: Partial<OvniState> = {}): OvniState {
         };
 }
 
-const gate = (overrides: Partial<OvniState['obstacles'][number]> = {}) => ({
+const column = (overrides: Partial<OvniState['obstacles'][number]> = {}) => ({
         id: 1,
+        kind: 'coluna' as const,
         x: 0.5,
         width: 0.15,
         gapCenter: 0.5,
@@ -73,7 +74,7 @@ describe('ovniEngine', () => {
         });
 
         describe('nextOvniPhase', () => {
-                it('avança mantendo os pontos e recomeça a contagem de crateras', () => {
+                it('avança mantendo os pontos e recomeça a contagem de colunas', () => {
                         const next = nextOvniPhase({ ...flying(), phaseIndex: 0, score: 70, passed: 7 });
 
                         expect(next.phaseIndex).toBe(1);
@@ -189,7 +190,7 @@ describe('ovniEngine', () => {
                         expect(rising.vy).toBeLessThan(0);
                 });
 
-                it('corta o passo em 50 ms para não atravessar cratera', () => {
+                it('corta o passo em 50 ms para não atravessar coluna', () => {
                         const long = stepOvni(flying(), 1);
                         const short = stepOvni(flying(), 0.05);
 
@@ -217,7 +218,7 @@ describe('ovniEngine', () => {
                         expect(state.thrust).toBe(false);
                 });
 
-                it('nasce cratera quando o tempo de espera acaba', () => {
+                it('nasce coluna quando o tempo de espera acaba', () => {
                         const state = stepOvni(flying({ spawnIn: 0.01 }), 0.05, CENTER);
 
                         expect(state.obstacles).toHaveLength(1);
@@ -225,43 +226,44 @@ describe('ovniEngine', () => {
                         expect(state.obstacles[0].gapCenter).toBeCloseTo(0.5, 6);
                         // O mesmo contador numera o rastro cintilante: só os obstáculos precisam ser únicos.
                         expect(state.obstacles[0].id).toBe(1);
+                        expect(state.obstacles[0].kind).toBe('coluna');
                         expect(state.nextId).toBeGreaterThan(state.obstacles[0].id);
                         expect(state.spawnIn).toBeGreaterThan(0);
                 });
 
-                it('bate na cratera quando o disco não está na abertura', () => {
+                it('bate na coluna quando o disco não está na abertura', () => {
                         const state = stepOvni(
-                                flying({ obstacles: [gate({ x: OVNI_X, gapCenter: 0.1 })] }),
+                                flying({ obstacles: [column({ x: OVNI_X, gapCenter: 0.1 })] }),
                                 0.05,
                                 CENTER
                         );
 
                         expect(state.result).toBe('crash');
-                        expect(state.lastAction).toContain('cratera');
+                        expect(state.lastAction).toContain('coluna');
                 });
 
                 it('passa pela abertura, soma pontos e avança a contagem', () => {
-                        const state = stepOvni(flying({ obstacles: [gate({ x: 0.17 })] }), 0.05, CENTER);
+                        const state = stepOvni(flying({ obstacles: [column({ x: 0.17 })] }), 0.05, CENTER);
 
                         expect(state.result).toBeNull();
                         expect(state.passed).toBe(1);
                         expect(state.score).toBe(OVNI_POINTS_PER_GATE);
                         expect(state.obstacles[0].passed).toBe(true);
-                        expect(state.lastAction).toBe('1 de 12 crateras.');
+                        expect(state.lastAction).toBe('1 de 12 colunas.');
                 });
 
-                it('não pontua duas vezes pela mesma cratera', () => {
-                        const once = stepOvni(flying({ obstacles: [gate({ x: 0.17 })] }), 0.05, CENTER);
+                it('não pontua duas vezes pela mesma coluna', () => {
+                        const once = stepOvni(flying({ obstacles: [column({ x: 0.17 })] }), 0.05, CENTER);
                         const again = stepOvni(once, 0.05, CENTER);
 
                         expect(again.passed).toBe(1);
                         expect(again.score).toBe(OVNI_POINTS_PER_GATE);
                 });
 
-                it('conclui a fase ao passar pela última cratera', () => {
+                it('conclui a fase ao passar pela última coluna', () => {
                         const phase = currentPhase(createOvniState());
                         const state = stepOvni(
-                                flying({ passed: phase.goal - 1, obstacles: [gate({ x: 0.17 })] }),
+                                flying({ passed: phase.goal - 1, obstacles: [column({ x: 0.17 })] }),
                                 0.05,
                                 CENTER
                         );
@@ -290,8 +292,8 @@ describe('ovniEngine', () => {
                         expect(state.passed).toBe(currentPhase(state).goal);
                 });
 
-                it('descarta a cratera que já saiu da tela', () => {
-                        const state = stepOvni(flying({ obstacles: [gate({ x: -0.2 })] }), 0.05, CENTER);
+                it('descarta a coluna que já saiu da tela', () => {
+                        const state = stepOvni(flying({ obstacles: [column({ x: -0.2 })] }), 0.05, CENTER);
 
                         expect(state.obstacles).toEqual([]);
                 });
@@ -332,9 +334,9 @@ describe('ovniEngine', () => {
                         expect(state.lives).toBe(OVNI_MAX_LIVES);
                 });
 
-                it('a estrela segura a batida na cratera e devolve o disco ao voo', () => {
+                it('a estrela segura a batida na coluna e devolve o disco ao voo', () => {
                         const state = stepOvni(
-                                flying({ lives: 1, obstacles: [gate({ x: OVNI_X, gapCenter: 0.1 })] }),
+                                flying({ lives: 1, obstacles: [column({ x: OVNI_X, gapCenter: 0.1 })] }),
                                 0.033,
                                 CENTER,
                         );
@@ -348,7 +350,7 @@ describe('ovniEngine', () => {
 
                 it('a invulnerabilidade perdoa a batida logo depois', () => {
                         const state = stepOvni(
-                                flying({ invulnSeconds: 1, obstacles: [gate({ x: OVNI_X, gapCenter: 0.1 })] }),
+                                flying({ invulnSeconds: 1, obstacles: [column({ x: OVNI_X, gapCenter: 0.1 })] }),
                                 0.033,
                                 CENTER,
                         );
@@ -370,7 +372,7 @@ describe('ovniEngine', () => {
                         expect(comBolha.bubbleSeconds).toBe(OVNI_BUBBLE_SECONDS);
 
                         const atravessando = stepOvni(
-                                { ...comBolha, obstacles: [gate({ x: OVNI_X, gapCenter: 0.1 })] },
+                                { ...comBolha, obstacles: [column({ x: OVNI_X, gapCenter: 0.1 })] },
                                 0.033,
                                 CENTER,
                         );
@@ -403,7 +405,7 @@ describe('ovniEngine', () => {
                         expect(state.collectibles).toHaveLength(1);
                 });
 
-                it('a estrela aparece uma vez por fase, depois das primeiras crateras', () => {
+                it('a estrela aparece uma vez por fase, depois das primeiras colunas', () => {
                         let state = stepOvni(flying({ passed: OVNI_STAR_AT_PASSED, spawnIn: 99, ringIn: 99 }), 0.033, CENTER);
 
                         expect(state.starSpawned).toBe(true);
@@ -496,10 +498,10 @@ describe('ovniEngine', () => {
                         expect(next.bonuses).toBe(false);
                 });
 
-                it('sem bônus a batida na cratera encerra a partida, como antes', () => {
+                it('sem bônus a batida na coluna encerra a partida, como antes', () => {
                         const state = stepOvni(
                                 setOvniBonuses(
-                                        flying({ obstacles: [gate({ x: OVNI_X, gapCenter: 0.1 })] }),
+                                        flying({ obstacles: [column({ x: OVNI_X, gapCenter: 0.1 })] }),
                                         false,
                                 ),
                                 0.033,
