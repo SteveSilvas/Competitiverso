@@ -77,6 +77,8 @@ export interface OvniState {
 	/** A estrela e a bolha aparecem uma vez por fase. */
 	starSpawned: boolean;
 	bubbleSpawned: boolean;
+	/** Bônus coletáveis ligados; desligado o campo é um voo limpo, sem bônus. */
+	bonuses: boolean;
 	result: OvniResult;
 	lastAction: string;
 }
@@ -103,6 +105,7 @@ export function nextOvniPhase(state: OvniState): OvniState {
 		// Estrelas de vida e argolas são do jogador, não da fase: seguem viagem.
 		lives: state.lives,
 		rings: state.rings,
+		bonuses: state.bonuses,
 		lastAction: `Fase ${nextIndex + 1}: ${OVNI_PHASES[nextIndex].name}. Toque para decolar!`,
 	};
 }
@@ -175,8 +178,30 @@ export function createOvniState(phaseIndex = 0): OvniState {
 		invulnSeconds: 0,
 		starSpawned: false,
 		bubbleSpawned: false,
+		bonuses: true,
 		result: null,
 		lastAction: 'Segure a tela para o disco subir.',
+	};
+}
+
+/**
+ * Liga ou desliga os bônus coletáveis. Desligar é um voo limpo: os itens saem do
+ * campo, as vidas e as argolas somem e a bolha em curso acaba na hora.
+ */
+export function setOvniBonuses(state: OvniState, enabled: boolean): OvniState {
+	if (state.bonuses === enabled) return state;
+
+	return {
+		...state,
+		bonuses: enabled,
+		collectibles: enabled ? state.collectibles : [],
+		lives: enabled ? state.lives : 0,
+		rings: enabled ? state.rings : 0,
+		bubbleSeconds: enabled ? state.bubbleSeconds : 0,
+		invulnSeconds: enabled ? state.invulnSeconds : 0,
+		// A fase ainda não entregou nada: religar libera outra estrela e outra bolha.
+		starSpawned: enabled ? state.starSpawned : false,
+		bubbleSpawned: enabled ? state.bubbleSpawned : false,
 	};
 }
 
@@ -301,21 +326,24 @@ export function stepOvni(state: OvniState, dt: number, random: () => number = Ma
 	obstacles = obstacles.filter((obstacle) => obstacle.x + obstacle.width / 2 > -0.05);
 
 	// Bônus: a estrela e a bolha nascem uma vez por fase; as argolas, sem parar.
-	let collectibles = state.collectibles.map((item) => ({ ...item, x: item.x - deltaX }));
+	// No voo limpo o campo não recebe bônus nenhum.
+	let collectibles = state.bonuses
+		? state.collectibles.map((item) => ({ ...item, x: item.x - deltaX }))
+		: [];
 	collectibles = collectibles.filter((item) => item.x > -0.08);
 	let starSpawned = state.starSpawned;
 	let bubbleSpawned = state.bubbleSpawned;
-	let ringIn = state.ringIn - step;
+	let ringIn = state.bonuses ? state.ringIn - step : state.ringIn;
 
-	if (!starSpawned && state.passed >= OVNI_STAR_AT_PASSED) {
+	if (state.bonuses && !starSpawned && state.passed >= OVNI_STAR_AT_PASSED) {
 		starSpawned = true;
 		collectibles = [...collectibles, { id: nextId++, kind: 'star', x: SPAWN_X, y: 0.24 + random() * 0.5 }];
 	}
-	if (!bubbleSpawned && state.passed >= OVNI_BUBBLE_AT_PASSED) {
+	if (state.bonuses && !bubbleSpawned && state.passed >= OVNI_BUBBLE_AT_PASSED) {
 		bubbleSpawned = true;
 		collectibles = [...collectibles, { id: nextId++, kind: 'bubble', x: SPAWN_X, y: 0.24 + random() * 0.5 }];
 	}
-	if (ringIn <= 0) {
+	if (state.bonuses && ringIn <= 0) {
 		ringIn += OVNI_RING_SPACING;
 		collectibles = [...collectibles, { id: nextId++, kind: 'ring', x: SPAWN_X, y: ringHeight(y, random) }];
 	}

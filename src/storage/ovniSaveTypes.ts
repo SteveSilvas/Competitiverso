@@ -101,16 +101,18 @@ export function normalizeOvniState(value: unknown): OvniState | null {
                                 .filter((obstacle): obstacle is OvniObstacle => obstacle !== null)
                 : [];
 
-        const collectibles = Array.isArray(raw.collectibles)
-                ? raw.collectibles
-                                .slice(0, MAX_COLLECTIBLES)
-                                .map(cleanCollectible)
-                                .filter((item): item is OvniCollectible => item !== null)
-                : [];
-
-        const lives = Math.min(OVNI_MAX_LIVES, count(raw.lives) ?? 0);
-        const rings = count(raw.rings) ?? 0;
-        const bubbleSeconds = clamp(finite(raw.bubbleSeconds, 0), 0, OVNI_BUBBLE_SECONDS);
+        // Save antigo não tem a escolha: os bônus são o padrão do jogo.
+        const bonuses = raw.bonuses !== false;
+        const collectibles =
+                bonuses && Array.isArray(raw.collectibles)
+                        ? raw.collectibles
+                                        .slice(0, MAX_COLLECTIBLES)
+                                        .map(cleanCollectible)
+                                        .filter((item): item is OvniCollectible => item !== null)
+                        : [];
+        const lives = bonuses ? Math.min(OVNI_MAX_LIVES, count(raw.lives) ?? 0) : 0;
+        const rings = bonuses ? count(raw.rings) ?? 0 : 0;
+        const bubbleSeconds = bonuses ? clamp(finite(raw.bubbleSeconds, 0), 0, OVNI_BUBBLE_SECONDS) : 0;
 
         return {
                 phaseIndex,
@@ -136,6 +138,7 @@ export function normalizeOvniState(value: unknown): OvniState | null {
                 invulnSeconds: 0,
                 starSpawned: raw.starSpawned === true,
                 bubbleSpawned: raw.bubbleSpawned === true,
+                bonuses,
                 result: null,
                 lastAction: typeof raw.lastAction === 'string' ? raw.lastAction : 'Partida retomada.',
         };

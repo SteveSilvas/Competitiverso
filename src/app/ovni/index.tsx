@@ -2,6 +2,7 @@ import { BackButton } from '@/components/BackButton';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { GameSetupModal } from '@/components/GameSetupModal';
 import { Hexagon } from '@/components/Hexagon';
+import { SparkleIcon, StarIcon } from '@/components/OvniBonusIcons';
 import { OvniField } from '@/components/OvniField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { OVNI_SHIPS, findOvniShip } from '@/constants/ovniShips';
@@ -11,6 +12,7 @@ import {
         createOvniState,
         currentPhase,
         nextOvniPhase,
+        setOvniBonuses,
         setOvniThrust,
         stepOvni,
         toggleOvniPause,
@@ -19,7 +21,7 @@ import { useViewportSize } from '@/hooks/useViewportSize';
 import { clearOvniSave, readOvniSave, writeOvniSave } from '@/storage/ovniSave';
 import { isResumableOvni, type OvniSave } from '@/storage/ovniSaveTypes';
 import { colors } from '@/theme/colors';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, GestureResponderEvent, Image, Modal, Platform, Pressable, Text, View } from 'react-native';
 
 /** Quadro do jogo: 30 por segundo já é liso e gasta menos que o rAF no celular. */
@@ -37,6 +39,10 @@ export default function OvniScreen() {
         // Configuração antes de decolar: a nave escolhida fica travada até trocar de novo.
         const [shipId, setShipId] = useState(OVNI_SHIPS[0].id);
         const [pickedShipId, setPickedShipId] = useState(OVNI_SHIPS[0].id);
+        /** Bônus coletáveis na partida em curso; desligado é o voo limpo. */
+        const [bonusesEnabled, setBonusesEnabled] = useState(true);
+        /** Escolha do modal de configuração: só vale ao confirmar, como a nave. */
+        const [pickedBonuses, setPickedBonuses] = useState(true);
         const [setupVisible, setSetupVisible] = useState(true);
         /** Partida encontrada no aparelho: só o modal de entrada oferece continuar. */
         const [savedGame, setSavedGame] = useState<OvniSave | null>(null);
@@ -69,6 +75,8 @@ export default function OvniScreen() {
                         setSavedGame(saved);
                         setShipId(savedShip.id);
                         setPickedShipId(savedShip.id);
+                        setBonusesEnabled(saved.state.bonuses);
+                        setPickedBonuses(saved.state.bonuses);
                         setGame(saved.state);
                 });
                 return () => {
@@ -161,19 +169,24 @@ export default function OvniScreen() {
                 resumeAfterSetup.current = game.status === 'running';
                 if (resumeAfterSetup.current) setGame((state) => toggleOvniPause(state));
                 setPickedShipId(shipId);
+                setPickedBonuses(bonusesEnabled);
                 setSetupVisible(true);
-        }, [clearRelease, game.status, shipId]);
+        }, [bonusesEnabled, clearRelease, game.status, shipId]);
 
         /** Fecha a configuração travando (ou não) a nave escolhida. */
         const finishSetup = useCallback(
                 (lock: boolean) => {
-                        if (lock) setShipId(pickedShipId);
+                        if (lock) {
+                                setShipId(pickedShipId);
+                                setBonusesEnabled(pickedBonuses);
+                                setGame((state) => setOvniBonuses(state, pickedBonuses));
+                        }
                         setSetupVisible(false);
                         if (!resumeAfterSetup.current) return;
                         resumeAfterSetup.current = false;
                         setGame((state) => (state.status === 'paused' ? toggleOvniPause(state) : state));
                 },
-                [pickedShipId],
+                [pickedBonuses, pickedShipId],
         );
 
         /**
@@ -181,12 +194,17 @@ export default function OvniScreen() {
          * como `paused`; `resume` devolve o voo, e o "continuar depois" deixa o disco
          * parado até o jogador apertar Continuar.
          */
-        const closeEntry = useCallback((resume: boolean) => {
-                setSavedGame(null);
-                setSetupVisible(false);
-                if (!resume) return;
-                setGame((state) => (state.status === 'paused' ? toggleOvniPause(state) : state));
-        }, []);
+        const closeEntry = useCallback(
+                (resume: boolean) => {
+                        setSavedGame(null);
+                        setSetupVisible(false);
+                        setBonusesEnabled(pickedBonuses);
+                        setGame((state) => setOvniBonuses(state, pickedBonuses));
+                        if (!resume) return;
+                        setGame((state) => (state.status === 'paused' ? toggleOvniPause(state) : state));
+                },
+                [pickedBonuses],
+        );
 
         /** Descarta a partida guardada e começa outra com a nave escolhida no carrossel. */
         const startNewGame = useCallback(() => {
@@ -197,17 +215,18 @@ export default function OvniScreen() {
                 void clearOvniSave();
                 setSavedGame(null);
                 setShipId(pickedShipId);
+                setBonusesEnabled(pickedBonuses);
                 setSetupVisible(false);
-                setGame(createOvniState());
-        }, [clearRelease, pickedShipId]);
+                setGame(setOvniBonuses(createOvniState(), pickedBonuses));
+        }, [clearRelease, pickedBonuses, pickedShipId]);
 
         const restart = useCallback(() => {
                 clearRelease();
                 pressing.current = false;
                 thrustUntil.current = 0;
                 void clearOvniSave();
-                setGame(createOvniState());
-        }, [clearRelease]);
+                setGame(setOvniBonuses(createOvniState(), bonusesEnabled));
+        }, [bonusesEnabled, clearRelease]);
 
         // Controles por teclado na versão Web (Barra de Espaço ou Seta para cima)
         useEffect(() => {
@@ -312,7 +331,7 @@ export default function OvniScreen() {
                                                                 fillOpacity={sparkleEnabled ? 0.22 : 0.08}
                                                                 strokeWidth={1.4}
                                                         >
-                                                                <Text style={{ fontSize: 15, opacity: sparkleEnabled ? 1 : 0.4 }}>✨</Text>
+                                                                <SparkleIcon size={17} dimmed={!sparkleEnabled} />
                                                         </Hexagon>
                                                         <Text
                                                                 numberOfLines={1}
@@ -435,7 +454,10 @@ export default function OvniScreen() {
                                                                         clearRelease();
                                                                         pressing.current = false;
                                                                         thrustUntil.current = 0;
-                                                                        setGame((state) => (cleared ? nextOvniPhase(state) : createOvniState(state.phaseIndex)));
+                                                                        setGame((state) => {
+                                                                                if (cleared) return nextOvniPhase(state);
+                                                                                return setOvniBonuses(createOvniState(state.phaseIndex), state.bonuses);
+                                                                        });
                                                                 }}
                                                                 accessibilityRole="button"
                                                                 style={{
@@ -460,7 +482,7 @@ export default function OvniScreen() {
                                                                                 clearRelease();
                                                                                 pressing.current = false;
                                                                                 thrustUntil.current = 0;
-                                                                                setGame((state) => createOvniState(state.phaseIndex));
+                                                                                setGame((state) => setOvniBonuses(createOvniState(state.phaseIndex), state.bonuses));
                                                                         }}
                                                                         accessibilityRole="button"
                                                                         className="mt-4 py-2 px-4 active:opacity-70"
@@ -498,35 +520,70 @@ export default function OvniScreen() {
                         dismissLabel={savedGame ? 'Continuar depois' : 'Jogar com a nave atual'}
                         testID="ovni-setup"
                 >
-                        <View className="items-center mt-3 mb-1">
-                                <Pressable
-                                        onPress={() => setSparkleEnabled((prev) => !prev)}
-                                        accessibilityRole="button"
-                                        accessibilityState={{ selected: sparkleEnabled }}
+                        <View className="items-center gap-2.5 mt-3 mb-1">
+                                <SetupToggle
                                         testID="ovni-setup-rastro"
-                                        className="flex-row items-center gap-3 bg-space-deep/80 border border-space-border rounded-2xl px-4 py-2.5 active:opacity-80"
-                                >
-                                        <Hexagon
-                                                width={40}
-                                                color={sparkleEnabled ? colors.pastelPeach : '#64748B'}
-                                                fillOpacity={sparkleEnabled ? 0.24 : 0.08}
-                                                strokeWidth={1.5}
-                                        >
-                                                <Text style={{ fontSize: 15, opacity: sparkleEnabled ? 1 : 0.4 }}>✨</Text>
-                                        </Hexagon>
-                                        <View>
-                                                <Text className="text-slate-100 text-xs font-extrabold">Rastro Cintilante</Text>
-                                                <Text
-                                                        className="text-[11px] font-bold"
-                                                        style={{ color: sparkleEnabled ? colors.pastelPeach : '#94A3B8' }}
-                                                >
-                                                        {sparkleEnabled ? 'Ligado · brilho estelar' : 'Desligado'}
-                                                </Text>
-                                        </View>
-                                </Pressable>
+                                        label="Rastro Cintilante"
+                                        hint={sparkleEnabled ? 'Ligado · brilho estelar' : 'Desligado'}
+                                        active={sparkleEnabled}
+                                        color={colors.pastelPeach}
+                                        onPress={() => setSparkleEnabled((prev) => !prev)}
+                                        icon={<SparkleIcon size={17} dimmed={!sparkleEnabled} />}
+                                />
+                                <SetupToggle
+                                        testID="ovni-setup-bonus"
+                                        label="Bônus coletáveis"
+                                        hint={pickedBonuses ? 'Ligado · estrela, bolha e argolas' : 'Desligado · voo limpo'}
+                                        active={pickedBonuses}
+                                        color={colors.bonusStar}
+                                        onPress={() => setPickedBonuses((prev) => !prev)}
+                                        icon={<StarIcon size={18} dimmed={!pickedBonuses} />}
+                                />
                         </View>
                 </GameSetupModal>
                 </ScreenContainer>
+        );
+}
+
+interface SetupToggleProps {
+        testID: string;
+        label: string;
+        hint: string;
+        active: boolean;
+        color: string;
+        icon: ReactNode;
+        onPress: () => void;
+}
+
+/** Opção liga/desliga do modal de configuração: hexágono na cor do modo, nome e estado. */
+function SetupToggle({ testID, label, hint, active, color, icon, onPress }: SetupToggleProps) {
+        return (
+                <Pressable
+                        onPress={onPress}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        accessibilityLabel={`${label}: ${hint}`}
+                        testID={testID}
+                        className="flex-row items-center gap-3 bg-space-deep/80 border border-space-border rounded-2xl px-4 py-2.5 active:opacity-80"
+                >
+                        <Hexagon
+                                width={40}
+                                color={active ? color : '#64748B'}
+                                fillOpacity={active ? 0.24 : 0.08}
+                                strokeWidth={1.5}
+                        >
+                                {icon}
+                        </Hexagon>
+                        <View>
+                                <Text className="text-slate-100 text-xs font-extrabold">{label}</Text>
+                                <Text
+                                        className="text-[11px] font-bold"
+                                        style={{ color: active ? color : '#94A3B8' }}
+                                >
+                                        {hint}
+                                </Text>
+                        </View>
+                </Pressable>
         );
 }
 
@@ -534,5 +591,6 @@ export default function OvniScreen() {
 function savedSummary(state: OvniState): string {
         const savedPhase = currentPhase(state);
         const pontos = state.score === 1 ? '1 ponto' : `${state.score} pontos`;
-        return `Fase ${savedPhase.id} · ${savedPhase.name} · ${pontos}`;
+        const bonus = state.bonuses ? '' : ' · voo limpo';
+        return `Fase ${savedPhase.id} · ${savedPhase.name} · ${pontos}${bonus}`;
 }

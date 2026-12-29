@@ -12,6 +12,7 @@ import {
         createOvniState,
         currentPhase,
         nextOvniPhase,
+        setOvniBonuses,
         setOvniThrust,
         startOvni,
         stepOvni,
@@ -436,6 +437,77 @@ describe('ovniEngine', () => {
                         expect(next.starSpawned).toBe(false);
                         expect(next.bubbleSpawned).toBe(false);
                         expect(next.collectibles).toEqual([]);
+                });
+
+                it('desligar os bônus limpa o campo e zera vidas, argolas e bolha', () => {
+                        const state = setOvniBonuses(
+                                flying({
+                                        lives: 2,
+                                        rings: 9,
+                                        bubbleSeconds: 3,
+                                        invulnSeconds: 1,
+                                        starSpawned: true,
+                                        bubbleSpawned: true,
+                                        collectibles: [collectible('star', { x: 0.6 }), collectible('ring', { id: 41 })],
+                                }),
+                                false,
+                        );
+
+                        expect(state.bonuses).toBe(false);
+                        expect(state.collectibles).toEqual([]);
+                        expect(state.lives).toBe(0);
+                        expect(state.rings).toBe(0);
+                        expect(state.bubbleSeconds).toBe(0);
+                        expect(state.invulnSeconds).toBe(0);
+                        // Religar libera outra estrela e outra bolha nesta fase.
+                        expect(state.starSpawned).toBe(false);
+                        expect(state.bubbleSpawned).toBe(false);
+                });
+
+                it('religar os bônus não devolve o que foi zerado', () => {
+                        const off = setOvniBonuses(flying({ lives: 1, rings: 4 }), false);
+                        const on = setOvniBonuses(off, true);
+
+                        expect(on.bonuses).toBe(true);
+                        expect(on.lives).toBe(0);
+                        expect(on.rings).toBe(0);
+                });
+
+                it('no voo limpo o campo não recebe estrela, bolha nem argola', () => {
+                        let state = setOvniBonuses(
+                                flying({ passed: OVNI_BUBBLE_AT_PASSED + 5, ringIn: 0, starSpawned: false, bubbleSpawned: false }),
+                                false,
+                        );
+
+                        for (let i = 0; i < 200; i += 1) {
+                                state = stepOvni({ ...state, y: 0.5, vy: 0, thrust: true }, 0.033, CENTER);
+                        }
+
+                        expect(state.collectibles).toEqual([]);
+                        expect(state.starSpawned).toBe(false);
+                        expect(state.bubbleSpawned).toBe(false);
+                        expect(state.rings).toBe(0);
+                        expect(state.lives).toBe(0);
+                });
+
+                it('a fase nova mantém a escolha do voo limpo', () => {
+                        const next = nextOvniPhase(setOvniBonuses(flying(), false));
+
+                        expect(next.bonuses).toBe(false);
+                });
+
+                it('sem bônus a batida na cratera encerra a partida, como antes', () => {
+                        const state = stepOvni(
+                                setOvniBonuses(
+                                        flying({ obstacles: [gate({ x: OVNI_X, gapCenter: 0.1 })] }),
+                                        false,
+                                ),
+                                0.033,
+                                CENTER,
+                        );
+
+                        expect(state.status).toBe('over');
+                        expect(state.result).toBe('crash');
                 });
         });
 });

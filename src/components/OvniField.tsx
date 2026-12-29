@@ -1,3 +1,4 @@
+import { BubbleIcon, RingIcon, StarIcon } from '@/components/OvniBonusIcons';
 import { findOvniShip, type OvniFlame } from '@/constants/ovniShips';
 import {
 	OVNI_HALF_W,
@@ -9,7 +10,6 @@ import {
 import { colors } from '@/theme/colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Polygon } from 'react-native-svg';
 
 interface OvniFieldProps {
 	state: OvniState;
@@ -26,66 +26,6 @@ interface OvniFieldProps {
 const UFO_SPRITE = require('../../assets/images/ovni/disco.png');
 /** Sem nave escolhida vale a prata, que é a chama azul de gás. */
 const FLAME_GAS = findOvniShip('prata').flame;
-
-/** Estrela de cinco pontas num quadrado de 24x24, ponta para cima. */
-const STAR_POINTS =
-	'12,1 14.7,8.28 22.46,8.6 16.37,13.42 18.47,20.9 12,16.6 5.53,20.9 7.63,13.42 1.54,8.6 9.3,8.28';
-
-/** Estrela de vida: dourada quando recolhida, apagada quando o espaço está vazio. */
-function StarIcon({ size, dimmed = false }: { size: number; dimmed?: boolean }) {
-	return (
-		<Svg width={size} height={size} viewBox="0 0 24 24">
-			<Polygon
-				points={STAR_POINTS}
-				fill={dimmed ? 'rgba(148, 163, 184, 0.22)' : colors.bonusStar}
-				stroke={dimmed ? 'rgba(148, 163, 184, 0.45)' : colors.bonusStarEdge}
-				strokeWidth={1.2}
-				strokeLinejoin="round"
-			/>
-		</Svg>
-	);
-}
-
-/** Argola dourada: o mesmo aro no campo e no contador do canto. */
-function RingIcon({ size }: { size: number }) {
-	return (
-		<Svg width={size} height={size} viewBox="0 0 24 24">
-			<Circle cx={12} cy={12} r={8} stroke={colors.bonusRingDeep} strokeWidth={5.5} fill="none" />
-			<Circle cx={12} cy={12} r={8} stroke={colors.bonusRing} strokeWidth={3.2} fill="none" />
-			<Circle cx={12} cy={12} r={9.4} stroke={colors.bonusRingLight} strokeWidth={0.9} fill="none" />
-		</Svg>
-	);
-}
-
-/** Bolha de sabão: miolo translúcido, borda clara e um reflexo na lateral. */
-function BubbleIcon({ size }: { size: number }) {
-	return (
-		<View style={{ width: size, height: size }}>
-			<View
-				style={{
-					width: size,
-					height: size,
-					borderRadius: size / 2,
-					backgroundColor: colors.bonusBubbleBody,
-					borderWidth: Math.max(1, size * 0.07),
-					borderColor: colors.bonusBubbleRim,
-				}}
-			/>
-			<View
-				style={{
-					position: 'absolute',
-					top: size * 0.16,
-					left: size * 0.2,
-					width: size * 0.26,
-					height: size * 0.18,
-					borderRadius: size * 0.13,
-					backgroundColor: colors.bonusBubbleLight,
-					transform: [{ rotate: '-24deg' }],
-				}}
-			/>
-		</View>
-	);
-}
 
 /** Bônus no campo: o centro vem em frações do campo, como os obstáculos. */
 function CollectibleItem({ item, width, height }: { item: OvniCollectible; width: number; height: number }) {
@@ -464,22 +404,25 @@ export function OvniField({ state, width, height, ship, flame = FLAME_GAS, spark
 				/>
 			</View>
 
-			{/* HUD DOS BÔNUS: argolas à esquerda, estrelas de vida à direita */}
-			<View pointerEvents="none" style={styles.hud}>
-				<View testID="ovni-hud-argolas" style={styles.hudPill}>
-					<RingIcon size={hudIconSize} />
-					<Text style={styles.hudValue}>{state.rings}</Text>
+			{/* HUD DOS BÔNUS: argolas à esquerda, estrelas de vida à direita.
+			    No voo limpo não há bônus, então o HUD também sai. */}
+			{state.bonuses && (
+				<View pointerEvents="none" style={styles.hud}>
+					<View testID="ovni-hud-argolas" style={styles.hudPill}>
+						<RingIcon size={hudIconSize} />
+						<Text style={styles.hudValue}>{state.rings}</Text>
+					</View>
+					<View testID="ovni-hud-estrelas" style={[styles.hudPill, styles.hudStars]}>
+						{state.lives === 0 ? (
+							<StarIcon size={hudIconSize} dimmed />
+						) : (
+							Array.from({ length: Math.min(state.lives, OVNI_MAX_LIVES) }, (_, index) => (
+								<StarIcon key={index} size={hudIconSize} />
+							))
+						)}
+					</View>
 				</View>
-				<View testID="ovni-hud-estrelas" style={[styles.hudPill, styles.hudStars]}>
-					{state.lives === 0 ? (
-						<StarIcon size={hudIconSize} dimmed />
-					) : (
-						Array.from({ length: Math.min(state.lives, OVNI_MAX_LIVES) }, (_, index) => (
-							<StarIcon key={index} size={hudIconSize} />
-						))
-					)}
-				</View>
-			</View>
+			)}
 
 		</View>
 	);

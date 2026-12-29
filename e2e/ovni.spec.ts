@@ -247,6 +247,40 @@ test.describe('Ovni', () => {
                 await expect(page.getByTestId('ovni-obstaculos')).toContainText('5/18');
         });
 
+        test('o modal deixa escolher entre bônus e voo limpo', async ({ page }) => {
+                await page.goto('/ovni');
+
+                const bonus = page.getByTestId('ovni-setup-bonus');
+                await expect(bonus).toHaveAttribute('aria-label', 'Bônus coletáveis: Ligado · estrela, bolha e argolas');
+                await expect(page.getByTestId('ovni-setup-rastro')).toBeVisible();
+
+                await bonus.click();
+                await expect(bonus).toHaveAttribute('aria-label', 'Bônus coletáveis: Desligado · voo limpo');
+
+                await page.getByTestId('ovni-setup-confirm').click();
+                await expect(page.getByTestId('ovni-setup')).toBeHidden();
+
+                // Sem bônus o campo não tem HUD nos cantos nem item para recolher.
+                await expect(page.getByTestId('ovni-hud-argolas')).toHaveCount(0);
+                await expect(page.getByTestId('ovni-hud-estrelas')).toHaveCount(0);
+                await expect(page.getByTestId('ovni-coletavel-star')).toHaveCount(0);
+
+                // E a escolha sobrevive ao Reiniciar, sem voltar a ligar os bônus.
+                await page.getByRole('button', { name: 'Reiniciar' }).click();
+                await expect(page.getByTestId('ovni-hud-argolas')).toHaveCount(0);
+
+                // Reabrir a configuração mostra o voo limpo marcado e religa ao confirmar.
+                await page.getByTestId('ovni-nave').click();
+                await expect(page.getByTestId('ovni-setup')).toBeVisible();
+                await expect(page.getByTestId('ovni-setup-bonus')).toHaveAttribute(
+                        'aria-label',
+                        'Bônus coletáveis: Desligado · voo limpo',
+                );
+                await page.getByTestId('ovni-setup-bonus').click();
+                await page.getByTestId('ovni-setup-confirm').click();
+                await expect(page.getByTestId('ovni-hud-argolas')).toBeVisible();
+        });
+
         test('os bônus ficam no campo com os contadores nos cantos', async ({ page }) => {
                 await page.addInitScript((save) => {
                         localStorage.setItem('competitiverso:ovni', JSON.stringify(save));

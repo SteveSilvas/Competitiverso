@@ -97,6 +97,28 @@ describe('normalizeOvniState', () => {
                 expect(state?.collectibles[0].kind).toBe('star');
         });
 
+        it('save sem a escolha volta com os bônus ligados', () => {
+                const state = normalizeOvniState(emVoo({ lives: 1, rings: 3 }));
+
+                expect(state?.bonuses).toBe(true);
+                expect(state?.lives).toBe(1);
+                expect(state?.rings).toBe(3);
+        });
+
+        it('voo limpo guardado volta sem bônus no campo nem nos contadores', () => {
+                const state = normalizeOvniState({
+                        ...emVoo({ lives: 2, rings: 9, bubbleSeconds: 3, starSpawned: true }),
+                        bonuses: false,
+                        collectibles: [{ id: 7, kind: 'star', x: 0.8, y: 0.4 }],
+                });
+
+                expect(state?.bonuses).toBe(false);
+                expect(state?.lives).toBe(0);
+                expect(state?.rings).toBe(0);
+                expect(state?.bubbleSeconds).toBe(0);
+                expect(state?.collectibles).toEqual([]);
+        });
+
         it('joga fora obstáculo estragado e segura a posição nos limites', () => {
                 const state = normalizeOvniState({
                         ...emVoo({ y: 7, vy: -9 }),
