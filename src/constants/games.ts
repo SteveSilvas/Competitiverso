@@ -150,11 +150,12 @@ export const GAMES_CATALOG: GameItem[] = [
 		id: 'ovni',
 		title: 'Ovni',
 		subtitle: 'Desvie das colunas com gravidade lunar',
-		players: '1 jogador',
+		players: '1 jogador, ou 2 na sala',
 		accentColor: '#818CF8',
 		emoji: '🛸',
 		route: '/ovni',
 		available: true,
+		online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/ovni.png'),
 	},
 	{

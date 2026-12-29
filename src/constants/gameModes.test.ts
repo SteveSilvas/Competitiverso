@@ -18,6 +18,12 @@ describe('modo com que o jogo abre', () => {
 		expect(entryMode('blocos', 'bot')).toBe('bot');
 	});
 
+	it('o Ovni tem sala de dois aparelhos, mas não versus', () => {
+		expect(supportsMode('ovni', 'bot')).toBe(true);
+		expect(supportsMode('ovni', 'versus')).toBe(false);
+		expect(modesFor('ovni').includes('lan')).toBe(lanAvailable());
+	});
+
 	it('a Cobrinha passou a ter sala de dois aparelhos', () => {
 		expect(supportsMode('cobrinha', 'solo')).toBe(true);
 		expect(supportsMode('cobrinha', 'versus')).toBe(true);

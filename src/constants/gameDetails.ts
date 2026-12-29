@@ -209,6 +209,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'Passe pela abertura da coluna: bater na rocha ou no solo lunar encerra a partida.',
 			'Cada coluna ultrapassada vale 10 pontos e a abertura fecha um pouco até o fim da fase.',
 			'Fase 1 tem 12 colunas na Lua. O teto é livre: encostar nele não quebra o disco.',
+			'Na sala (dois aparelhos) cada um voa a própria travessia: quem passar mais colunas vence, o placar desempata e completar a fase é a linha de chegada. A nave é só sua; os bônus valem sempre.',
 		],
 		links: [
 			{ label: 'Lua — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Lua' },

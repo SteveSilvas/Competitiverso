@@ -450,4 +450,14 @@ test.describe('Ovni', () => {
                         page.getByRole('button', { name: /^Versus\. Este jogo ainda não tem esse modo\.$/ })
                 ).toBeVisible();
         });
+
+        test('a sala do Ovni abre no portão e avisa que a rede é só no app', async ({ page }) => {
+                await page.goto('/ovni/online');
+
+                // No navegador não há transporte: o portão explica em vez de fingir conexão.
+                await expect(page.getByText('Partida por Bluetooth só no app Android')).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Voltar para a home' })).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Voltar', exact: true })).toBeVisible();
+                await expect(page.getByRole('button', { name: /Modo de jogo/ })).toBeVisible();
+        });
 });
