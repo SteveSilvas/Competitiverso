@@ -1,3 +1,5 @@
+import type { LanRoomInfo } from '@/net/lanDiscovery';
+
 export interface NearbyPeer {
 	peerId: string;
 	name: string;
@@ -23,6 +25,8 @@ export interface NearbyApi {
 	isAvailable(): Promise<boolean>;
 	advertise(name: string): Promise<string>;
 	discover(name: string): Promise<string>;
+	/** Sala por rede local: o Bluetooth descobre pelo anúncio e não precisa disto. */
+	scan?(): Promise<LanRoomInfo[]>;
 	stop(): Promise<void>;
 	connect(peerId: string): Promise<void>;
 	accept(peerId: string): Promise<void>;

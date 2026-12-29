@@ -1,3 +1,4 @@
+import type { LanRoomInfo } from '@/net/lanDiscovery';
 import type { NearbyPeer } from '@/net/nearbyTypes';
 import { createContext, useContext } from 'react';
 import type { RoomAbandonment, RoomParticipant, RoomSnapshot } from './roomTypes';
@@ -66,6 +67,8 @@ export interface RoomContextValue {
         skipNicknamePrompt(): void;
         createRoom(code?: string, transport?: RoomTransportKind): Promise<void>;
         joinRoom(code: string, address?: string): Promise<void>;
+        /** Procura salas abertas no Wi-Fi; vazio no Bluetooth e no navegador. */
+        scanRooms(): Promise<LanRoomInfo[]>;
         connectTo(peer: NearbyPeer): Promise<void>;
         reconnect(): Promise<void>;
         leaveRoom(): Promise<void>;

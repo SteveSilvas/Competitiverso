@@ -13,11 +13,11 @@ const STEPS = [
         },
         {
                 title: 'Crie a sala',
-                body: 'Toque em Criar sala. No Bluetooth aparece um código de 4 dígitos; na rede local aparecem o código e o IP do aparelho anfitrião.',
+                body: 'Toque em Criar sala. No Bluetooth aparece um código de 4 dígitos; na rede local aparecem o código, o IP e o botão de compartilhar o link do convite (ele já leva endereço e código).',
         },
         {
                 title: 'Entre pelo código',
-                body: 'No Bluetooth, digite o código e toque em Procurar. Na rede local, digite o IP e o código e toque em Conectar. Todos precisam estar no mesmo Wi-Fi.',
+                body: 'No Bluetooth, digite o código e toque em Procurar. Na rede local, toque em Procurar salas na rede e entre na sala que aparecer na lista — ou abra o link do convite que o anfitrião mandou. O IP e o código continuam valendo para quem preferir digitar. Todos precisam estar no mesmo Wi-Fi.',
         },
         {
                 title: 'Adicione mais gente',
@@ -36,7 +36,7 @@ const STEPS = [
 const TROUBLES = [
         {
                 title: 'A sala não aparece',
-                body: 'No Bluetooth, confirme o código, o Bluetooth ligado e as permissões de dispositivos próximos e localização. Na rede local, confirme o IP, o código e se os dois aparelhos estão no mesmo Wi-Fi.',
+                body: 'No Bluetooth, confirme o código, o Bluetooth ligado e as permissões de dispositivos próximos e localização. Na rede local, confirme se os dois aparelhos estão no mesmo Wi-Fi — a varredura só acha a sala se o roteador não isolar os aparelhos (AP isolation); com a rede isolada, entre pelo IP do anfitrião.',
         },
         {
                 title: 'O modo não aparece',

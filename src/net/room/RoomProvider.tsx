@@ -732,6 +732,12 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                 [applySnapshot, prepare, resetReconnectState, selectTransport],
         );
 
+        /** Varredura da rede local: só o Wi-Fi tem o que procurar, o Bluetooth já anuncia. */
+        const scanRooms = useCallback(async () => {
+                if (transportRef.current !== 'lan') return [];
+                return roomTransport.scan?.().catch(() => []) ?? [];
+        }, []);
+
         const connectTo = useCallback(async (peer: NearbyPeer) => {
                 setError(null);
                 setPhase('CONNECTING');
@@ -927,6 +933,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         skipNicknamePrompt,
                         createRoom,
                         joinRoom,
+                        scanRooms,
                         connectTo,
                         reconnect,
                         leaveRoom,
@@ -962,6 +969,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
                         skipNicknamePrompt,
                         createRoom,
                         joinRoom,
+                        scanRooms,
                         connectTo,
                         reconnect,
                         leaveRoom,

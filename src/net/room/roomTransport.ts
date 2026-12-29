@@ -48,6 +48,7 @@ export const roomTransport: NearbyApi = {
         isAvailable: () => active().isAvailable(),
         advertise: (name) => active().advertise(name),
         discover: (name) => active().discover(name),
+        scan: () => active().scan?.() ?? Promise.resolve([]),
         stop: async () => {
                 await nearby.stop().catch(() => {});
                 await lan.stop().catch(() => {});

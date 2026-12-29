@@ -61,6 +61,13 @@ export function isPeerForRoom(peerName: string, code: string): boolean {
         return peerName === serviceName(code);
 }
 
+/** Caminho de volta de `serviceName`: o anfitrião da rede local responde com o código. */
+export function roomCodeFromService(peerName: string): string | null {
+        if (!peerName.startsWith(ROOM_SERVICE_PREFIX)) return null;
+        const code = peerName.slice(ROOM_SERVICE_PREFIX.length).trim();
+        return /^\d{4}$/.test(code) ? code : null;
+}
+
 export function randomRoomCode(): string {
         return String(Math.floor(1000 + Math.random() * 9000));
 }

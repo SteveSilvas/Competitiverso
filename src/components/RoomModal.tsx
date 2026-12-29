@@ -1,9 +1,10 @@
 import { useWaitingGame } from '@/components/RoomGameBanner';
+import { buildRoomLink, type LanRoomInfo } from '@/net/lanDiscovery';
 import { useRoom } from '@/net/room/roomContext';
 import { AUTO_RECONNECT_ATTEMPTS } from '@/net/room/roomTypes';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 
 /**
  * Sala local (Bluetooth ou Wi-Fi): criar, entrar pelo código e acompanhar quem está dentro.
@@ -14,6 +15,9 @@ export function RoomModal() {
 	const [codeInput, setCodeInput] = useState('');
 	const [showHint, setShowHint] = useState(false);
 	const [addressInput, setAddressInput] = useState('');
+	const [searchingNet, setSearchingNet] = useState(false);
+	const [netRooms, setNetRooms] = useState<LanRoomInfo[]>([]);
+	const [netScanDone, setNetScanDone] = useState(false);
 
 	const waitingGame = useWaitingGame();
 	const lan = room.transport === 'lan';
@@ -21,6 +25,28 @@ export function RoomModal() {
 	const searching = room.phase === 'SEARCHING' || room.phase === 'CONNECTING';
 	const full = room.participants.length >= room.maxParticipants;
 	const reconnecting = room.canReconnect && !inRoom;
+
+	const scanNetwork = async () => {
+		setSearchingNet(true);
+		setNetScanDone(false);
+		try {
+			setNetRooms(await room.scanRooms());
+		} catch {
+			setNetRooms([]);
+		} finally {
+			setSearchingNet(false);
+			setNetScanDone(true);
+		}
+	};
+
+	const shareRoom = () => {
+		if (!room.lanAddress) return;
+		const link = buildRoomLink(room.lanAddress, room.code);
+		Share.share({
+			title: `Sala ${room.code} no Competitiverso`,
+			message: `Sala ${room.code} no Competitiverso. Abra no mesmo Wi-Fi: ${link}\nEndereço: ${room.lanAddress}`,
+		}).catch(() => {});
+	};
 
 	return (
 		<Modal visible={room.modalOpen} transparent animationType="fade" onRequestClose={room.closeModal}>
@@ -115,7 +141,7 @@ export function RoomModal() {
 								<>
 									<Text className="text-slate-500 text-xs mb-3 leading-4">
 										{lan
-											? 'Um celular cria a sala e mostra o IP. Os outros entram com esse IP e o código, todos no mesmo Wi-Fi.'
+											? 'Um celular cria a sala e mostra o IP e o link. No outro, toque em Procurar salas na rede — ou entre pelo IP e o código. Todos no mesmo Wi-Fi.'
 											: 'Um celular cria a sala, os outros entram com o código. Todos precisam estar com o app aberto e o Bluetooth ligado.'}
 									</Text>
 
@@ -128,6 +154,51 @@ export function RoomModal() {
 											Criar sala
 										</Text>
 									</Pressable>
+
+									{lan && (
+										<View className="mt-3">
+											<Pressable
+												testID="room-scan"
+												onPress={scanNetwork}
+												disabled={searchingNet}
+												accessibilityRole="button"
+												accessibilityLabel="Procurar salas na rede"
+												className="py-3 rounded-xl border border-pastel-sky/50 bg-pastel-sky/10 active:opacity-80"
+											>
+												<Text className="text-center text-pastel-sky font-extrabold text-sm">
+													{searchingNet ? 'Procurando no Wi-Fi…' : 'Procurar salas na rede'}
+												</Text>
+											</Pressable>
+
+											{netRooms.map((found) => (
+												<Pressable
+													key={found.address}
+													testID={`room-scan-${found.code}`}
+													onPress={() => room.joinRoom(found.code, found.address)}
+													accessibilityRole="button"
+													accessibilityLabel={`Entrar na sala ${found.code}`}
+													className="mt-2 bg-space-bg border border-pastel-mint/40 rounded-xl px-4 py-3 flex-row items-center justify-between active:opacity-80"
+												>
+													<View>
+														<Text className="text-slate-100 text-sm font-bold">
+															Sala {found.code}
+														</Text>
+														<Text className="text-slate-500 text-[10px] mt-0.5">
+															{found.address}
+														</Text>
+													</View>
+													<Text className="text-pastel-mint text-xs font-extrabold">Entrar</Text>
+												</Pressable>
+											))}
+
+											{netScanDone && !searchingNet && netRooms.length === 0 && (
+												<Text className="text-slate-500 text-[11px] mt-2 leading-4">
+													Nenhuma sala encontrada nesta rede. Confira se o anfitrião abriu a sala e se os dois estão
+													no mesmo Wi-Fi. Dá para entrar pelo IP abaixo.
+												</Text>
+											)}
+										</View>
+									)}
 
 									<View className="flex-row items-center gap-2 my-4">
 										<View className="flex-1 h-px bg-space-border" />
@@ -241,7 +312,7 @@ export function RoomModal() {
 										<Text className="text-slate-400 text-[11px] mt-2 leading-4">
 											{room.seat === 'HOST'
 												? lan
-													? 'Deixe a sala aberta. No outro celular, toque em Rede local, digite este IP e o código.'
+													? 'Deixe a sala aberta. No outro celular, toque em Procurar salas na rede, ou mande o link do convite.'
 													: 'Deixe a sala aberta. No outro celular, toque em Sala Bluetooth e digite este código.'
 												: lan
 													? 'Você entrou pela rede local. Se a conexão cair, reconecte pelo mesmo IP.'
@@ -259,9 +330,22 @@ export function RoomModal() {
 											</Text>
 											<Text className="text-slate-400 text-[11px] mt-2 leading-4">
 												{room.seat === 'HOST'
-													? 'Mostre este IP para quem vai entrar. Todos precisam estar no mesmo Wi-Fi.'
+													? 'Mostre este IP para quem vai entrar, ou mande o link: ele já vem com o endereço e o código.'
 													: 'Guarde este IP para reconectar se a conexão cair.'}
 											</Text>
+											{room.seat === 'HOST' && (
+												<Pressable
+													testID="room-share"
+													onPress={shareRoom}
+													accessibilityRole="button"
+													accessibilityLabel="Compartilhar link da sala"
+													className="mt-2 py-2.5 rounded-xl border border-pastel-sky/50 bg-pastel-sky/10 active:opacity-80"
+												>
+													<Text className="text-center text-pastel-sky font-extrabold text-xs">
+														Compartilhar link da sala
+													</Text>
+												</Pressable>
+											)}
 										</View>
 									)}
 
