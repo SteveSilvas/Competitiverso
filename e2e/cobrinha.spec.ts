@@ -2,13 +2,28 @@ import { expect, test, type Page } from '@playwright/test';
 import { dragFrom, openHome } from './helpers';
 
 /**
- * O chip da borda não escreve mais o nome da regra: o ícone é que diz. Caixa
- * sólida com o zigue-zague do choque = duras; caixa pontilhada = atravessáveis.
+ * O botão da borda não escreve o nome da regra: o ícone é que diz. Caixa sólida
+ * com o zigue-zague do choque = duras; caixa pontilhada = atravessáveis.
  */
 async function expectBordersChip(page: Page, walls: 'duras' | 'atravessáveis') {
         const chip = page.getByTestId('cobrinha-bordas');
         await expect(chip).toHaveAccessibleName(new RegExp(`Bordas ${walls}`, 'i'));
         await expect(chip.getByText('Bordas')).toBeVisible();
+
+        // Hexágono regular, no mesmo tamanho do botão de modo: um polígono e
+        // nenhuma caixa (fundo, borda ou canto) por trás do ícone.
+        await expect(chip.locator('svg polygon')).toHaveCount(1);
+        const caixas = await chip.evaluate((el) =>
+                Array.from(el.querySelectorAll('*')).filter((node) => {
+                        const style = getComputedStyle(node);
+                        return (
+                                style.borderTopLeftRadius !== '0px' ||
+                                style.borderTopWidth !== '0px' ||
+                                style.backgroundColor !== 'rgba(0, 0, 0, 0)'
+                        );
+                }).length,
+        );
+        expect(caixas).toBe(0);
 
         const dashed = await chip.locator('rect').getAttribute('stroke-dasharray');
         expect(dashed === null).toBe(walls === 'duras');

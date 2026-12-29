@@ -1,4 +1,5 @@
 import { COBRINHA_COLORS } from '@/components/CobrinhaBoard';
+import { Hexagon } from '@/components/Hexagon';
 import { GameSetupModal, type SetupOption } from '@/components/GameSetupModal';
 import { CobrinhaWalls } from '@/engines/cobrinha/cobrinhaEngine';
 import { colors } from '@/theme/colors';
@@ -79,7 +80,7 @@ interface ChipProps {
 }
 
 /**
- * Ícone do chip da borda: caixa pontilhada quando a cobra atravessa, caixa com
+ * Ícone do botão da borda: caixa pontilhada quando a cobra atravessa, caixa com
  * o zigue-zague do choque quando bater na borda encerra a partida.
  */
 function BorderIcon({ walls, color, size = 20 }: { walls: CobrinhaWalls; color: string; size?: number }) {
@@ -110,7 +111,10 @@ function BorderIcon({ walls, color, size = 20 }: { walls: CobrinhaWalls; color: 
 	);
 }
 
-/** Botão ao lado do modo de jogo: o ícone mostra a borda em uso e reabre a escolha. */
+/**
+ * Botão ao lado do modo de jogo, no mesmo hexágono de 42 px das outras telas:
+ * o ícone mostra a borda em uso e reabre a escolha.
+ */
 export function CobrinhaBorderChip({ walls, onPress }: ChipProps) {
 	const option = findCobrinhaBorder(walls);
 
@@ -121,11 +125,12 @@ export function CobrinhaBorderChip({ walls, onPress }: ChipProps) {
 			accessibilityLabel={`Bordas ${option.label.toLowerCase()}. Trocar`}
 			testID="cobrinha-bordas"
 			className="items-center active:opacity-75"
+			style={{ width: 50 }}
 		>
-			<View className="w-11 h-9 items-center justify-center rounded-xl bg-space-surface border border-space-border">
-				<BorderIcon walls={walls} color={option.accent} />
-			</View>
-			<Text numberOfLines={1} className="text-slate-300 text-[9px] font-bold mt-1">
+			<Hexagon width={42} color={option.accent} fillOpacity={0.16} strokeWidth={1.4}>
+				<BorderIcon walls={walls} color={option.accent} size={21} />
+			</Hexagon>
+			<Text numberOfLines={1} className="font-bold mt-1 text-[9px]" style={{ color: option.accent }}>
 				Bordas
 			</Text>
 		</Pressable>
