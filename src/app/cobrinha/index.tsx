@@ -1,6 +1,7 @@
 import { BackButton } from '@/components/BackButton';
 import { COBRINHA_COLORS, CobrinhaBoard } from '@/components/CobrinhaBoard';
 import { CobrinhaBorderChip, CobrinhaBordersModal } from '@/components/CobrinhaBorders';
+import { CobrinhaScoreBox } from '@/components/CobrinhaScore';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { Joystick } from '@/components/Joystick';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -253,12 +254,12 @@ export default function CobrinhaScreen() {
                                         <Text className="text-slate-100 text-2xl font-extrabold mb-3">Cobrinha</Text>
 
                                         <View className="flex-row w-full gap-3">
-                                                <ScoreBox label={playerName(0)} value={game.snakes[0].score} color={COBRINHA_COLORS[0]} />
-                                                <ScoreBox label="Maçãs" value={apples} color={colors.textSecondary} />
+                                                <CobrinhaScoreBox label={playerName(0)} value={game.snakes[0].score} color={COBRINHA_COLORS[0]} />
+                                                <CobrinhaScoreBox label="Maçãs" value={apples} color={colors.textSecondary} />
                                                 {solo ? (
-                                                        <ScoreBox label="Recorde" value={best} color={colors.pastelPeach} />
+                                                        <CobrinhaScoreBox label="Recorde" value={best} color={colors.pastelPeach} />
                                                 ) : (
-                                                        <ScoreBox
+                                                        <CobrinhaScoreBox
                                                                 label={playerName(1)}
                                                                 value={game.snakes[1].score}
                                                                 color={COBRINHA_COLORS[1]}
@@ -401,18 +402,5 @@ export default function CobrinhaScreen() {
                                 />
                         </View>
                 </ScreenContainer>
-        );
-}
-
-function ScoreBox({ label, value, color }: { label: string; value: number; color: string }) {
-        return (
-                <View className="flex-1 bg-space-surface border border-space-border rounded-2xl p-3 items-center">
-                        <Text className="text-slate-400 font-extrabold text-[10px]" numberOfLines={1}>
-                                {label.toUpperCase()}
-                        </Text>
-                        <Text className="text-xl font-black mt-1" style={{ color }}>
-                                {value}
-                        </Text>
-                </View>
         );
 }

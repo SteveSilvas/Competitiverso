@@ -83,6 +83,7 @@ export const GAMES_CATALOG: GameItem[] = [
 		emoji: '🐍',
 		route: '/cobrinha',
 		available: true,
+		online: { min: 2, max: 2 },
 		image: require('../../assets/images/games/cobrinha.png'),
 	},
 	{

@@ -207,4 +207,15 @@ test.describe('Cobrinha', () => {
                 await expect(page.getByTestId('joystick-1')).toHaveCount(0);
                 await expect(page.getByText('RECORDE')).toBeVisible();
         });
+
+        test('a sala da Cobrinha abre no portão e avisa que a rede é só no app', async ({ page }) => {
+                await page.goto('/cobrinha/online');
+
+                // No navegador não há transporte: o portão explica e não finge que conectou.
+                await expect(page.getByText('Partida por Bluetooth só no app Android')).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Voltar para a home' })).toBeVisible();
+                // O topo da sala é o mesmo das outras telas online: voltar e o hexágono do modo.
+                await expect(page.getByRole('button', { name: 'Voltar', exact: true })).toBeVisible();
+                await expect(page.getByRole('button', { name: /Modo de jogo/ })).toBeVisible();
+        });
 });

@@ -93,7 +93,7 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
         'cartas-e-cores': ['bot', 'versus', 'bluetooth', 'lan'],
         'vinte-um': ['bot', 'bluetooth', 'lan'],
         memoria: ['bot', 'versus', 'bluetooth', 'lan'],
-        cobrinha: ['solo', 'bot', 'versus'],
+        cobrinha: ['solo', 'bot', 'versus', 'bluetooth', 'lan'],
         ovni: ['bot'],
         blocos: ['solo'],
         caixas: ['solo'],
@@ -149,9 +149,14 @@ const PINNED_ENTRY_MODE: Record<string, GameMode> = {
 
 /** Modo com que o jogo abre: o fixo dele, ou a escolha da home quando ela vale. */
 export function entryMode(gameId: string, preferred: GameMode): GameMode {
-        const pinned = PINNED_ENTRY_MODE[gameId];
-        if (pinned) return pinned;
-        return supportsMode(gameId, preferred) ? preferred : 'bot';
+	const pinned = PINNED_ENTRY_MODE[gameId];
+	if (pinned) {
+		// Modo de rede leva para a sala (`/<jogo>/online`), que é outra tela:
+		// o pin só decide entre solo, bot e versus.
+		const network = preferred === 'bluetooth' || preferred === 'lan';
+		return network && supportsMode(gameId, preferred) ? preferred : pinned;
+	}
+	return supportsMode(gameId, preferred) ? preferred : 'bot';
 }
 
 export function modeOption(mode: GameMode): GameModeOption {

@@ -189,6 +189,7 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			'A cada maçã a partida acelera, então o espaço começa a faltar.',
 			'Contra o bot ele caça a maçã pelo caminho mais curto e foge quando não há saída.',
 			'No modo versus cada jogador tem o seu direcional na mesma tela.',
+			'Na sala (dois aparelhos) o anfitrião roda o relógio e manda o estado a cada passo: o convidado só vira a própria cobra, e a borda escolhida no aparelho do anfitrião vale para os dois.',
 			'No modo solo existe uma cobra só: a partida acaba quando ela bate e a pontuação das maçãs é o resultado, guardada como recorde.',
 		],
 		links: [
