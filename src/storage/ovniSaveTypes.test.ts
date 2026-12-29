@@ -5,8 +5,20 @@ import {
         stepOvni,
         type OvniState,
 } from '@/engines/ovni/ovniEngine';
-import { clearOvniSave, readOvniSave, writeOvniSave } from './ovniSave';
-import { isResumableOvni, normalizeOvniSave, normalizeOvniState } from './ovniSaveTypes';
+import {
+        clearOvniSave,
+        clearOvniSaveSync,
+        readOvniSave,
+        readOvniSaveSync,
+        writeOvniSave,
+        writeOvniSaveSync,
+} from './ovniSave';
+import {
+        isResumableOvni,
+        normalizeOvniSave,
+        normalizeOvniState,
+        pickNewestSave,
+} from './ovniSaveTypes';
 
 /** Estado no meio do voo, como a tela grava: é o ponto de partida dos testes. */
 function emVoo(overrides: Partial<OvniState> = {}): OvniState {
@@ -199,6 +211,26 @@ describe('isResumableOvni', () => {
         });
 });
 
+describe('pickNewestSave', () => {
+        const antigo = { state: emVoo({ score: 10 }), shipId: 'prata', at: 1_000 };
+        const novo = { state: emVoo({ score: 90 }), shipId: 'neon', at: 2_000 };
+
+        it('vale o save mais recente dos dois arquivos', () => {
+                expect(pickNewestSave(antigo, novo)?.at).toBe(2_000);
+                expect(pickNewestSave(novo, antigo)?.at).toBe(2_000);
+        });
+
+        it('com um lado só, é ele que vale', () => {
+                expect(pickNewestSave(antigo, null)?.at).toBe(1_000);
+                expect(pickNewestSave(null, novo)?.at).toBe(2_000);
+                expect(pickNewestSave(null, null)).toBeNull();
+        });
+
+        it('empate fica com o principal', () => {
+                expect(pickNewestSave(novo, { ...novo, shipId: 'prata' })?.shipId).toBe('neon');
+        });
+});
+
 describe('partida do Ovni no navegador', () => {
         const store = new Map<string, string>();
 
@@ -234,6 +266,27 @@ describe('partida do Ovni no navegador', () => {
 
                 await writeOvniSave({ state: emVoo({ status: 'over', result: 'crash' }), shipId: 'prata', at: 1 });
                 expect(store.size).toBe(0);
+        });
+
+        it('a cópia de segurança segura a partida quando a última gravação estraga', () => {
+                writeOvniSaveSync({ state: emVoo({ score: 10 }), shipId: 'prata', at: 1_000 });
+                writeOvniSaveSync({ state: emVoo({ score: 90 }), shipId: 'neon', at: 2_000 });
+                expect(readOvniSaveSync()?.state.score).toBe(90);
+
+                // Gravação interrompida no meio: o principal fica truncado.
+                store.set('competitiverso:ovni', '{"state":{"phaseIn');
+                expect(readOvniSaveSync()?.state.score).toBe(10);
+                expect(readOvniSaveSync()?.shipId).toBe('prata');
+        });
+
+        it('apagar a partida leva a cópia de segurança junto', () => {
+                writeOvniSaveSync({ state: emVoo({ score: 10 }), shipId: 'prata', at: 1_000 });
+                writeOvniSaveSync({ state: emVoo({ score: 90 }), shipId: 'neon', at: 2_000 });
+                expect(store.size).toBe(2);
+
+                clearOvniSaveSync();
+                expect(store.size).toBe(0);
+                expect(readOvniSaveSync()).toBeNull();
         });
 
         it('lê como vazio o arquivo corrompido', async () => {

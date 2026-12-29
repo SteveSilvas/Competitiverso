@@ -18,7 +18,7 @@ import {
         toggleOvniPause,
 } from '@/engines/ovni/ovniEngine';
 import { useViewportSize } from '@/hooks/useViewportSize';
-import { clearOvniSave, readOvniSave, writeOvniSave } from '@/storage/ovniSave';
+import { clearOvniSaveSync, readOvniSaveSync, writeOvniSaveSync } from '@/storage/ovniSave';
 import { isResumableOvni, type OvniSave } from '@/storage/ovniSaveTypes';
 import { colors } from '@/theme/colors';
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -33,19 +33,27 @@ const SAVE_MS = 2000;
 
 export default function OvniScreen() {
         const { width, height } = useViewportSize();
-        const [game, setGame] = useState<OvniState>(() => createOvniState());
+        /**
+         * A partida guardada entra na tela pela leitura síncrona, antes do
+         * primeiro quadro: o modal de entrada já nasce com "Continuar de onde
+         * parou?". Com a leitura assíncrona, o modal abria sem o "Continuar" e
+         * quem confirmasse a nave antes de o save chegar via a partida antiga
+         * tomar o lugar da nova, com a nave trocada por baixo.
+         */
+        const [savedGame, setSavedGame] = useState<OvniSave | null>(readOvniSaveSync);
+        const [game, setGame] = useState<OvniState>(() => savedGame?.state ?? createOvniState());
         const [sparkleEnabled, setSparkleEnabled] = useState(true);
 
         // Configuração antes de decolar: a nave escolhida fica travada até trocar de novo.
-        const [shipId, setShipId] = useState(OVNI_SHIPS[0].id);
-        const [pickedShipId, setPickedShipId] = useState(OVNI_SHIPS[0].id);
+        const [shipId, setShipId] = useState(() =>
+                savedGame ? findOvniShip(savedGame.shipId).id : OVNI_SHIPS[0].id,
+        );
+        const [pickedShipId, setPickedShipId] = useState(shipId);
         /** Bônus coletáveis na partida em curso; desligado é o voo limpo. */
-        const [bonusesEnabled, setBonusesEnabled] = useState(true);
+        const [bonusesEnabled, setBonusesEnabled] = useState(() => savedGame?.state.bonuses ?? true);
         /** Escolha do modal de configuração: só vale ao confirmar, como a nave. */
-        const [pickedBonuses, setPickedBonuses] = useState(true);
+        const [pickedBonuses, setPickedBonuses] = useState(bonusesEnabled);
         const [setupVisible, setSetupVisible] = useState(true);
-        /** Partida encontrada no aparelho: só o modal de entrada oferece continuar. */
-        const [savedGame, setSavedGame] = useState<OvniSave | null>(null);
         const resumeAfterSetup = useRef(false);
         const ship = findOvniShip(shipId);
 
@@ -66,24 +74,6 @@ export default function OvniScreen() {
                 return () => clearInterval(timer);
         }, [game.status]);
 
-        /** A partida guardada entra na tela como pausada, atrás do modal de entrada. */
-        useEffect(() => {
-                let alive = true;
-                void readOvniSave().then((saved) => {
-                        if (!alive || !saved) return;
-                        const savedShip = findOvniShip(saved.shipId);
-                        setSavedGame(saved);
-                        setShipId(savedShip.id);
-                        setPickedShipId(savedShip.id);
-                        setBonusesEnabled(saved.state.bonuses);
-                        setPickedBonuses(saved.state.bonuses);
-                        setGame(saved.state);
-                });
-                return () => {
-                        alive = false;
-                };
-        }, []);
-
         /**
          * Gravação da partida em curso. O laço roda a 30 quadros por segundo, então
          * quem grava é um relógio próprio, que lê o estado mais recente pelo ref.
@@ -97,12 +87,13 @@ export default function OvniScreen() {
                 shipIdRef.current = shipId;
         }, [shipId]);
 
+        const persist = useCallback(() => {
+                const state = gameRef.current;
+                if (!isResumableOvni(state)) return;
+                writeOvniSaveSync({ state, shipId: shipIdRef.current, at: Date.now() });
+        }, []);
+
         useEffect(() => {
-                const persist = () => {
-                        const state = gameRef.current;
-                        if (!isResumableOvni(state)) return;
-                        void writeOvniSave({ state, shipId: shipIdRef.current, at: Date.now() });
-                };
                 const timer = setInterval(persist, SAVE_MS);
                 // Trocar de aba ou sair do app é o momento mais provável de nunca voltar.
                 const subscription = AppState.addEventListener('change', (next) => {
@@ -113,12 +104,17 @@ export default function OvniScreen() {
                         subscription.remove();
                         persist();
                 };
-        }, []);
+        }, [persist]);
+
+        // Pausar é quando o jogador costuma sair (modal da nave, pausa): grava na hora.
+        useEffect(() => {
+                if (game.status === 'paused') persist();
+        }, [game.status, persist]);
 
         /** Partida encerrada não se retoma: Bateu a nave! (ou a fase acabou), a próxima começa do zero. */
         useEffect(() => {
                 if (game.status !== 'over') return;
-                void clearOvniSave();
+                clearOvniSaveSync();
         }, [game.status]);
 
         const releaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -212,7 +208,7 @@ export default function OvniScreen() {
                 pressing.current = false;
                 thrustUntil.current = 0;
                 resumeAfterSetup.current = false;
-                void clearOvniSave();
+                clearOvniSaveSync();
                 setSavedGame(null);
                 setShipId(pickedShipId);
                 setBonusesEnabled(pickedBonuses);
@@ -224,7 +220,9 @@ export default function OvniScreen() {
                 clearRelease();
                 pressing.current = false;
                 thrustUntil.current = 0;
-                void clearOvniSave();
+                clearOvniSaveSync();
+                // Sem arquivo não há o que retomar: o modal da nave não pode oferecer.
+                setSavedGame(null);
                 setGame(setOvniBonuses(createOvniState(), bonusesEnabled));
         }, [bonusesEnabled, clearRelease]);
 

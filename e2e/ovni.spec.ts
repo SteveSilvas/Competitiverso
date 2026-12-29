@@ -306,6 +306,20 @@ test.describe('Ovni', () => {
                 await expect(page.getByTestId('ovni-bolha-escudo')).toBeVisible();
                 });
 
+        test('a partida guardada já chega lida no primeiro quadro, com a nave marcada', async ({ page }) => {
+                await guardarPartida(page);
+                await page.goto('/ovni');
+
+                // Leitura síncrona: o modal de entrada já nasce sabendo do save, sem
+                // janela em que dê para confirmar a nave antes de ele chegar.
+                await expect(page.getByText('Continuar de onde parou?')).toBeVisible();
+
+                // Começar novo jogo mantém a nave da partida salva marcada no carrossel.
+                await page.getByTestId('ovni-setup-confirm').click();
+                await expect(page.getByTestId('ovni-nave')).toContainText('Neon');
+                await expect(page.getByRole('button', { name: 'Decolar' })).toBeVisible();
+        });
+
         test('começar novo jogo descarta a partida guardada', async ({ page }) => {
                 await guardarPartida(page);
                 await page.goto('/ovni');

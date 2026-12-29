@@ -162,6 +162,16 @@ export function normalizeOvniSave(value: unknown): OvniSave | null {
         };
 }
 
+/**
+ * A cópia de segurança existe para a gravação interrompida não custar a partida
+ * inteira: vale o save válido mais recente dos dois arquivos.
+ */
+export function pickNewestSave(primary: OvniSave | null, backup: OvniSave | null): OvniSave | null {
+        if (!primary) return backup;
+        if (!backup) return primary;
+        return backup.at > primary.at ? backup : primary;
+}
+
 /** Vale oferecer "continuar": a partida decolou (ou pontuou) e não terminou. */
 export function isResumableOvni(state: OvniState): boolean {
         if (state.status === 'over' || state.result !== null) return false;
