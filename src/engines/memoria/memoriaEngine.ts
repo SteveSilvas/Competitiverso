@@ -46,7 +46,16 @@ function shuffled<T>(items: T[], random: Random): T[] {
 	return result;
 }
 
-export function createMemoriaState(pairs: number, random: Random = Math.random): MemoriaState {
+/**
+ * Partida nova. `starter` é quem abre: a partida local começa no jogador 1 e a
+ * sala sorteia a primeira; da segunda em diante quem começa é quem venceu a
+ * anterior (`nextMemoriaStarter`).
+ */
+export function createMemoriaState(
+	pairs: number,
+	random: Random = Math.random,
+	starter: MemoriaSeat = 0
+): MemoriaState {
 	const faces: number[] = [];
 	for (let face = 0; face < pairs; face++) faces.push(face, face);
 
@@ -55,7 +64,7 @@ export function createMemoriaState(pairs: number, random: Random = Math.random):
 		pairs,
 		open: [],
 		pending: false,
-		turn: 0,
+		turn: starter,
 		score: [0, 0],
 		moves: 0,
 		lastPair: null,
@@ -105,6 +114,25 @@ export function resolveMemoria(state: MemoriaState): MemoriaState {
 		lastPair: matched ? [first, second] : null,
 		turn: matched ? state.turn : state.turn === 0 ? 1 : 0,
 	};
+}
+
+/**
+ * Quem abre a primeira partida da sala: sorteado, senão o anfitrião começaria
+ * todas. O `random` é injetável para o teste.
+ */
+export function pickMemoriaStarter(random: Random = Math.random): MemoriaSeat {
+	return random() < 0.5 ? 0 : 1;
+}
+
+/**
+ * Quem abre a partida seguinte: quem venceu esta. No empate ninguém ganhou a
+ * vez, então começa quem não começou — o início alterna em vez de cair sempre
+ * no mesmo jogador.
+ */
+export function nextMemoriaStarter(state: MemoriaState, starter: MemoriaSeat): MemoriaSeat {
+	const winner = memoriaWinner(state);
+	if (winner === 0 || winner === 1) return winner;
+	return starter === 0 ? 1 : 0;
 }
 
 /** O que o bot guardou: face → ids onde ela já apareceu (no máximo dois). */

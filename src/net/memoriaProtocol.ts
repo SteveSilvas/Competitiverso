@@ -1,4 +1,5 @@
 import {
+	MEMORIA_PAIR_OPTIONS,
 	MemoriaSeat,
 	MemoriaState,
 	canFlipCard,
@@ -10,8 +11,16 @@ export const PROTOCOL_VERSION = 1;
 /** Nome do serviço anunciado/descoberto: os dois celulares precisam usar o mesmo. */
 export const ROOM_SERVICE = 'competitiverso-memoria';
 
-/** Tabuleiro fixo na sala: o convidado recebe o tamanho no `VIEW`. */
+/** Tabuleiro da sala quando ninguém escolheu outro: o convidado recebe o tamanho no `VIEW`. */
 export const ONLINE_PAIRS = 10;
+
+/**
+ * Os tamanhos do motor são os únicos que valem na sala: um `PAIRS` ou um `VIEW`
+ * com outro número é payload inventado.
+ */
+export function isPairOption(value: unknown): value is number {
+	return typeof value === 'number' && (MEMORIA_PAIR_OPTIONS as readonly number[]).includes(value);
+}
 
 export type Seat = 'HOST' | 'GUEST';
 
@@ -37,9 +46,11 @@ export interface MemoriaView {
 export type MemoriaMessage =
 	| { v: 1; t: 'FLIP'; id: number }
 	| { v: 1; t: 'VIEW'; view: MemoriaView }
-	| { v: 1; t: 'RESTART' };
+	| { v: 1; t: 'RESTART' }
+	/** O convidado pede outro tamanho de tabuleiro; quem troca é o anfitrião. */
+	| { v: 1; t: 'PAIRS'; pairs: number };
 
-/** O anfitrião é o jogador 0 e começa. */
+/** O anfitrião é o jogador 0 e o convidado o 1; quem começa vem no `turn` do `VIEW`. */
 export function seatIndex(seat: Seat): MemoriaSeat {
 	return seat === 'HOST' ? 0 : 1;
 }
@@ -119,8 +130,7 @@ export function isMemoriaView(value: unknown): value is MemoriaView {
 		(view.turn === 0 || view.turn === 1) &&
 		Number.isInteger(view.moves) &&
 		view.moves >= 0 &&
-		Number.isInteger(view.pairs) &&
-		view.pairs > 0 &&
+		isPairOption(view.pairs) &&
 		view.cards.length === view.pairs * 2 &&
 		typeof view.pending === 'boolean' &&
 		typeof view.over === 'boolean' &&
@@ -154,6 +164,10 @@ export function decodeMessage(raw: string): MemoriaMessage | null {
 		}
 		case 'RESTART':
 			return { v: 1, t: 'RESTART' };
+		case 'PAIRS': {
+			const { pairs } = parsed as { pairs?: unknown };
+			return isPairOption(pairs) ? { v: 1, t: 'PAIRS', pairs } : null;
+		}
 		default:
 			return null;
 	}

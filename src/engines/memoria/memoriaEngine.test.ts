@@ -7,6 +7,8 @@ import {
         flipCard,
         isMemoriaOver,
         memoriaWinner,
+        nextMemoriaStarter,
+        pickMemoriaStarter,
         rememberRevealed,
         resolveMemoria,
 } from './memoriaEngine';
@@ -35,6 +37,11 @@ describe('memoriaEngine', () => {
                         expect(state.open).toEqual([]);
                         expect(state.score).toEqual([0, 0]);
                         expect(state.moves).toBe(0);
+                });
+
+                it('começa no jogador 1 e aceita quem abre a partida', () => {
+                        expect(createMemoriaState(6).turn).toBe(0);
+                        expect(createMemoriaState(6, () => 0.5, 1).turn).toBe(1);
                 });
 
                 it('embaralha com o random recebido', () => {
@@ -200,4 +207,28 @@ describe('memoriaEngine', () => {
                         expect(memory.get(1)).toEqual(idsOfPair(matched, 1));
                 });
         });
+
+        describe('quem começa a próxima partida', () => {
+                /** Partida com todas as cartas casadas e o placar dado. */
+                function terminada(score: [number, number]): MemoriaState {
+                        const state = createMemoriaState(2, () => 0.5);
+                        return { ...state, cards: state.cards.map((card) => ({ ...card, matched: true })), score };
+                }
+
+                it('a sala sorteia o primeiro a jogar', () => {
+                        expect(pickMemoriaStarter(() => 0.2)).toBe(0);
+                        expect(pickMemoriaStarter(() => 0.8)).toBe(1);
+                });
+
+                it('quem venceu abre a seguinte', () => {
+                        expect(nextMemoriaStarter(terminada([2, 0]), 1)).toBe(0);
+                        expect(nextMemoriaStarter(terminada([0, 2]), 0)).toBe(1);
+                });
+
+                it('no empate começa quem não começou', () => {
+                        expect(nextMemoriaStarter(terminada([1, 1]), 0)).toBe(1);
+                        expect(nextMemoriaStarter(terminada([1, 1]), 1)).toBe(0);
+                });
+        });
+
 });

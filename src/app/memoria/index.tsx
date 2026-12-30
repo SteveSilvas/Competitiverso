@@ -1,19 +1,21 @@
 import { BackButton } from '@/components/BackButton';
 import { GameModeSelector } from '@/components/GameModePicker';
 import { MemoriaBoard } from '@/components/MemoriaBoard';
+import { MemoriaPairsPicker } from '@/components/MemoriaPairsPicker';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
 import { GameMode } from '@/constants/gameModes';
 import {
-	MEMORIA_PAIR_OPTIONS,
 	MemoriaMemory,
+	MemoriaSeat,
 	MemoriaState,
 	chooseMemoriaMove,
 	createMemoriaState,
 	flipCard,
 	isMemoriaOver,
 	memoriaWinner,
+	nextMemoriaStarter,
 	rememberRevealed,
 	resolveMemoria,
 } from '@/engines/memoria/memoriaEngine';
@@ -41,6 +43,8 @@ export default function MemoriaScreen() {
 	const mode = resolveLocalMode('memoria', modeParam, useGameModePreference());
 	const vsBot = mode !== 'versus';
 
+	/** Quem abriu a partida em curso: a seguinte começa em quem venceu esta. */
+	const starterRef = useRef<MemoriaSeat>(0);
 	const memoryRef = useRef<MemoriaMemory>(new Map());
 	const secondCardRef = useRef<number | null>(null);
 	const countedRef = useRef(false);
@@ -97,11 +101,12 @@ export default function MemoriaScreen() {
 	}, [winner]);
 
 	function startMatch(nextPairs = pairs) {
+		if (isMemoriaOver(game)) starterRef.current = nextMemoriaStarter(game, starterRef.current);
 		memoryRef.current = new Map();
 		secondCardRef.current = null;
 		countedRef.current = false;
 		setPairs(nextPairs);
-		setGame(createMemoriaState(nextPairs));
+		setGame(createMemoriaState(nextPairs, Math.random, starterRef.current));
 	}
 
 	function handleCardPress(id: number) {
@@ -160,28 +165,8 @@ export default function MemoriaScreen() {
 						<ScoreBox label={playerName(1)} value={game.score[1]} color={colors.pastelSky} />
 					</View>
 
-					<View className="flex-row items-center gap-2 mt-3">
-						{MEMORIA_PAIR_OPTIONS.map((option) => (
-							<Pressable
-								key={option}
-								onPress={() => startMatch(option)}
-								accessibilityRole="button"
-								accessibilityState={{ selected: option === pairs }}
-								className={`px-3 py-1.5 rounded-full border ${
-									option === pairs
-										? 'bg-pastel-lavender/20 border-pastel-lavender'
-										: 'bg-space-surface border-space-border'
-								} active:opacity-75`}
-							>
-								<Text
-									className={`text-[11px] font-extrabold ${
-										option === pairs ? 'text-pastel-lavender' : 'text-slate-400'
-									}`}
-								>
-									{option} pares
-								</Text>
-							</Pressable>
-						))}
+					<View className="mt-3">
+						<MemoriaPairsPicker pairs={pairs} onSelect={startMatch} />
 					</View>
 				</View>
 

@@ -1,10 +1,19 @@
 import { BluetoothHeader } from '@/components/BluetoothHeader';
 import { MemoriaBoard } from '@/components/MemoriaBoard';
+import { MemoriaPairsPicker } from '@/components/MemoriaPairsPicker';
 import { RoomGate } from '@/components/RoomGate';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TurnBanner } from '@/components/TurnBanner';
 import { VictoryModal } from '@/components/VictoryModal';
-import { createMemoriaState, MemoriaState, resolveMemoria } from '@/engines/memoria/memoriaEngine';
+import {
+	MemoriaSeat,
+	MemoriaState,
+	createMemoriaState,
+	isMemoriaOver,
+	nextMemoriaStarter,
+	pickMemoriaStarter,
+	resolveMemoria,
+} from '@/engines/memoria/memoriaEngine';
 import { useViewportSize } from '@/hooks/useViewportSize';
 import {
 	MemoriaView,
@@ -33,6 +42,14 @@ export default function MemoriaOnlineScreen() {
 	const [notice, setNotice] = useState<string | null>(null);
 
 	const stateRef = useRef<MemoriaState>(createMemoriaState(ONLINE_PAIRS));
+	/** Tamanho em uso na sala: o anfitrião guarda a escolha, o convidado lê do `VIEW`. */
+	const pairsRef = useRef(ONLINE_PAIRS);
+	/**
+	 * Quem abriu a partida em curso. A primeira é sorteada (senão a sala
+	 * começava sempre no anfitrião) e as seguintes começam em quem venceu a
+	 * anterior — `nextMemoriaStarter`.
+	 */
+	const starterRef = useRef<MemoriaSeat>(0);
 	// `room.send` nasce de novo a cada render; o ref mantém o `publish` estável
 	// para o efeito do par aberto não reiniciar o timer a cada evento da sala.
 	const sendRef = useRef<(text: string) => void>(() => {});
@@ -41,7 +58,9 @@ export default function MemoriaOnlineScreen() {
 		onMessage: (text) => handleMessage(text),
 		onConnected: (_peer, seat) => {
 			setNotice(null);
-			if (seat === 'HOST') publish(createMemoriaState(ONLINE_PAIRS));
+			if (seat !== 'HOST') return;
+			starterRef.current = pickMemoriaStarter();
+			hostStart(pairsRef.current);
 		},
 		onDisconnected: () => setNotice('O oponente saiu da partida.'),
 	});
@@ -58,8 +77,20 @@ export default function MemoriaOnlineScreen() {
 	function publish(next: MemoriaState) {
 		const nextView = toView(next);
 		stateRef.current = next;
+		pairsRef.current = next.pairs;
 		setView(nextView);
 		sendRef.current(encodeMessage({ v: PROTOCOL_VERSION, t: 'VIEW', view: nextView }));
+	}
+
+	/**
+	 * Partida nova no anfitrião. Quem abre é o vencedor da partida que
+	 * acabou; trocar o tamanho no meio não decide nada, então o início fica
+	 * com quem já estava começando.
+	 */
+	function hostStart(nextPairs: number) {
+		const previous = stateRef.current;
+		if (isMemoriaOver(previous)) starterRef.current = nextMemoriaStarter(previous, starterRef.current);
+		publish(createMemoriaState(nextPairs, Math.random, starterRef.current));
 	}
 
 	// O anfitrião espera o tempo de leitura e fecha a jogada; o convidado só recebe o `VIEW`.
@@ -79,7 +110,11 @@ export default function MemoriaOnlineScreen() {
 				if (next) publish(next);
 				return;
 			}
-			if (message.t === 'RESTART') publish(createMemoriaState(ONLINE_PAIRS));
+			if (message.t === 'RESTART') {
+				hostStart(pairsRef.current);
+				return;
+			}
+			if (message.t === 'PAIRS') hostStart(message.pairs);
 			return;
 		}
 
@@ -100,14 +135,24 @@ export default function MemoriaOnlineScreen() {
 
 	function requestRestart() {
 		if (isHost) {
-			publish(createMemoriaState(ONLINE_PAIRS));
+			hostStart(pairsRef.current);
 			return;
 		}
 		sendRef.current(encodeMessage({ v: PROTOCOL_VERSION, t: 'RESTART' }));
 	}
 
+	/** Trocar o tamanho recomeça a partida, como na tela local. */
+	function requestPairs(nextPairs: number) {
+		if (nextPairs === view.pairs) return;
+		if (isHost) {
+			hostStart(nextPairs);
+			return;
+		}
+		sendRef.current(encodeMessage({ v: PROTOCOL_VERSION, t: 'PAIRS', pairs: nextPairs }));
+	}
+
 	const label = (seat: 0 | 1) => (seat === mySeat ? 'Você' : (room.peer?.name ?? 'Oponente'));
-	const boardSize = Math.max(0, Math.min(width - 48, height * 0.46, 420));
+	const boardSize = Math.max(0, Math.min(width - 48, height * 0.44, 420));
 
 	return (
 		<ScreenContainer className="flex-1 bg-space-bg items-center">
@@ -126,10 +171,14 @@ export default function MemoriaOnlineScreen() {
 								<ScoreBox label="Jogadas" value={view.moves} color={colors.textSecondary} />
 								<ScoreBox label={label(1)} value={view.score[1]} color={colors.pastelSky} />
 							</View>
+
+							<View className="mt-2.5">
+								<MemoriaPairsPicker pairs={view.pairs} onSelect={requestPairs} />
+							</View>
 						</View>
 
 						<TurnBanner
-							className="mt-3"
+							className="mt-2"
 							color={PLAYER_COLORS[view.turn]}
 							icon={view.over ? '★' : String(view.turn + 1)}
 							label={
