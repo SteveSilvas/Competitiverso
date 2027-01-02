@@ -100,6 +100,20 @@ body {
   -webkit-touch-callout: none;
 }
 
+[data-testid='navinha-tela'] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[data-testid='navinha-field'] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 [data-testid='ovni-field'] img {
   pointer-events: none;
   -webkit-user-drag: none;

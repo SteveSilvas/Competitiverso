@@ -159,6 +159,17 @@ export const GAMES_CATALOG: GameItem[] = [
 		image: require('../../assets/images/games/ovni.png'),
 	},
 	{
+		id: 'navinha',
+		title: 'Navinha',
+		subtitle: 'Atravesse o setor atirando nos inimigos',
+		players: '1 jogador',
+		accentColor: '#7DD3FC',
+		emoji: '🚀',
+		route: '/navinha',
+		available: true,
+		image: require('../../assets/images/games/navinha.png'),
+	},
+	{
 		id: 'pife',
 		title: 'Pife',
 		subtitle: 'Trincas, sequências e bata primeiro',

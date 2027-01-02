@@ -219,6 +219,25 @@ export const GAME_DETAILS: Record<string, GameDetails> = {
 			},
 		],
 	},
+	navinha: {
+		about:
+			'A nave é vista de cima e atravessa o setor da esquerda para a direita enquanto o cenário estelar corre ao contrário. Os controles são os mesmos do Ovni: segurar a tela liga o motor e a nave sobe, soltar deixa a gravidade puxar. A diferença é o canhão: a nave atira sozinha, numa rajada contínua que sai do bico na direção em que ela aponta — subir inclina os tiros para cima e cair inclina para baixo. Drones e asteroides chegam pela direita e precisam cair antes de encostar na nave.',
+		rules: [
+			'Toque em qualquer lugar da tela para decolar e segure para subir; solte e a nave desce devagar.',
+			'A rajada é automática: um tiro a cada instante, saindo do bico na direção em que a nave está inclinada.',
+			'Subindo, os tiros sobem; caindo, os tiros descem. Use a inclinação para acertar o inimigo na altura certa.',
+			'O drone cai com um tiro e vale 10 pontos; o asteroide aguenta dois e vale 25.',
+			'Cada inimigo destruído conta para limpar o setor: o setor 1 pede 10, e o alvo cresce a cada setor.',
+			'A nave começa com três vidas. Bater em um inimigo ou raspar no chão custa uma vida, e a nave fica piscando (invulnerável) por um instante.',
+			'Sem vidas, a partida acaba e a pontuação vira recorde no aparelho.',
+			'Limpar o setor vale 100 pontos de bônus e leva a nave, a pontuação e as vidas para o setor seguinte.',
+			'No navegador o teclado joga: espaço ou seta para cima seguram o motor.',
+		],
+		links: [
+			{ label: 'Shoot \'em up — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Shoot_%27em_up' },
+			{ label: 'Asteroides — Wikipédia', url: 'https://pt.wikipedia.org/wiki/Asteroide' },
+		],
+	},
 	blocos: {
 		about:
 			'As peças caem do topo do poço e você decide onde encaixá-las. Uma linha inteira some e rende pontos; quanto mais linhas de uma vez, mais vale. A cada dez linhas o jogo acelera, e a partida acaba quando a pilha chega no teto.',

@@ -95,6 +95,7 @@ const MODE_SUPPORT: Record<string, GameMode[]> = {
         memoria: ['bot', 'versus', 'bluetooth', 'lan'],
         cobrinha: ['solo', 'bot', 'versus', 'bluetooth', 'lan'],
         ovni: ['bot', 'bluetooth', 'lan'],
+        navinha: ['solo'],
         blocos: ['solo'],
         caixas: ['solo'],
         stop: ['solo', 'versus'],
@@ -145,6 +146,7 @@ export function supportsMode(gameId: string | undefined, mode: GameMode): boolea
  */
 const PINNED_ENTRY_MODE: Record<string, GameMode> = {
         cobrinha: 'solo',
+        navinha: 'solo',
 };
 
 /** Modo com que o jogo abre: o fixo dele, ou a escolha da home quando ela vale. */

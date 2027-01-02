@@ -112,6 +112,20 @@ const colors = {
         bonusBubbleRim: 'rgba(224, 242, 254, 0.85)', // borda de sabão
         bonusBubbleLight: 'rgba(255, 255, 255, 0.9)', // brilho da bolha
 
+        // 2h. Navinha: nave vista de cima, tiros e inimigos do setor
+        navinhaCeuAlto: '#070B18', // fundo do campo, quase preto
+        navinhaCeuBaixo: '#1E1B4B', // nebulosa índigo no canto oposto
+        navinhaCasco: '#E2E8F0', // fuselagem da nave
+        navinhaCascoSombra: '#64748B', // contorno que separa a nave do fundo
+        navinhaAsa: '#38BDF8', // asas varridas
+        navinhaCabine: '#7DD3FC', // cabine e olho do drone
+        navinhaLaser: '#FDE047', // tiro e boca do canhão
+        navinhaLaserNucleo: '#FFFBEB', // miolo claro do tiro
+        navinhaInimigo: '#F472B6', // casco do drone
+        navinhaInimigoEscuro: '#831843', // contorno do drone
+        navinhaRocha: '#6B7280', // asteroide
+        navinhaRochaEscura: '#374151', // crateras e sombra do asteroide
+
         // 3. Tipografia
         textPrimary: '#F8FAFC', // texto principal
         textSecondary: '#94A3B8', // texto secundário
